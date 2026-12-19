@@ -56,6 +56,7 @@ def test_names_and_versions() -> None:
     """Version, Repository, Ereignis und Oberflächentexte entsprechen dem Code."""
     manifest = _json("custom_components/voiceport/manifest.json")
     german = _json("custom_components/voiceport/translations/de.json")
+    assert f"Version {manifest['version'].rpartition('.')[0]}, " in README
     assert f"Home Assistant ab {_json('hacs.json')['homeassistant']}" in README
     assert f"`{manifest['documentation']}`" in README
     assert f"- {EVENT_TTS}\n" in README

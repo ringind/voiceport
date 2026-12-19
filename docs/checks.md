@@ -22,8 +22,8 @@ Datei `custom_components/voiceport/manifest.json`.
 | --- | --- | --- | --- | --- |
 | `domain` | Gleich Ordnername, eindeutig, später nicht änderbar | `voiceport` (in Core 2026.12.2 nicht vorhanden) | M, H | `tests/test_manifest.py` |
 | `name` | Text, Produktname ohne Zusatz „Local“ | `VoicePort` | M, H | `tests/test_manifest.py` |
-| `version` | Bei Custom Integrationen Pflicht, gültig für AwesomeVersion (z. B. SemVer). Ohne gültige Version lädt HA die Integration nicht | `0.1.0` (SemVer), Schema folgt in Karte 34 | M, H, L | `tests/test_manifest.py` |
-| `documentation` | https-URL, nicht unter www.home-assistant.io/integrations | `https://github.com/ringind/voiceport` | H | gesetzt, URL antwortet 404 (Repo fehlt oder ist privat) |
+| `version` | Bei Custom Integrationen Pflicht, gültig für AwesomeVersion (z. B. SemVer). Ohne gültige Version lädt HA die Integration nicht | SemVer, Schema siehe „Pakete“ | M, H, L | `tests/test_manifest.py` |
+| `documentation` | https-URL, nicht unter www.home-assistant.io/integrations | `https://github.com/ringind/voiceport` | H | gesetzt, Repo seit 0.5.0 öffentlich |
 | `codeowners` | Liste, laut hassfest vorhanden. Eigener GitHub-Name empfohlen | `["@ringind"]` | M, H | `tests/test_manifest.py` |
 | `iot_class` | Einer der sechs Werte aus M, fehlt er, meldet hassfest einen Fehler | `local_push`, siehe unten | M, H | `tests/test_manifest.py` |
 
@@ -82,7 +82,7 @@ Ziel ist ein benutzerdefiniertes HACS-Repository vom Typ `integration`, das auch
 | Genau eine Integration | Nur `custom_components/voiceport/`. Bei mehreren verwaltet HACS nur die erste | P, V | `tests/test_hacs.py` |
 | Laufzeitdateien | Alle in `custom_components/voiceport/`. HACS installiert nur diesen Ordner, `firmware/` daneben stört nicht | P, V | erfüllt, Sichtprüfung 2026-12-19 |
 | `hacs.json` im Stamm | `name` ist Pflicht, unbekannte Schlüssel sind ungültig. `content_in_root` nicht setzen | G, V | `tests/test_hacs.py` |
-| `manifest.json` | `domain`, `documentation`, `issue_tracker`, `codeowners`, `name`, `version`. `documentation` und `issue_tracker` müssen gültige URLs sein | P, V | `tests/test_manifest.py`. Die URLs sind gültig, antworten aber bis zur Veröffentlichung mit 404 |
+| `manifest.json` | `domain`, `documentation`, `issue_tracker`, `codeowners`, `name`, `version`. `documentation` und `issue_tracker` müssen gültige URLs sein | P, V | `tests/test_manifest.py`. Die URLs sind gültig, das Repo ist seit 0.5.0 öffentlich |
 | `README.md` im Stamm | Mit Anleitung zur Nutzung | G, V | erfüllt, `tests/test_readme.py` |
 | Branding | Mindestens `custom_components/voiceport/brand/icon.png`. Der Prüfcode akzeptiert ersatzweise einen Eintrag in home-assistant/brands (dort kein `voiceport`) | P, V | `tests/test_hacs.py` |
 | `categories` im Manifest | 1 bis 3 bekannte Werte ohne Doppelte, für den Marketplace. Bekannte Werte: `integration_category` in `homeassistant/strings.json` | V, H | gesetzt seit 0.5.0, `tests/test_manifest.py` |
@@ -407,7 +407,7 @@ Voice PE mit VoicePort 0.1.0 (ESPHome 2026.6.0), HA 2026.12.2, Sonos One („C B
 - **Folgefrage:** Das Mikrofon öffnete von selbst mit derselben Konversation. Sprache kam erst nach 5,4 s, dann `stt-stream-failed`, rote LED. Vermutung, nicht belegt: Die Cloud-Erkennung bricht nach rund 5 s Stille am Anfang ab.
 - **Ende einer Sonos-Ansage:** Mit `audioClipStatus` direkt am Lautsprecher gemessen: `DONE` 0,1 s nach der Länge der Datei (drei Läufe, WAV 2,89 s). Neu erzeugte TTS beginnt bis 0,9 s später. Die Zugabe von 3 s war also zu lang, jetzt 1 s. Im Nachtest schwankte das: Einmal meldete VoicePort das Ende 0,8 s vor `DONE`, einmal 0,4 s danach. Das Mikrofon kann also kurz vor dem Ende der Durchsage aufgehen. Im Test störte das nicht. Sicher wäre nur die Endmeldung des Lautsprechers.
 - **Nicht geprüft:** Ausfall von Home Assistant oder des Players selbst, andere Player als Sonos, Rückweg zur Original-Firmware, ob die Stimme gezielt Stopp-Wort oder Wake Word auslösen kann (in den Testläufen kam es nicht vor).
-- **Wake Word:** Nach dem Flashen gilt „Okay Nabu“, in HA nicht wählbar (firmware/audio.md, „Folgen ohne Player“, 2). Lösung: Karte 39.
+- **Wake Word:** Nach dem Flashen gilt „Okay Nabu“, damals in HA nicht wählbar (firmware/audio.md, „Folgen ohne Player“, 2). Lösung: Karte 39.
 - **Musik beim Zuhören:** VoicePort senkt oder pausiert die Musik nach dem Aktivierungswort nicht, das ist nicht vorgesehen. Folge ist das späte Ende der Frage. Daniel möchte sie beim Zuhören leiser, optional schaltbar: Karte 38, siehe unten.
 
 ## Musik beim Zuhören (Karte 38, 2026-12-19)

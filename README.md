@@ -6,16 +6,16 @@ VoicePort gibt die Antworten des [Home Assistant Voice Preview Edition](https://
 - **Integration** für Home Assistant (`custom_components/voiceport/`)
 - **Firmware** für den Voice PE (`firmware/`). Sie ersetzt die Original-Firmware.
 
-> **Entwicklungsstand:** Version 0.5, noch keine stabile 1.0. Geprüft mit einem Voice PE und einem Sonos One, nicht mit anderen Playern. Der Rückweg zur Original-Firmware ist noch nicht erprobt. VoicePort ist kein Projekt von Home Assistant oder Nabu Casa.
+> **Entwicklungsstand:** Version 0.6, noch keine stabile 1.0. Geprüft mit einem Voice PE und einem Sonos One, nicht mit anderen Playern. Der Rückweg zur Original-Firmware ist noch nicht erprobt. VoicePort ist kein Projekt von Home Assistant oder Nabu Casa.
 
-[Änderungen am Voice PE](#was-sich-am-voice-pe-ändert) · [Player-Grenzen](#welche-player-funktionieren) · [Installation](#installation) · [Rechte und Datenschutz](#rechte-und-datenschutz) · [Probleme](#wenn-etwas-nicht-klappt) · [Original-Firmware](#zurück-zur-original-firmware) · [Deinstallation](#deinstallation)
+[Änderungen am Voice PE](#was-sich-am-voice-pe-ändert) · [Player-Grenzen](#welche-player-funktionieren) · [Installation](#installation) · [Aktualisieren](#aktualisieren) · [Rechte und Datenschutz](#rechte-und-datenschutz) · [Probleme](#wenn-etwas-nicht-klappt) · [Original-Firmware](#zurück-zur-original-firmware) · [Deinstallation](#deinstallation)
 
 ## Was sich am Voice PE ändert
 - Antworten spielt nur noch der gewählte Player. Fällt er oder Home Assistant aus, bleibt die Antwort aus. Der Voice PE springt nicht ein.
 - Signaltöne, Timer und Musik auf dem Voice PE bleiben.
 - Taste, Wake Word oder „Stop“ beenden die Antwort. Stellt der Assistent eine Rückfrage, hört der Voice PE danach ohne Wake Word zu.
 - **Ansagen und Gespräche, die Home Assistant startet, entfallen** (`assist_satellite.announce`, `assist_satellite.start_conversation`). Nutze für Ansagen `tts.speak` direkt auf dem Player.
-- **Aktivierungswörter:** Wie bei der Original-Firmware wählst du in Home Assistant beim Voice PE bis zu zwei, in den Feldern „Aktivierungswort“ und „Aktivierungswort 2“. Das zweite startet „Assistent 2“, „keins“ schaltet ein Feld ab. In Version 0.5.0 fehlt die Auswahl, dort gilt „Okay Nabu“. VoicePort nutzt dafür eine interne Funktion von Home Assistant. Ändert ein Update sie, bleiben die zuletzt gewählten Wörter aktiv, bis VoicePort angepasst ist.
+- **Aktivierungswörter:** Wie bei der Original-Firmware wählst du in Home Assistant beim Voice PE bis zu zwei, in den Feldern „Aktivierungswort“ und „Aktivierungswort 2“. Das zweite startet „Assistent 2“, „keins“ schaltet ein Feld ab. Zwei Wörter gleichzeitig sind am Gerät geprüft. Noch nicht geprüft sind dort „keins“ im zweiten Feld und ob das zweite Wort wirklich „Assistent 2“ startet. VoicePort nutzt dafür eine interne Funktion von Home Assistant. Ändert ein Update sie, bleiben die zuletzt gewählten Wörter aktiv, bis VoicePort angepasst ist.
 - Lange Antworten können später beginnen als im Original.
 - Updates der Original-Firmware bietet der Voice PE nicht mehr an. Neue VoicePort-Versionen baust und flashst du selbst.
 
@@ -112,11 +112,20 @@ Lies vorher [Zurück zur Original-Firmware](#zurück-zur-original-firmware). `vo
 
 `secrets.yaml`, der Ordner `.esphome/` und die gebaute Firmware enthalten dein WLAN-Passwort. Nicht weitergeben.
 
-### 5. Antwort testen
-1. Ohne Musik: Wake Word sagen und „Wie spät ist es?“ fragen. Die Antwort kommt nur aus dem gewählten Player.
-2. Sprachlautstärke anpassen und wiederholen.
-3. Mit Musik, sofern dein Player das laut [Tabelle](#welche-player-funktionieren) kann: Musik bei 22 %, Sprache bei 45 %. Nach dem letzten Wort spielt dasselbe Medium bei 22 % weiter.
-4. Eine längere Frage stellen und die Antwort mit der Taste am Voice PE abbrechen.
+### 5. Aktivierungswörter wählen und Antwort testen
+1. Auf der Geräteseite des Voice PE **Aktivierungswort** und, wenn gewünscht, **Aktivierungswort 2** wählen. Nach dem ersten Flashen gilt „Okay Nabu“.
+2. Ohne Musik: Wake Word sagen und „Wie spät ist es?“ fragen. Die Antwort kommt nur aus dem gewählten Player.
+3. Sprachlautstärke anpassen und wiederholen.
+4. Mit Musik, sofern dein Player das laut [Tabelle](#welche-player-funktionieren) kann: Musik bei 22 %, Sprache bei 45 %. Nach dem letzten Wort spielt dasselbe Medium bei 22 % weiter.
+5. Eine längere Frage stellen und die Antwort mit der Taste am Voice PE abbrechen.
+
+## Aktualisieren
+Was sich ändert und ob die Firmware betroffen ist, steht beim jeweiligen [Release](https://github.com/ringind/voiceport/releases).
+
+1. **Integration:** Im Marketplace VoicePort öffnen und aktualisieren, danach Home Assistant neu starten. Player, Sprachlautstärke und Optionen bleiben erhalten.
+2. **Firmware:** Nur nötig, wenn das Release es nennt. Dann mit den neuen Quellen und deiner `secrets.yaml` wie in [Schritt 4](#4-firmware-bauen-und-flashen) bauen und flashen. Von 0.5.0 auf 0.6.0 ist das nicht nötig.
+
+**Von Hand installiert und jetzt zum Marketplace wechseln:** Den Ordner `custom_components/voiceport` sichern, den Eintrag unter **Geräte & Dienste** behalten und VoicePort wie in [Schritt 2](#2-integration-installieren) über den Marketplace installieren. Er ersetzt den Ordner. Danach Home Assistant neu starten.
 
 ## Rechte und Datenschutz
 - **In Home Assistant:** Einrichten können nur Administratoren. Wie jede eigene Integration läuft VoicePort mit vollem Zugriff innerhalb von Home Assistant. Es bedient nur den gewählten Player, dessen Sonos-Taste zum Abbrechen und die Statusaktion des Voice PE.

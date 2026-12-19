@@ -1,5 +1,5 @@
 # Firmwarebasis
-Stand 2026-12-19 (Karten 04, 23 bis 25 und 27). Die VoicePort-Firmware steht in [voiceport.yaml](voiceport.yaml). Sie spielt Antworten nicht mehr intern ab, sondern übergibt sie an HA ([uebergabe.yaml](uebergabe.yaml)) und hält den Dialog bis zum Ende der externen Ausgabe ([dialog.yaml](dialog.yaml), seit Karte 27, [audio.md](audio.md)).
+Stand 2026-12-19, Version 0.6.0. Gegenüber 0.5.0 ist nur die Versionsnummer geändert, neu flashen ist nicht nötig. Am Gerät geprüft in den Karten 36, 38 und 39 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „Gerätetest“ und folgende). Die VoicePort-Firmware steht in [voiceport.yaml](voiceport.yaml). Sie spielt Antworten nicht mehr intern ab, sondern übergibt sie an HA ([uebergabe.yaml](uebergabe.yaml)) und hält den Dialog bis zum Ende der externen Ausgabe ([dialog.yaml](dialog.yaml), seit Karte 27, [audio.md](audio.md)).
 
 ## Referenz
 | Punkt | Wert | Beleg |
@@ -38,7 +38,10 @@ Entscheidungen:
 - **Keine interne Sprache (Karte 24):** `media_player` unter `voice_assistant` ist entfernt. Alle Stellen, an denen `voice_assistant.cpp` Antworten oder Ansagen abspielt (720, 817, 886, 1061, 1064), hängen an dieser Zuordnung. Ein `speaker:` ist dort nicht gesetzt. Folgen: [audio.md](audio.md), „Folgen ohne Player“.
 - **Töne, Timer und Musik bleiben.** Sie nutzen `external_media_player` direkt. Dazu gehört der Hinweis `error_cloud_expired` (8 s, bei `cloud-auth-failed`, also abgelaufener Cloud-Anmeldung). Laut Kommentar der Basis leitet er den Nutzer an, ist also vermutlich gesprochen (nicht angehört). Er ist eine Fehlermeldung des Geräts, keine Antwort, und bleibt deshalb.
 - **Ansageformat MP3 statt FLAC:** HA erzeugt die Antwort im gemeldeten Ansageformat, auch ohne Zuordnung zum Player (`_update_tts_format` in `assist_satellite.py`). Sonos nimmt nur MP3 und WAV, MP3 ist kleiner. Eingebaute Töne spielen weiter, weil jede Datei ihren eigenen Typ trägt. Beide Decoder bleiben eingebaut.
+- **Aktivierungswörter (Karte 39):** Die Firmware braucht dafür nichts Eigenes, die Auswahl läuft über die Felder der ESPHome-Integration. Erklärung: [audio.md](audio.md), „Aktivierungswörter“.
 - **Übergabe (Karte 25):** `on_tts_end` ruft `vp_send` auf, das je Antwort eine neue ID vergibt und `esphome.voiceport_tts` sendet. Ablauf, Rückkanal und Fristen: [protocol.md](../docs/protocol.md). `vp_release_satellite` steht seit Karte 27 in `dialog.yaml`, weil es `va` braucht und die Protokollprobe keinen Sprachassistenten hat.
+
+Die folgenden Nachweise geben den Stand der jeweiligen Karte wieder, also vor dem ersten Flashen in Karte 36.
 
 Nachweis Karte 27 (2026-12-19): Vollständiger Build der endgültigen Fassung mit `dialog.yaml` und `dialog.h` erfolgreich, `firmware.factory.bin` 2.922.912 Bytes, Flash 35,2 %, RAM 22,0 %. Dialogfolgen: audio.md, „Dialog“. Nicht geflasht, nicht am Gerät geprüft.
 

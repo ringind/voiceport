@@ -2,7 +2,7 @@
 # Basis: esphome/home-assistant-voice-pe 26.9.0, ESPHome 2026.6.0. Bauen und Begründungen: README.md.
 # Antworten spielt das Gerät nicht mehr selbst ab (Karte 24). Es übergibt sie an die VoicePort-Integration (Karten 25 und 27, dialog.yaml, uebergabe.yaml).
 substitutions:
-  voiceport_version: "0.5.0"
+  voiceport_version: "0.6.0"
   # Commit von Release 26.9.0. Beim Anheben auch die ref-Werte unten ändern.
   voice_pe_raw: https://github.com/esphome/home-assistant-voice-pe/raw/2644f4c794271d735d182ca7ebf899ed46164f4e
   wake_word_raw: https://github.com/esphome/micro-wake-word-models/raw/40ff33f57f8fc6ad71a75ef085abbf742495b225

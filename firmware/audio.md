@@ -2,7 +2,7 @@
 Stand 2026-12-19 (Karte 05). Gelesen im ESPHome-Quellcode 2026.6.0 (Commit `e2157a3d26`) und in der Voice-PE-Konfiguration 26.9.0 ([README.md](README.md)). Die HA-Gegenseite stammt aus Core 2026.12.2.
 
 ## Ergebnis
-**Ja, die TTS-URL ist ohne lokalen Player verfügbar.** Ohne `media_player:` unter `voice_assistant:` löst `on_tts_end` weiterhin aus und übergibt die URL als `x`. Das Gerät spielt die Antwort dann nicht ab. Belegt durch Quellcode und generierten Code, nicht am Gerät getestet.
+**Ja, die TTS-URL ist ohne lokalen Player verfügbar.** Ohne `media_player:` unter `voice_assistant:` löst `on_tts_end` weiterhin aus und übergibt die URL als `x`. Das Gerät spielt die Antwort dann nicht ab. Belegt durch Quellcode und generierten Code, seit Karte 36 auch am Gerät bestätigt.
 
 ## Ablauf
 Zeilen in [voice_assistant.cpp](https://github.com/esphome/esphome/blob/2026.6.0/esphome/components/voice_assistant/voice_assistant.cpp):
@@ -76,3 +76,4 @@ Die ESPHome-Integration legt „Aktivierungswort“ und „Aktivierungswort 2“
 - **Lösung:** `custom_components/voiceport/wake_words.py` stößt die Abfrage nach jeder Verbindung an (`_update_satellite_config`). Alles Weitere macht ESPHome wie im Original: Auswahl, „keins“, zweites Wort startet „Assistent 2“. Die Firmware bleibt unverändert.
 - **Verworfen:** eigene Auswahlfelder in der Firmware. HA ordnet das gesprochene Wort nur über die eigenen Felder einem Assistenten zu, das zweite Wort hätte immer „Assistent 1“ gestartet. `ANNOUNCE` zu melden würde Ansagen erlauben, die das Gerät nicht ausführt.
 - **Bei HA-Updates prüfen:** Die Methode ist nicht öffentlich. `tests/test_wake_words.py` prüft sie in der gepinnten HA-Version. Fehlt sie, warnt VoicePort im Protokoll und die Wörter bleiben, wie sie sind.
+- **Am Gerät:** Beide Wörter reagieren. Nicht geprüft sind „keins“ im zweiten Feld und ob das zweite Wort „Assistent 2“ startet.
