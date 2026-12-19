@@ -26,7 +26,7 @@ In [assist_satellite.py](https://github.com/home-assistant/core/blob/2026.12.2/h
 Aus dem Quellcode abgeleitet, für Karte 06 und 23. Punkte 1, 3 und 5 löst seit Karte 27 der Abschnitt „Dialog“, Punkte 2 und 4 gelten weiter:
 
 1. **Keine Fertigmeldung.** `VoiceAssistantAnnounceFinished` sendet das Gerät nur über den Player-Pfad (478, 754). HA setzt den Satelliten erst damit von „antwortet“ auf „bereit“ (`handle_announcement_finished`, 774). Ohne Ersatz bleibt er bis zum nächsten Durchlauf auf „antwortet“.
-2. **Keine Ansagen und keine Gespräche aus HA.** Die Funktionsmerkmale `ANNOUNCE` und `START_CONVERSATION` entfallen (`voice_assistant.h`, 168). HA fragt dann beim Verbinden auch die Wake-Word-Konfiguration nicht ab (357 bis 366). Ersatz seit Karte 39: Auswahlfeld `vp_wake_word` („Aktivierungswort“) in [voiceport.yaml](voiceport.yaml).
+2. **Keine Ansagen und keine Gespräche aus HA.** Die Funktionsmerkmale `ANNOUNCE` und `START_CONVERSATION` entfallen (`voice_assistant.h`, 168). HA fragt dann beim Verbinden auch die Wake-Word-Konfiguration nicht ab (357 bis 366). Lösung seit Karte 39: „Aktivierungswörter“.
 3. **Keine automatische Rückfrage.** `continue_conversation_` wird nur in `RESPONSE_FINISHED` ausgewertet (513). Dieser Zustand wird nicht erreicht.
 4. **Kein früher Start.** Die URL kommt erst mit `TTS_END`, bei langen Antworten also später als im Original.
 5. **Stopp wirkt nicht.** Nach `TTS_END` ist das Gerät `IDLE`. `voice_assistant.stop` tut dann nichts, und das Stopp-Wort wird nicht scharf geschaltet, weil `activate_stop_word_once` auf den internen Player wartet. Der externe Player braucht einen eigenen Stopp-Weg.
@@ -70,3 +70,9 @@ Im vorbereiteten Ordner `build/upstream` (README.md, Abschnitt „Original bauen
 ```
 
 `esphome compile --only-generate` mit ESPHome 2026.6.0 lief erfolgreich. In der erzeugten `main.cpp` hängt die Aktion an `va->get_tts_end_trigger()`, und `va->set_media_player(...)` fehlt. Gegenprobe mit der Originalkonfiguration: Der Aufruf ist dort vorhanden. Es wurde kein Firmware-Abbild gebaut und nichts geflasht. Die Logzeile nur zum Testen verwenden, denn die URL enthält ein Zugriffstoken.
+
+## Aktivierungswörter (Karte 39, 2026-12-19)
+Die ESPHome-Integration legt „Aktivierungswort“ und „Aktivierungswort 2“ immer an, füllt sie aber nur bei `ANNOUNCE` (`async_added_to_hass` in `esphome/assist_satellite.py`, HA 2026.12.2). Die Firmware beantwortet die Abfrage auch ohne `ANNOUNCE` und speichert die aktiven Wörter selbst (`WakeWordModel::enable`).
+- **Lösung:** `custom_components/voiceport/wake_words.py` stößt die Abfrage nach jeder Verbindung an (`_update_satellite_config`). Alles Weitere macht ESPHome wie im Original: Auswahl, „keins“, zweites Wort startet „Assistent 2“. Die Firmware bleibt unverändert.
+- **Verworfen:** eigene Auswahlfelder in der Firmware. HA ordnet das gesprochene Wort nur über die eigenen Felder einem Assistenten zu, das zweite Wort hätte immer „Assistent 1“ gestartet. `ANNOUNCE` zu melden würde Ansagen erlauben, die das Gerät nicht ausführt.
+- **Bei HA-Updates prüfen:** Die Methode ist nicht öffentlich. `tests/test_wake_words.py` prüft sie in der gepinnten HA-Version. Fehlt sie, warnt VoicePort im Protokoll und die Wörter bleiben, wie sie sind.

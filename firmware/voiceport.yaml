@@ -61,39 +61,6 @@ micro_wake_word:
     - id: !extend hey_mycroft
       model: ${wake_word_raw}/models/v2/hey_mycroft.json
 
-# Ersetzt die Auswahl von HA, die nur bei Geräten mit ANNOUNCE erscheint (audio.md, „Folgen ohne Player“, 2).
-# Genau ein Wort ist aktiv. on_value läuft auch beim Start mit dem gespeicherten Wert.
-# Das Stopp-Wort gehört nicht in die Liste, es wird nur während Antwort und Timer eingeschaltet.
-select:
-  - platform: template
-    id: vp_wake_word
-    name: "Aktivierungswort"
-    icon: mdi:account-voice
-    entity_category: config
-    optimistic: true
-    restore_value: true
-    initial_option: Okay Nabu
-    options:
-      - Okay Nabu
-      - Hey Jarvis
-      - Hey Mycroft
-    on_value:
-      - lambda: |-
-          // Aktuelle Auswahl zuerst einschalten, damit immer ein Wort aktiv ist.
-          if (x == "Hey Jarvis") {
-            id(hey_jarvis).enable();
-            id(okay_nabu).disable();
-            id(hey_mycroft).disable();
-          } else if (x == "Hey Mycroft") {
-            id(hey_mycroft).enable();
-            id(okay_nabu).disable();
-            id(hey_jarvis).disable();
-          } else {
-            id(okay_nabu).enable();
-            id(hey_jarvis).disable();
-            id(hey_mycroft).disable();
-          }
-
 # Antworten gibt nur der externe Player aus, siehe dialog.yaml.
 voice_assistant:
   media_player: !remove

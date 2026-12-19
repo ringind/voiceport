@@ -435,9 +435,7 @@ In Test-HA mit nachgebildetem Player und am Gerät mit Daniel geprüft (Messung 
 - **Am Gerät nicht belegt:** Rückfrage. In den ausgewerteten Läufen mit Musik gab es keine (`continue_conversation` war `false`). Sie löst dasselbe `listening` aus und ist automatisch getestet.
 - **Offen für Karte 40:** Das Absenken war anfangs langsam und wurde mit jedem Lauf schneller. Ursache nicht untersucht, HA war gerade erst neu gestartet.
 
-## Aktivierungswort (Karte 39, 2026-12-19)
-Auswahlfeld `vp_wake_word` in firmware/voiceport.yaml, HA 2026.12.2, ESPHome 2026.6.0.
-- **Auswahl in HA:** Nach dem Flashen erscheint das Feld beim Gerät mit „Okay Nabu“, „Hey Jarvis“, „Hey Mycroft“, Vorgabe „Okay Nabu“.
-- **Neustart:** „Hey Jarvis“ gewählt, Gerät über HA neu gestartet (15:55:02 bis 15:55:11), danach weiter „Hey Jarvis“. Das Gerät schreibt Einstellungen höchstens alle 60 s in den Flash (`flash_write_interval`) und beim geordneten Neustart. Wird direkt nach der Wahl der Strom getrennt, kann sie verloren gehen (aus dem Code abgeleitet, nicht getestet).
-- **Alte Felder:** Wer von der Original-Firmware kommt, sieht in HA noch die nicht verfügbaren Felder „Aktivierungswort“ und „Aktivierungswort 2“ der ESPHome-Integration. Sie haben keine Wirkung.
-- **Offen:** Sprachtest am Gerät mit Daniel.
+## Aktivierungswörter (Karte 39, 2026-12-19)
+Beide Felder der ESPHome-Integration über `wake_words.py`, Erklärung in firmware/audio.md, „Aktivierungswörter“. Daniel wollte zwei Wörter wie im Original.
+- **Vorversuch:** Ein eigenes Auswahlfeld in der Firmware war gebaut, geflasht, in HA wählbar und überstand einen Neustart des Geräts. Es ist verworfen und nicht mehr in der Firmware.
+- **Offen:** Einspielen in Daniels HA, Firmware ohne das Feld flashen, Prüfung am Gerät.

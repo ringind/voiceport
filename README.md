@@ -15,7 +15,7 @@ VoicePort gibt die Antworten des [Home Assistant Voice Preview Edition](https://
 - Signaltöne, Timer und Musik auf dem Voice PE bleiben.
 - Taste, Wake Word oder „Stop“ beenden die Antwort. Stellt der Assistent eine Rückfrage, hört der Voice PE danach ohne Wake Word zu.
 - **Ansagen und Gespräche, die Home Assistant startet, entfallen** (`assist_satellite.announce`, `assist_satellite.start_conversation`). Nutze für Ansagen `tts.speak` direkt auf dem Player.
-- **Das Wake Word** wählst du in Home Assistant auf der Geräteseite des Voice PE im Feld „Aktivierungswort“: „Okay Nabu“ (ab Werk), „Hey Jarvis“ oder „Hey Mycroft“. Es gilt immer genau eines, auch nach einem Neustart. Das Feld ersetzt die Auswahl der Original-Firmware und fehlt in Version 0.5.0. Bleiben von der Original-Firmware gleichnamige, nicht verfügbare Felder stehen, haben sie keine Wirkung.
+- **Aktivierungswörter:** Wie bei der Original-Firmware wählst du in Home Assistant beim Voice PE bis zu zwei, in den Feldern „Aktivierungswort“ und „Aktivierungswort 2“. Das zweite startet „Assistent 2“, „keins“ schaltet ein Feld ab. In Version 0.5.0 fehlt die Auswahl, dort gilt „Okay Nabu“. VoicePort nutzt dafür eine interne Funktion von Home Assistant. Ändert ein Update sie, bleiben die zuletzt gewählten Wörter aktiv, bis VoicePort angepasst ist.
 - Lange Antworten können später beginnen als im Original.
 - Updates der Original-Firmware bietet der Voice PE nicht mehr an. Neue VoicePort-Versionen baust und flashst du selbst.
 

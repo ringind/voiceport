@@ -24,6 +24,7 @@ from .satellite import async_find_satellite
 from .speech import async_play_speech
 from .status import Status, StatusReporter
 from .target import async_check_support, async_watch_target
+from .wake_words import async_offer_wake_words
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -126,6 +127,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
     entry.async_on_unload(lambda: queue.async_stop_entry(entry.entry_id))
     # Runs before the line above on unload, so nothing is queued after the stop.
     async_listen(hass, entry, device.id, _async_speech, _async_stop, _async_reject)
+    async_offer_wake_words(hass, entry, satellite.entity_id, entry.unique_id)
     if media_player is not None:
         async_watch_target(hass, entry, media_player)
         if entry.options.get(CONF_DUCK_MUSIC, False):
