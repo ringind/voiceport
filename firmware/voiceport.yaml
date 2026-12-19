@@ -1,0 +1,88 @@
+# VoicePort-Firmware für den Home Assistant Voice PE.
+# Basis: esphome/home-assistant-voice-pe 26.9.0, ESPHome 2026.6.0. Bauen und Begründungen: README.md.
+# Antworten spielt das Gerät nicht mehr selbst ab (Karte 24). Es übergibt sie an die VoicePort-Integration (Karten 25 und 27, dialog.yaml, uebergabe.yaml).
+substitutions:
+  voiceport_version: "0.5.0"
+  # Commit von Release 26.9.0. Beim Anheben auch die ref-Werte unten ändern.
+  voice_pe_raw: https://github.com/esphome/home-assistant-voice-pe/raw/2644f4c794271d735d182ca7ebf899ed46164f4e
+  wake_word_raw: https://github.com/esphome/micro-wake-word-models/raw/40ff33f57f8fc6ad71a75ef085abbf742495b225
+  # Die Basis lädt ihre Töne vom Branch dev, hier auf den Commit festgelegt.
+  jack_connected_sound_file: ${voice_pe_raw}/sounds/jack_connected.flac
+  jack_disconnected_sound_file: ${voice_pe_raw}/sounds/jack_disconnected.flac
+  mute_switch_on_sound_file: ${voice_pe_raw}/sounds/mute_switch_on.flac
+  mute_switch_off_sound_file: ${voice_pe_raw}/sounds/mute_switch_off.flac
+  timer_finished_sound_file: ${voice_pe_raw}/sounds/timer_finished.flac
+  wake_word_triggered_sound_file: ${voice_pe_raw}/sounds/wake_word_triggered.flac
+  center_button_press_sound_file: ${voice_pe_raw}/sounds/center_button_press.flac
+  center_button_double_press_sound_file: ${voice_pe_raw}/sounds/center_button_double_press.flac
+  center_button_triple_press_sound_file: ${voice_pe_raw}/sounds/center_button_triple_press.flac
+  center_button_long_press_sound_file: ${voice_pe_raw}/sounds/center_button_long_press.flac
+  factory_reset_initiated_sound_file: ${voice_pe_raw}/sounds/factory_reset_initiated.mp3
+  factory_reset_cancelled_sound_file: ${voice_pe_raw}/sounds/factory_reset_cancelled.mp3
+  factory_reset_confirmed_sound_file: ${voice_pe_raw}/sounds/factory_reset_confirmed.mp3
+  easter_egg_tick_sound_file: ${voice_pe_raw}/sounds/easter_egg_tick.mp3
+  easter_egg_tada_sound_file: ${voice_pe_raw}/sounds/easter_egg_tada.mp3
+  error_cloud_expired_sound_file: ${voice_pe_raw}/sounds/error_cloud_expired.mp3
+
+packages:
+  voice_pe:
+    url: https://github.com/esphome/home-assistant-voice-pe
+    ref: 2644f4c794271d735d182ca7ebf899ed46164f4e
+    files: [home-assistant-voice.yaml]
+    refresh: never
+  dialog: !include dialog.yaml
+
+# Die Basis lädt voice_kit vom Branch dev. Der Eintrag hier steht danach in der Liste und hat Vorrang.
+external_components:
+  - source:
+      type: git
+      url: https://github.com/esphome/home-assistant-voice-pe
+      ref: 2644f4c794271d735d182ca7ebf899ed46164f4e
+    components: [voice_kit]
+    refresh: never
+
+esphome:
+  includes: [dialog.h]
+  project:
+    # Nicht ändern: Daran erkennt die Integration das Gerät (const.py).
+    name: Nabu Casa.Home Assistant Voice PE
+    version: ${voiceport_version}
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+micro_wake_word:
+  vad:
+    model: ${wake_word_raw}/models/v2/vad.json
+  models:
+    - id: !extend hey_jarvis
+      model: ${wake_word_raw}/models/v2/hey_jarvis.json
+    - id: !extend hey_mycroft
+      model: ${wake_word_raw}/models/v2/hey_mycroft.json
+
+# Antworten gibt nur der externe Player aus, siehe dialog.yaml.
+voice_assistant:
+  media_player: !remove
+
+script:
+  # Wie on_start der Basis
+  - id: vp_duck
+    then:
+      - mixer_speaker.apply_ducking:
+          id: media_mixing_input
+          decibel_reduction: 20
+          duration: 0.0s
+  - id: vp_stop_word_on
+    then:
+      - micro_wake_word.enable_model: stop
+  - id: vp_stop_word_off
+    then:
+      - micro_wake_word.disable_model: stop
+
+# Der Player bleibt für Töne, Timer und Musik. Das Ansageformat bestimmt, in welchem Format HA die
+# Antwort erzeugt: Sonos nimmt nur MP3 und WAV. Eingebaute Töne behalten ihr eigenes Format.
+media_player:
+  - id: !extend external_media_player
+    announcement_pipeline:
+      format: MP3

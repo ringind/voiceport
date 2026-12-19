@@ -1,0 +1,33 @@
+substitutions:
+  vp_accept_ms: "1500"
+  vp_start_ms: "2000"
+  vp_play_ms: "3000"
+packages:
+  vp: !include ../uebergabe.yaml
+esphome:
+  name: vpprobe
+host:
+  mac_address: "62:23:45:AF:B3:DD"
+logger:
+  level: DEBUG
+api:
+  port: 16053
+script:
+  - id: vp_release_satellite
+    parameters:
+      status: string
+    then:
+      - logger.log: "release"
+button:
+  - platform: template
+    id: b1
+    name: tts
+    on_press:
+      - script.execute:
+          id: vp_send
+          url: "http://ha.test/api/tts_proxy/probe.flac"
+  - platform: template
+    id: b2
+    name: stop
+    on_press:
+      - script.execute: vp_stop

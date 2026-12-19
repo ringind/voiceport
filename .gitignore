@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+.esphome/
+.env
+secrets.yaml
+*.pem
+*.key
+.cache/
+.pytest_cache/
+firmware/build/
+dist/
+.coverage
+.DS_Store
+.ruff_cache/
+*.bundle
+.claude/settings.local.json

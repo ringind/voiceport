@@ -1,0 +1,139 @@
+"""Play Assist responses of a Voice PE on a selected media player."""
+
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_DEVICE_ID, Platform
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers.entity_registry import EventEntityRegistryUpdatedData
+from homeassistant.helpers.event import async_track_entity_registry_updated_event
+
+from .const import (
+    CONF_DUCK_MUSIC,
+    CONF_MEDIA_PLAYER,
+    CONF_SPEECH_VOLUME,
+    DOMAIN as DOMAIN,
+)
+from .ducking import async_duck_while_listening, async_get_ducking
+from .incoming import SpeechRequest, async_listen
+from .queue import async_get_queue
+from .satellite import async_find_satellite
+from .speech import async_play_speech
+from .status import Status, StatusReporter
+from .target import async_check_support, async_watch_target
+
+_LOGGER = logging.getLogger(__name__)
+
+PLATFORMS = [Platform.NUMBER]
+
+# Registry changes after which the satellite has to be looked up again.
+RELOAD_CHANGES = {"device_id", "disabled_by", "entity_id"}
+
+
+@dataclass(slots=True)
+class VoicePortData:
+    """Runtime state of one config entry. Home Assistant drops it on unload."""
+
+    device_id: str
+    satellite_entity_id: str
+    # None until the user selects a media player in the options.
+    media_player_entity_id: str | None
+
+
+type VoicePortConfigEntry = ConfigEntry[VoicePortData]
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) -> bool:
+    """Set up one Voice PE.
+
+    An offline Voice PE stays in the registries and does not block the setup. If
+    it is missing there, Home Assistant retries, because it can be added again.
+    """
+    assert entry.unique_id is not None
+    if (found := async_find_satellite(hass, entry.unique_id)) is None:
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN, translation_key="voice_pe_not_found"
+        )
+    device, satellite = found
+
+    # Removing and re-adding the Voice PE can change the device ID, not the MAC.
+    if entry.data[CONF_DEVICE_ID] != device.id:
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_DEVICE_ID: device.id}
+        )
+
+    media_player = entry.options.get(CONF_MEDIA_PLAYER)
+    entry.runtime_data = VoicePortData(
+        device_id=device.id,
+        satellite_entity_id=satellite.entity_id,
+        media_player_entity_id=media_player,
+    )
+
+    @callback
+    def _async_satellite_changed(
+        event: Event[EventEntityRegistryUpdatedData],
+    ) -> None:
+        """Reload if the satellite is removed, renamed, moved or disabled."""
+        if event.data["action"] == "update" and RELOAD_CHANGES.isdisjoint(
+            event.data["changes"]
+        ):
+            return
+        hass.config_entries.async_schedule_reload(entry.entry_id)
+
+    queue = async_get_queue(hass)
+
+    @callback
+    def _async_speech(request: SpeechRequest) -> None:
+        if media_player is None:
+            _LOGGER.debug("No media player for response %s", request.request_id)
+            _async_reject(request.request_id)
+            return
+
+        async def _async_play(
+            request: SpeechRequest, on_start: Callable[[], None]
+        ) -> Status:
+            # First, so the lowered volume is not taken for the one to restore.
+            # Another entry can have lowered it, so do not check the option.
+            await async_get_ducking(hass, media_player).async_release()
+            # Read late, because the volume can change while the response waits.
+            speech_volume = entry.options.get(CONF_SPEECH_VOLUME)
+            async_check_support(hass, entry, media_player, speech_volume)
+            return await async_play_speech(
+                hass, media_player, speech_volume, request, on_start
+            )
+
+        report = StatusReporter(hass, device.id, request.request_id)
+        queue.async_add(request, entry.entry_id, media_player, _async_play, report)
+
+    @callback
+    def _async_reject(request_id: str) -> None:
+        report = StatusReporter(hass, device.id, request_id)
+        queue.async_reject(device.id, request_id, report)
+
+    @callback
+    def _async_stop(request_id: str) -> None:
+        queue.async_stop(device.id, request_id)
+
+    # Every listener goes through async_on_unload, so a reload leaves none behind.
+    entry.async_on_unload(
+        async_track_entity_registry_updated_event(
+            hass, satellite.entity_id, _async_satellite_changed
+        )
+    )
+    entry.async_on_unload(lambda: queue.async_stop_entry(entry.entry_id))
+    # Runs before the line above on unload, so nothing is queued after the stop.
+    async_listen(hass, entry, device.id, _async_speech, _async_stop, _async_reject)
+    if media_player is not None:
+        async_watch_target(hass, entry, media_player)
+        if entry.options.get(CONF_DUCK_MUSIC, False):
+            async_duck_while_listening(hass, entry, satellite.entity_id, media_player)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) -> bool:
+    """Unload one Voice PE. Listeners are removed by async_on_unload."""
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

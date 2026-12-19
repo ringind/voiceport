@@ -1,0 +1,3 @@
+# Testpaket aus HA Core. Version immer gleich der HA-Version (bringt homeassistant==<Version> mit).
+pytest-homeassistant==2026.12.2
+pytest-cov

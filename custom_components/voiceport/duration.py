@@ -1,0 +1,115 @@
+"""Measure the length of a response, see docs/checks.md "Orchestrierung"."""
+
+import asyncio
+import logging
+
+import aiohttp
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+_LOGGER = logging.getLogger(__name__)
+
+# Seconds. Home Assistant can still be generating the speech while it is loaded.
+LOAD_TIMEOUT = 60
+# About five minutes of WAV at 48 kHz, 16 bit, mono.
+MAX_BYTES = 32 * 1024 * 1024
+
+# MPEG Layer III: kbit/s by index, for version 1 and for versions 2 and 2.5.
+BITRATES_V1 = (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320)
+BITRATES_V2 = (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160)
+# Hz by version bits and index. Version bits 1 are reserved.
+SAMPLE_RATES = {
+    3: (44100, 48000, 32000),
+    2: (22050, 24000, 16000),
+    0: (11025, 12000, 8000),
+}
+# Tags such as ID3v1 or APE can follow the last frame.
+MAX_TRAILING_BYTES = 1024
+
+
+async def async_measure_duration(hass: HomeAssistant, url: str) -> float | None:
+    """Load the response from this Home Assistant and return its seconds.
+
+    None if it cannot be loaded or has another format than MP3 or WAV. The URL
+    must be validated, it is the one the player loads too.
+    """
+    data = bytearray()
+    try:
+        async with (
+            asyncio.timeout(LOAD_TIMEOUT),
+            async_get_clientsession(hass).get(url, allow_redirects=False) as response,
+        ):
+            if response.status != 200:
+                _LOGGER.debug("Length unknown: HTTP status %s", response.status)
+                return None
+            async for chunk in response.content.iter_chunked(65536):
+                data += chunk
+                if len(data) > MAX_BYTES:
+                    _LOGGER.debug("Length unknown: response is too large")
+                    return None
+    except (aiohttp.ClientError, TimeoutError) as err:
+        # The message can contain the URL with its token.
+        _LOGGER.debug("Length unknown: %s", type(err).__name__)
+        return None
+    if (duration := parse_duration(bytes(data))) is None:
+        _LOGGER.debug("Length unknown: neither MP3 nor WAV")
+    return duration
+
+
+def parse_duration(data: bytes) -> float | None:
+    """Return the seconds of complete MP3 or WAV data."""
+    if data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+        return _wav_duration(data)
+    return _mp3_duration(data)
+
+
+def _wav_duration(data: bytes) -> float | None:
+    byte_rate = 0
+    position = 12
+    while position + 8 <= len(data):
+        name = data[position : position + 4]
+        size = int.from_bytes(data[position + 4 : position + 8], "little")
+        position += 8
+        if name == b"fmt ":
+            byte_rate = int.from_bytes(data[position + 8 : position + 12], "little")
+        elif name == b"data":
+            # Streamed files have a placeholder as size, usually the largest one.
+            size = min(size or len(data), len(data) - position)
+            return size / byte_rate if byte_rate and size else None
+        # Chunks are padded to an even size.
+        position += size + size % 2
+    return None
+
+
+def _mp3_duration(data: bytes) -> float | None:
+    """Add up the frames, because streamed files do not state their length."""
+    position = 0
+    if data[:3] == b"ID3" and len(data) >= 10:
+        # Four bytes with seven bits each, without the header itself.
+        size = 0
+        for byte in data[6:10]:
+            size = size << 7 | byte & 0x7F
+        position = 10 + size
+    duration = 0.0
+    while (frame := _mp3_frame(data[position : position + 4])) is not None:
+        length, seconds = frame
+        position += length
+        duration += seconds
+    if not duration or len(data) - position > MAX_TRAILING_BYTES:
+        return None
+    return duration
+
+
+def _mp3_frame(header: bytes) -> tuple[int, float] | None:
+    """Return bytes and seconds of a Layer III frame, or None if it is not one."""
+    if len(header) < 4 or header[0] != 0xFF or header[1] & 0xE6 != 0xE2:
+        return None
+    version = header[1] >> 3 & 3
+    bitrate_index = header[2] >> 4
+    rate_index = header[2] >> 2 & 3
+    if version not in SAMPLE_RATES or bitrate_index in (0, 15) or rate_index == 3:
+        return None
+    sample_rate = SAMPLE_RATES[version][rate_index]
+    bitrates, samples = (BITRATES_V1, 1152) if version == 3 else (BITRATES_V2, 576)
+    length = samples // 8 * bitrates[bitrate_index] * 1000 // sample_rate
+    return length + (header[2] >> 1 & 1), samples / sample_rate

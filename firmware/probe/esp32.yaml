@@ -1,0 +1,42 @@
+# Nur Uebersetzungsprobe, nicht flashen. Pins und WLAN sind Platzhalter.
+packages:
+  vp: !include ../uebergabe.yaml
+esphome:
+  name: vpesp
+esp32:
+  variant: esp32s3
+  framework:
+    type: esp-idf
+logger:
+wifi:
+  ssid: probe
+  password: probe-probe
+api:
+i2s_audio:
+  i2s_lrclk_pin: GPIO14
+  i2s_bclk_pin: GPIO13
+microphone:
+  - platform: i2s_audio
+    id: mic
+    i2s_din_pin: GPIO15
+    adc_type: external
+    pdm: false
+voice_assistant:
+  id: va
+  microphone: mic
+  on_tts_end:
+    - script.execute:
+        id: vp_send
+        url: !lambda return x;
+script:
+  - id: vp_release_satellite
+    parameters:
+      status: string
+    then:
+      - lambda: |-
+          auto *client = id(va).get_api_connection();
+          if (client != nullptr) {
+            api::VoiceAssistantAnnounceFinished msg;
+            msg.success = true;
+            client->send_message(msg);
+          }

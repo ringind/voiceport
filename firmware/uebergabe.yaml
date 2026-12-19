@@ -1,0 +1,121 @@
+# Übergabe der Antwort an HA nach docs/protocol.md: Hinweg, Rückkanal, Stopp, Zeitgrenzen.
+# Eingebunden von dialog.yaml und von der Probe (probe/host.yaml).
+# Die einbindende Datei stellt das Skript vp_release_satellite(status) bereit.
+substitutions:
+  vp_accept_ms: "5000"
+  vp_start_ms: "90000"
+  vp_play_ms: "330000"
+
+globals:
+  - id: vp_id
+    type: std::string
+  - id: vp_playing
+    type: bool
+    initial_value: "false"
+  # Stopp gesendet, Endmeldung steht aus
+  - id: vp_stopping
+    type: bool
+    initial_value: "false"
+
+script:
+  - id: vp_send
+    mode: restart
+    parameters:
+      url: string
+    then:
+      - script.execute: vp_stop
+      - lambda: |-
+          char buf[17];
+          snprintf(buf, sizeof(buf), "%08x%08x", (unsigned) random_uint32(), (unsigned) random_uint32());
+          id(vp_id) = buf;
+          id(vp_playing) = false;
+          id(vp_stopping) = false;
+      - homeassistant.event:
+          event: esphome.voiceport_tts
+          data:
+            id: !lambda return id(vp_id);
+            url: !lambda return url;
+      - script.execute:
+          id: vp_watchdog
+          limit_ms: ${vp_accept_ms}
+  - id: vp_watchdog
+    mode: restart
+    parameters:
+      limit_ms: int
+    then:
+      - delay: !lambda return limit_ms;
+      - script.execute:
+          id: vp_finish
+          status: timeout
+  - id: vp_finish
+    parameters:
+      status: string
+    then:
+      - lambda: |-
+          id(vp_id).clear();
+          id(vp_playing) = false;
+          id(vp_stopping) = false;
+          ESP_LOGI("voiceport", "finished: %s", status.c_str());
+      - script.execute:
+          id: vp_release_satellite
+          status: !lambda return status;
+  - id: vp_stop
+    then:
+      - if:
+          condition:
+            lambda: return !id(vp_id).empty() && !id(vp_stopping);
+          then:
+            - lambda: id(vp_stopping) = true;
+            - homeassistant.event:
+                event: esphome.voiceport_stop
+                data:
+                  id: !lambda return id(vp_id);
+            - script.execute:
+                id: vp_watchdog
+                limit_ms: ${vp_accept_ms}
+
+api:
+  actions:
+    - action: voiceport_status
+      variables:
+        id: string
+        status: string
+      then:
+        - if:
+            condition:
+              lambda: return id.empty() || id != id(vp_id);
+            then:
+              - api.respond:
+                  success: false
+                  error_message: "unknown_id"
+            else:
+              - if:
+                  condition:
+                    lambda: return status == "accepted" || status == "playing";
+                  then:
+                    - api.respond:
+                        success: true
+                    # Nach dem Stopp noch unterwegs gewesen: Die kurze Frist bleibt.
+                    - if:
+                        condition:
+                          lambda: return !id(vp_stopping);
+                        then:
+                          - lambda: id(vp_playing) = status == "playing";
+                          - script.execute:
+                              id: vp_watchdog
+                              limit_ms: !lambda "return status == \"playing\" ? ${vp_play_ms} : ${vp_start_ms};"
+                  else:
+                    - if:
+                        condition:
+                          lambda: return status == "finished" || status == "stopped" || status == "error";
+                        then:
+                          - api.respond:
+                              success: true
+                          - script.stop: vp_watchdog
+                          - script.execute:
+                              id: vp_finish
+                              status: !lambda return status;
+                        else:
+                          - api.respond:
+                              success: false
+                              error_message: "unknown_status"

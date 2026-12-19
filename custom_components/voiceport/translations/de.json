@@ -1,0 +1,69 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Dieser Voice PE ist bereits eingerichtet."
+    },
+    "error": {
+      "device_not_found": "Dieses Gerät gibt es in Home Assistant nicht mehr. Wähle ein anderes aus.",
+      "not_voice_pe": "Dieses Gerät ist kein Voice PE mit aktiviertem Assist-Satelliten. Prüfe das Gerät in der ESPHome-Integration."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "device_id": "Voice PE"
+        },
+        "data_description": {
+          "device_id": "Der Voice PE, dessen Antworten VoicePort auf einem anderen Mediaplayer abspielt. Er muss bereits in der ESPHome-Integration eingerichtet sein."
+        },
+        "description": "Wähle den Voice PE aus, den du mit VoicePort verwenden möchtest. Füge pro Gerät einen Eintrag hinzu. Wähle danach in den Optionen des Eintrags den Mediaplayer aus.",
+        "title": "Voice PE einrichten"
+      }
+    }
+  },
+  "entity": {
+    "number": {
+      "speech_volume": {
+        "name": "Sprachlautstärke"
+      }
+    }
+  },
+  "exceptions": {
+    "voice_pe_not_found": {
+      "message": "Der Voice PE oder sein aktivierter Assist-Satellit wurde nicht gefunden. Prüfe das Gerät in der ESPHome-Integration. Home Assistant versucht es automatisch erneut."
+    }
+  },
+  "issues": {
+    "media_player_missing": {
+      "title": "Mediaplayer für {title} fehlt",
+      "description": "Der Mediaplayer `{entity_id}` existiert nicht mehr oder ist deaktiviert. VoicePort kann Antworten von {title} nicht darauf abspielen.\n\nAktiviere den Mediaplayer, stelle ihn wieder her oder wähle in den Optionen des VoicePort-Eintrags einen anderen aus. Diese Meldung verschwindet dann."
+    },
+    "media_player_unsupported": {
+      "title": "Mediaplayer für {title} wird nicht unterstützt",
+      "description": "VoicePort konnte eine Antwort von {title} nicht auf `{entity_id}` abspielen. Der Mediaplayer ist eine Gruppe, kann keine Medien abspielen oder meldet seinen Zustand nicht.\n\nWähle in den Optionen des VoicePort-Eintrags einen anderen aus."
+    },
+    "media_player_no_volume": {
+      "title": "Lautstärke des Mediaplayers für {title} nicht einstellbar",
+      "description": "VoicePort konnte eine Antwort von {title} nicht auf `{entity_id}` abspielen. Für Antworten ist eine Sprachlautstärke eingestellt, aber Home Assistant kann die Lautstärke dieses Mediaplayers nicht ändern.\n\nWähle in den Optionen des VoicePort-Eintrags einen anderen aus."
+    }
+  },
+  "options": {
+    "error": {
+      "media_player_not_found": "Dieser Mediaplayer existiert nicht oder ist deaktiviert. Wähle einen anderen aus.",
+      "media_player_unsupported": "Dieser Mediaplayer kann keine Antworten abspielen. Gruppen und Player, die keine Medien abspielen oder ihren Zustand nicht melden, werden nicht unterstützt. Wähle einen anderen aus."
+    },
+    "step": {
+      "init": {
+        "title": "Mediaplayer auswählen",
+        "description": "VoicePort spielt die Antworten dieses Voice PE auf diesem Mediaplayer ab.",
+        "data": {
+          "media_player": "Mediaplayer",
+          "duck_music": "Musik beim Zuhören leiser stellen"
+        },
+        "data_description": {
+          "media_player": "Jeder Mediaplayer in Home Assistant, außer dem Voice PE selbst.",
+          "duck_music": "Senkt laufende Musik auf diesem Mediaplayer, solange der Voice PE zuhört. Danach gilt wieder die alte Lautstärke."
+        }
+      }
+    }
+  }
+}

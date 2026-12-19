@@ -1,0 +1,90 @@
+# Dialog während der externen Ausgabe: LED, Stopp, Stopp-Wort und Rückfrage. Erklärung: audio.md, „Dialog“.
+# Eingebunden von voiceport.yaml und der Probe (probe/dialog.yaml). Die einbindende Datei bindet dialog.h ein und
+# stellt vp_duck, vp_stop_word_on und vp_stop_word_off bereit, die Basis alle übrigen IDs.
+packages:
+  uebergabe: !include uebergabe.yaml
+
+globals:
+  - id: vp_follow_up
+    type: bool
+    initial_value: "false"
+
+# Ohne Player löst on_tts_end weiter aus, das Gerät spielt die Antwort aber nicht ab (audio.md).
+# ESPHome löst on_tts_end je TTS_END genau einmal aus, vp_send vergibt dabei die ID.
+voice_assistant:
+  on_tts_end:
+    # Das Skript der Basis wartet auf den internen Player und würde das Stopp-Wort wieder abschalten.
+    - script.stop: activate_stop_word_once
+    - lambda: id(vp_follow_up) = voiceport::Dialog::hold(id(va));
+    # Bei einer Rückfrage wartet on_end der Basis noch vom ersten Lauf. Es kann die kurze Ruhe vor hold treffen
+    # und LED und Ducking zurücksetzen.
+    - if:
+        condition:
+          lambda: |-
+            return voiceport::Dialog::is_held(id(va)) &&
+                   id(voice_assistant_phase) != ${voice_assist_replying_phase_id};
+        then:
+          - lambda: id(voice_assistant_phase) = ${voice_assist_replying_phase_id};
+          - script.execute: control_leds
+          - script.execute: vp_duck
+    - script.execute:
+        id: vp_send
+        url: !lambda return x;
+    - script.execute: vp_watch_stop
+    - script.execute: vp_stop_word
+
+script:
+  # Taste, Wake Word und Stopp-Wort rufen in der Basis voice_assistant.stop auf.
+  - id: vp_watch_stop
+    mode: restart
+    then:
+      - wait_until:
+          lambda: return !voiceport::Dialog::is_held(id(va)) || voiceport::Dialog::is_stopped(id(va));
+      - if:
+          condition:
+            lambda: return voiceport::Dialog::is_stopped(id(va));
+          then:
+            - script.execute: vp_stop
+            # Nicht auf HA warten. Die spätere Endmeldung findet keine gehaltene Antwort mehr vor.
+            - script.execute:
+                id: vp_release_satellite
+                status: stopped
+  # Das Stopp-Wort gilt erst, wenn der Player spielt.
+  - id: vp_stop_word
+    mode: restart
+    then:
+      - wait_until:
+          lambda: return !voiceport::Dialog::is_held(id(va)) || id(vp_playing);
+      - if:
+          condition:
+            lambda: return voiceport::Dialog::is_held(id(va));
+          then:
+            - script.execute: vp_stop_word_on
+            - wait_until:
+                lambda: return !voiceport::Dialog::is_held(id(va));
+            # Ein klingelnder Timer braucht das Stopp-Wort weiter.
+            - if:
+                condition:
+                  switch.is_off: timer_ringing
+                then:
+                  - script.execute: vp_stop_word_off
+  # Genau einmal je Antwort wirksam. Danach setzt on_end der Basis LED und Ducking zurück.
+  - id: vp_release_satellite
+    parameters:
+      status: string
+    then:
+      - if:
+          condition:
+            lambda: return voiceport::Dialog::is_held(id(va));
+          then:
+            - if:
+                condition:
+                  lambda: return status == "error" || status == "timeout";
+                then:
+                  # on_end der Basis zeigt den Fehler 1 s lang.
+                  - lambda: id(voice_assistant_phase) = ${voice_assist_error_phase_id};
+                  - script.execute: control_leds
+            - lambda: |-
+                bool follow_up = id(vp_follow_up) && status == "finished" && !id(master_mute_switch).state &&
+                                 !id(timer_ringing).state;
+                voiceport::Dialog::release(id(va), follow_up);

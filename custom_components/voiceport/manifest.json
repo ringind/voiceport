@@ -1,0 +1,12 @@
+{
+  "domain": "voiceport",
+  "name": "VoicePort",
+  "categories": ["ai_voice.voice_assistants", "media_entertainment.speakers_audio"],
+  "codeowners": ["@ringind"],
+  "config_flow": true,
+  "documentation": "https://github.com/ringind/voiceport",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/ringind/voiceport/issues",
+  "version": "0.5.0"
+}

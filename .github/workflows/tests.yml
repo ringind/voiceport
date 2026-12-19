@@ -1,0 +1,31 @@
+# Entscheidungen: docs/checks.md, „CI: Tests“.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "53 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.4"
+          enable-cache: "false"
+      # Wortgleich mit tests/README.md, geprüft in tests/test_workflows.py.
+      - run: |
+          uv venv --python 3.14 .venv
+          uv pip sync --python .venv --require-hashes tests/requirements.txt
+          .venv/bin/python -m pytest

@@ -1,0 +1,72 @@
+# Audiopfad
+Stand 2026-12-19 (Karte 05). Gelesen im ESPHome-Quellcode 2026.6.0 (Commit `e2157a3d26`) und in der Voice-PE-Konfiguration 26.9.0 ([README.md](README.md)). Die HA-Gegenseite stammt aus Core 2026.12.2.
+
+## Ergebnis
+**Ja, die TTS-URL ist ohne lokalen Player verfügbar.** Ohne `media_player:` unter `voice_assistant:` löst `on_tts_end` weiterhin aus und übergibt die URL als `x`. Das Gerät spielt die Antwort dann nicht ab. Belegt durch Quellcode und generierten Code, nicht am Gerät getestet.
+
+## Ablauf
+Zeilen in [voice_assistant.cpp](https://github.com/esphome/esphome/blob/2026.6.0/esphome/components/voice_assistant/voice_assistant.cpp):
+
+| HA-Ereignis | Mit Player (Original) | Ohne Player |
+| --- | --- | --- |
+| `RUN_START` (763) | URL wird in `tts_response_url_` gemerkt | ebenso, aber kein Trigger gibt sie weiter |
+| `INTENT_PROGRESS` (808) | bei `tts_start_streaming` spielt der Player sofort, `on_intent_progress` erhält die URL | `on_intent_progress` erhält einen leeren Text |
+| `TTS_START` (843) | `on_tts_start` mit Antworttext, ab 500 Zeichen gekürzt | gleich |
+| `TTS_END` (869) | Player spielt, falls nicht schon gestartet (883), danach `on_tts_end` mit URL (892) | nur `on_tts_end` mit URL |
+| Zustand nach `TTS_END` (894) | `STREAMING_RESPONSE`, bis der Player fertig ist | sofort `IDLE` |
+
+- Auch mit Player liefert `on_tts_end` die URL, aber erst nach dem Abspielbefehl (886 vor 892). Für „keine interne Sprache“ muss die Zuordnung zum Player daher entfallen.
+- `external_media_player` selbst bleibt in der Firmware, für Timer- und Hinweistöne. Nur die Zeile `media_player: external_media_player` unter `voice_assistant:` entfällt.
+- `on_tts_stream_start` und `on_tts_stream_end` setzen `speaker:` voraus und liefern Rohaudio statt einer URL. `speaker:` und `media_player:` schließen sich aus. Für VoicePort ungeeignet.
+
+## HA-Gegenseite
+In [assist_satellite.py](https://github.com/home-assistant/core/blob/2026.12.2/homeassistant/components/esphome/assist_satellite.py) endet die Pipeline immer mit der TTS-Stufe (615), und `TTS_END` enthält die URL ohne Prüfung auf einen Player (448 bis 453). Die URL kennt HA schon bei `RUN_START` (485 bis 490).
+
+## Folgen ohne Player
+Aus dem Quellcode abgeleitet, für Karte 06 und 23. Punkte 1, 3 und 5 löst seit Karte 27 der Abschnitt „Dialog“, Punkte 2 und 4 gelten weiter:
+
+1. **Keine Fertigmeldung.** `VoiceAssistantAnnounceFinished` sendet das Gerät nur über den Player-Pfad (478, 754). HA setzt den Satelliten erst damit von „antwortet“ auf „bereit“ (`handle_announcement_finished`, 774). Ohne Ersatz bleibt er bis zum nächsten Durchlauf auf „antwortet“.
+2. **Keine Ansagen und keine Gespräche aus HA.** Die Funktionsmerkmale `ANNOUNCE` und `START_CONVERSATION` entfallen (`voice_assistant.h`, 168). HA fragt dann beim Verbinden auch die Wake-Word-Konfiguration nicht ab (357 bis 366).
+3. **Keine automatische Rückfrage.** `continue_conversation_` wird nur in `RESPONSE_FINISHED` ausgewertet (513). Dieser Zustand wird nicht erreicht.
+4. **Kein früher Start.** Die URL kommt erst mit `TTS_END`, bei langen Antworten also später als im Original.
+5. **Stopp wirkt nicht.** Nach `TTS_END` ist das Gerät `IDLE`. `voice_assistant.stop` tut dann nichts, und das Stopp-Wort wird nicht scharf geschaltet, weil `activate_stop_word_once` auf den internen Player wartet. Der externe Player braucht einen eigenen Stopp-Weg.
+
+## Dialog (Karte 27, 2026-12-19)
+[dialog.h](dialog.h) hält `voice_assistant` ab `on_tts_end` im Zustand `STREAMING_RESPONSE`, bis VoicePort das Ende meldet. Das ist der Zustand, in dem das Original während der internen Ausgabe steht. `voice_assistant.is_running` bleibt wahr, deshalb arbeiten LED, Ducking, Taste, Wake Word und `on_end` der Basis ohne kopierten Code weiter. Die Automationen stehen in [dialog.yaml](dialog.yaml).
+
+| Ereignis | LED | Satellit in HA | Danach |
+| --- | --- | --- | --- |
+| Antwort übergeben, wartet oder spielt | antwortet | antwortet | Stopp-Wort erst ab `playing` |
+| `finished` | Ruhe | bereit | bei Rückfrage des Agenten hört das Gerät ohne Wake Word zu, gleiche Gesprächs-ID, gleiches Wake Word (also gleiche Pipeline), LED ohne Ruhe dazwischen |
+| Taste, Wake Word oder Stopp-Wort | sofort Ruhe | sofort bereit | `voiceport_stop`, keine Rückfrage. Wie im Original beendet das Wake Word nur, die neue Frage braucht es noch einmal |
+| `stopped` vom Player | Ruhe | bereit | keine Rückfrage |
+| `error` oder Frist abgelaufen | 1 s Fehler, dann Ruhe | bereit | keine Rückfrage, denn die Frage war nicht zu hören. Gilt auch, wenn VoicePort die Antwort auslässt (`SKIP`) |
+
+- **Stopp erkennen:** `voice_assistant.stop` löscht `continue_conversation_`. `hold` merkt sich den echten Wert und setzt das Feld auf wahr, `vp_watch_stop` wartet auf das Löschen.
+- **Keine Rückfrage** bei stummgeschaltetem Mikrofon oder klingelndem Timer.
+- **Stopp-Wort:** `activate_stop_word_once` der Basis wird abgebrochen. Es würde das Stopp-Wort nach 6 s ein- und gleich wieder ausschalten. Ein Timer, der während der Antwort ausgeschaltet wird, schaltet es wie im Original ab, Taste und Wake Word wirken weiter.
+- **Bei ESPHome-Updates prüfen:** dialog.h greift auf `state_`, `set_state_` und `continue_conversation_` zu. Fehlen sie, scheitert der Build. Ändert sich nur ihr Ablauf, fällt es erst in der Dialogprobe auf.
+- **Rückfrage:** Das Mikrofon öffnet erst nach `finished`, also nach der Wiederherstellung des Players. Läuft dort wieder Musik, hört das Gerät sie mit.
+- **Am Gerät (36):** Rückfrage funktioniert, der Abstand ist in docs/checks.md, „Gerätetest“, gemessen. Nicht gezielt geprüft: ob die Stimme aus dem externen Lautsprecher Stopp-Wort oder Wake Word auslöst (das Gerät kennt dieses Signal nicht und kann es nicht herausrechnen).
+
+Nachweis: Dialogprobe am Rechner mit dem echten `voice_assistant.cpp` und der echten dialog.yaml, 34 von 34. Nachgebildet sind Mikrofon, Tonpuffer, Stopp-Wort-Modell und die übernommenen Automationen der Basis. Im Ordner `firmware/probe/` (besser in einer Kopie von `firmware/` außerhalb des Projekts):
+
+```sh
+uvx --python 3.13 --from esphome==2026.6.0 python prepare.py
+uvx --python 3.13 --from esphome==2026.6.0 esphome compile dialog.yaml
+.esphome/build/vpdialog/.pioenvs/vpdialog/program &
+uvx --python 3.13 --from esphome==2026.6.0 python check_dialog.py
+kill %1
+```
+
+## Nachweis
+Im vorbereiteten Ordner `build/upstream` (README.md, Abschnitt „Original bauen“, bis einschließlich `perl`) wurde in einer Kopie der Konfiguration die Player-Zeile durch Folgendes ersetzt:
+
+```yaml
+  on_tts_end:
+    - logger.log:
+        format: "VOICEPORT_URL %s"
+        args: ["x.c_str()"]
+```
+
+`esphome compile --only-generate` mit ESPHome 2026.6.0 lief erfolgreich. In der erzeugten `main.cpp` hängt die Aktion an `va->get_tts_end_trigger()`, und `va->set_media_player(...)` fehlt. Gegenprobe mit der Originalkonfiguration: Der Aufruf ist dort vorhanden. Es wurde kein Firmware-Abbild gebaut und nichts geflasht. Die Logzeile nur zum Testen verwenden, denn die URL enthält ein Zugriffstoken.

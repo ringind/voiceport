@@ -1,0 +1,1 @@
+Arbeite als Entwickler an VoicePort. Lies AGENTS.md und führe jetzt „weitermachen“ aus. Bearbeite genau eine Karte einschließlich Prüfung und gespeicherter Übergabe. Verwende den vorhandenen Fortschritt auch nach einem Neustart.

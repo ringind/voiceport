@@ -1,0 +1,128 @@
+# Dialogprobe am Rechner: echter voice_assistant von ESPHome, echte ../dialog.yaml, check_dialog.py spielt HA.
+# Die Automationen unter voice_assistant, control_leds und die Reihenfolge bei Wake Word und Taste sind aus
+# home-assistant-voice.yaml 26.9.0 übernommen, ohne Ton, Ducking und die Teile, die nur den internen Player betreffen.
+substitutions:
+  vp_accept_ms: "1500"
+  vp_start_ms: "2000"
+  vp_play_ms: "3000"
+  voice_assist_idle_phase_id: '1'
+  voice_assist_waiting_for_command_phase_id: '2'
+  voice_assist_listening_for_command_phase_id: '3'
+  voice_assist_thinking_phase_id: '4'
+  voice_assist_replying_phase_id: '5'
+  voice_assist_not_ready_phase_id: '10'
+  voice_assist_error_phase_id: '11'
+packages:
+  dialog: !include ../dialog.yaml
+external_components:
+  - source: components
+esphome:
+  name: vpdialog
+  includes: [../dialog.h]
+host:
+  mac_address: "62:23:45:AF:B3:DE"
+logger:
+  level: DEBUG
+api:
+  port: 16054
+globals:
+  - id: voice_assistant_phase
+    type: int
+    initial_value: ${voice_assist_not_ready_phase_id}
+switch:
+  - platform: template
+    id: timer_ringing
+    name: timer
+    optimistic: true
+  - platform: template
+    id: master_mute_switch
+    name: mute
+    optimistic: true
+microphone:
+  - platform: probe_mic
+    id: mic
+voice_assistant:
+  id: va
+  microphone: mic
+  on_client_connected:
+    - lambda: id(voice_assistant_phase) = ${voice_assist_idle_phase_id};
+    - script.execute: control_leds
+  on_client_disconnected:
+    - voice_assistant.stop:
+    - lambda: id(voice_assistant_phase) = ${voice_assist_not_ready_phase_id};
+    - script.execute: control_leds
+  on_error:
+    - if:
+        condition:
+          and:
+            - lambda: return code != "duplicate_wake_up_detected";
+            - lambda: return code != "stt-no-text-recognized";
+        then:
+          - lambda: id(voice_assistant_phase) = ${voice_assist_error_phase_id};
+          - script.execute: control_leds
+  on_listening:
+    - lambda: id(voice_assistant_phase) = ${voice_assist_waiting_for_command_phase_id};
+    - script.execute: control_leds
+  on_stt_vad_start:
+    - lambda: id(voice_assistant_phase) = ${voice_assist_listening_for_command_phase_id};
+    - script.execute: control_leds
+  on_stt_vad_end:
+    - lambda: id(voice_assistant_phase) = ${voice_assist_thinking_phase_id};
+    - script.execute: control_leds
+  on_tts_start:
+    - if:
+        condition:
+          lambda: 'return id(voice_assistant_phase) != ${voice_assist_replying_phase_id};'
+        then:
+          - lambda: id(voice_assistant_phase) = ${voice_assist_replying_phase_id};
+          - script.execute: control_leds
+          - script.execute: activate_stop_word_once
+  on_end:
+    - wait_until:
+        not:
+          voice_assistant.is_running:
+    - if:
+        condition:
+          lambda: return id(voice_assistant_phase) == ${voice_assist_error_phase_id};
+        then:
+          - delay: 1s
+    - lambda: id(voice_assistant_phase) = ${voice_assist_idle_phase_id};
+    - script.execute: control_leds
+script:
+  - id: control_leds
+    then:
+      - lambda: ESP_LOGI("probe", "LED %d", id(voice_assistant_phase));
+  - id: vp_duck
+    then:
+      - lambda: ESP_LOGI("probe", "DUCK");
+  - id: vp_stop_word_on
+    then:
+      - lambda: ESP_LOGI("probe", "STOPWORD on");
+  - id: vp_stop_word_off
+    then:
+      - lambda: ESP_LOGI("probe", "STOPWORD off");
+  # Ohne internen Player liefe das Original nach 5 s Wartezeit und 1 s Pause weiter und schaltete ein und aus.
+  - id: activate_stop_word_once
+    then:
+      - delay: 6s
+      - lambda: ESP_LOGI("probe", "BASIS STOPWORD");
+button:
+  # Wake Word, Stopp-Wort und Taste haben in der Basis dieselbe Reihenfolge.
+  - platform: template
+    id: wake
+    name: wake
+    on_press:
+      - if:
+          condition:
+            switch.is_on: timer_ringing
+          then:
+            - switch.turn_off: timer_ringing
+          else:
+            - if:
+                condition:
+                  voice_assistant.is_running:
+                then:
+                  - voice_assistant.stop:
+                else:
+                  - voice_assistant.start:
+                      wake_word: "Okay Nabu"

@@ -1,0 +1,156 @@
+"""Config flow for VoicePort."""
+
+from typing import Any, override
+
+import probatio
+
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
+from homeassistant.const import CONF_DEVICE_ID, Platform
+from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr, entity_registry as er, selector
+
+from .const import (
+    CONF_DUCK_MUSIC,
+    CONF_MEDIA_PLAYER,
+    DOMAIN,
+    ESPHOME_DOMAIN,
+    VOICE_PE_MANUFACTURER,
+    VOICE_PE_MODEL,
+)
+from .satellite import async_find_satellite, async_get_satellite
+from .target import async_target_exists, async_target_supported
+
+USER_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_DEVICE_ID): selector.DeviceSelector(
+            selector.DeviceSelectorConfig(
+                filter=selector.DeviceFilterSelectorConfig(
+                    integration=ESPHOME_DOMAIN,
+                    manufacturer=VOICE_PE_MANUFACTURER,
+                    model=VOICE_PE_MODEL,
+                ),
+                entity=selector.EntityFilterSelectorConfig(
+                    integration=ESPHOME_DOMAIN, domain=Platform.ASSIST_SATELLITE
+                ),
+            )
+        ),
+    }
+)
+
+
+class VoicePortConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Set up one Voice PE per config entry."""
+
+    VERSION = 1
+
+    @staticmethod
+    @callback
+    @override
+    def async_get_options_flow(config_entry: ConfigEntry) -> VoicePortOptionsFlow:
+        """Return the flow that selects the media player."""
+        return VoicePortOptionsFlow()
+
+    @override
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Let the user pick a Voice PE."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            device = dr.async_get(self.hass).async_get(user_input[CONF_DEVICE_ID])
+            if device is None:
+                errors[CONF_DEVICE_ID] = "device_not_found"
+            elif (mac := self._async_voice_pe_mac(device)) is None:
+                errors[CONF_DEVICE_ID] = "not_voice_pe"
+            else:
+                # The MAC survives removing and re-adding the device in HA,
+                # the device ID does not.
+                await self.async_set_unique_id(mac)
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title=device.name_by_user or device.name or VOICE_PE_MODEL,
+                    data={CONF_DEVICE_ID: device.id},
+                )
+
+        return self.async_show_form(
+            step_id="user",
+            data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
+            errors=errors,
+        )
+
+    @callback
+    def _async_voice_pe_mac(self, device: dr.DeviceEntry) -> str | None:
+        """Return the MAC of a Voice PE with an enabled satellite, else None."""
+        if async_get_satellite(self.hass, device) is None:
+            return None
+        return next(
+            (
+                dr.format_mac(value)
+                for kind, value in device.connections
+                if kind == dr.CONNECTION_NETWORK_MAC
+            ),
+            None,
+        )
+
+
+class VoicePortOptionsFlow(OptionsFlowWithReload):
+    """Select the media player of one Voice PE and how to treat its music."""
+
+    @override
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Let the user pick any media player except those of the Voice PE."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            # The player can disappear while the form is open.
+            player = user_input[CONF_MEDIA_PLAYER]
+            if not async_target_exists(self.hass, player):
+                errors[CONF_MEDIA_PLAYER] = "media_player_not_found"
+            elif not async_target_supported(self.hass, player):
+                errors[CONF_MEDIA_PLAYER] = "media_player_unsupported"
+            else:
+                return self.async_create_entry(
+                    data={**self.config_entry.options, **user_input}
+                )
+
+        schema = probatio.Schema(
+            {
+                probatio.Required(CONF_MEDIA_PLAYER): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        domain=Platform.MEDIA_PLAYER,
+                        exclude_entities=self._async_own_media_players(),
+                    )
+                ),
+                probatio.Required(
+                    CONF_DUCK_MUSIC, default=False
+                ): selector.BooleanSelector(),
+            }
+        )
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                schema, user_input or self.config_entry.options
+            ),
+            errors=errors,
+        )
+
+    @callback
+    def _async_own_media_players(self) -> list[str]:
+        """Return the players of the Voice PE, they use its internal speaker."""
+        assert self.config_entry.unique_id is not None
+        found = async_find_satellite(self.hass, self.config_entry.unique_id)
+        if found is None:
+            return []
+        return [
+            entity.entity_id
+            for entity in er.async_entries_for_device(
+                er.async_get(self.hass), found[0].id, include_disabled_entities=True
+            )
+            if entity.domain == Platform.MEDIA_PLAYER
+        ]

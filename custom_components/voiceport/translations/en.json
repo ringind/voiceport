@@ -1,0 +1,69 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This Voice PE is already set up."
+    },
+    "error": {
+      "device_not_found": "This device no longer exists in Home Assistant. Select another one.",
+      "not_voice_pe": "This device is not a Voice PE with an enabled Assist satellite. Check the device in the ESPHome integration."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "device_id": "Voice PE"
+        },
+        "data_description": {
+          "device_id": "The Voice PE whose responses VoicePort plays on another media player. It must already be set up in the ESPHome integration."
+        },
+        "description": "Select the Voice PE you want to use with VoicePort. Add one entry per device. Then select the media player in the options of the entry.",
+        "title": "Set up a Voice PE"
+      }
+    }
+  },
+  "entity": {
+    "number": {
+      "speech_volume": {
+        "name": "Speech volume"
+      }
+    }
+  },
+  "exceptions": {
+    "voice_pe_not_found": {
+      "message": "The Voice PE or its enabled Assist satellite was not found. Check the device in the ESPHome integration. Home Assistant tries again automatically."
+    }
+  },
+  "issues": {
+    "media_player_missing": {
+      "title": "Media player for {title} is missing",
+      "description": "The media player `{entity_id}` no longer exists or is disabled. VoicePort cannot play responses of {title} on it.\n\nEnable or restore the media player, or select another one in the options of the VoicePort entry. This message then disappears."
+    },
+    "media_player_unsupported": {
+      "title": "Media player for {title} is not supported",
+      "description": "VoicePort could not play a response of {title} on `{entity_id}`. The media player is a group, cannot play media or does not report its state.\n\nSelect another one in the options of the VoicePort entry."
+    },
+    "media_player_no_volume": {
+      "title": "Volume of the media player for {title} cannot be set",
+      "description": "VoicePort could not play a response of {title} on `{entity_id}`. A speech volume is set for responses, but Home Assistant cannot change the volume of this media player.\n\nSelect another one in the options of the VoicePort entry."
+    }
+  },
+  "options": {
+    "error": {
+      "media_player_not_found": "This media player does not exist or is disabled. Select another one.",
+      "media_player_unsupported": "This media player cannot play responses. Groups and players that cannot play media or do not report their state are not supported. Select another one."
+    },
+    "step": {
+      "init": {
+        "title": "Select the media player",
+        "description": "VoicePort plays the responses of this Voice PE on this media player.",
+        "data": {
+          "media_player": "Media player",
+          "duck_music": "Lower music while listening"
+        },
+        "data_description": {
+          "media_player": "Any media player in Home Assistant, except the Voice PE itself.",
+          "duck_music": "Lowers music playing on this media player while the Voice PE listens. The old volume returns afterwards."
+        }
+      }
+    }
+  }
+}

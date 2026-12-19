@@ -1,0 +1,103 @@
+"""Play one response on the selected player, see docs/checks.md "Orchestrierung"."""
+
+import asyncio
+import logging
+from collections.abc import Callable
+
+from homeassistant.core import HomeAssistant, callback
+
+from .announce import async_announce_sonos, async_cancel_sonos
+from .duration import async_measure_duration
+from .incoming import SpeechRequest
+from .playback import START_TIMEOUT, Outcome, async_play_announcement
+from .player_state import async_capture_player
+from .restore import async_play_and_restore
+from .status import Status
+from .strategy import SkipReason, Strategy, check_player
+
+_LOGGER = logging.getLogger(__name__)
+
+
+async def async_play_speech(
+    hass: HomeAssistant,
+    player: str,
+    speech_volume: int | None,
+    request: SpeechRequest,
+    on_start: Callable[[], None],
+) -> Status:
+    """Play the response and return its final status once the player is restored.
+
+    Must only be called when the player is free, because its state is captured
+    here. Errors can contain the URL and must not be logged.
+    """
+    before = async_capture_player(hass, player)
+    strategy = check_player(before, speech_volume)
+    if before is None or isinstance(strategy, SkipReason):
+        _LOGGER.info(
+            "Response %s not played on %s: %s", request.request_id, player, strategy
+        )
+        return Status.ERROR
+
+    announced = False
+    started = False
+
+    @callback
+    def _async_started() -> None:
+        nonlocal started
+        started = True
+        on_start()
+
+    async def _announce() -> None:
+        nonlocal announced
+        await async_announce_sonos(hass, player, request.url, speech_volume)
+        announced = True
+        _async_started()
+
+    # In parallel, so that measuring does not delay the response.
+    duration = hass.async_create_background_task(
+        async_measure_duration(hass, request.url),
+        f"voiceport length {request.request_id}",
+    )
+    try:
+        if strategy is Strategy.ANNOUNCE:
+            outcome = await async_play_announcement(_announce, duration)
+        else:
+            outcome = await async_play_and_restore(
+                hass,
+                before,
+                strategy,
+                request.url,
+                speech_volume,
+                _async_started,
+                duration,
+            )
+    except asyncio.CancelledError:
+        if announced:
+            await async_cancel_sonos(hass, player)
+        raise
+    finally:
+        duration.cancel()
+
+    _LOGGER.debug("Response %s on %s: %s", request.request_id, player, outcome)
+    if outcome in (Outcome.FINISHED, Outcome.UNCONFIRMED):
+        # Sonos accepted an unconfirmed response and had the time to play it.
+        return Status.FINISHED
+    if outcome is Outcome.TIMEOUT and not started:
+        _LOGGER.warning(
+            "Response %s did not start on %s within %s s. Check that the player can"
+            " reach the internal URL in the network settings of Home Assistant",
+            request.request_id,
+            player,
+            START_TIMEOUT,
+        )
+        return Status.ERROR
+    if outcome is Outcome.TIMEOUT or async_capture_player(hass, player) is None:
+        _LOGGER.warning(
+            "Response %s on %s did not end as expected: %s",
+            request.request_id,
+            player,
+            outcome,
+        )
+        return Status.ERROR
+    # Somebody stopped the response or used the player for something else.
+    return Status.STOPPED
