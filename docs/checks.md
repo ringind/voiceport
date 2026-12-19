@@ -383,10 +383,10 @@ Echtes HA Core 2026.12.2 (Python 3.14.3, macOS) in eigener Umgebung mit leerer K
 - **Nicht geprüft:** Installation über den Marketplace (nur Menü und Risikohinweis gesehen), echter Player, Ton, Sonos, HA OS.
 
 ## Release 0.5.0 (2026-12-19)
-Von Daniel beauftragt, vorgezogen aus Karte 37. Die Karten 38 (Gerätetest) und folgende sind noch offen.
+Von Daniel beauftragt, vorgezogen aus Karte 37. Beim Release waren Karte 38 (Gerätetest) und folgende noch offen.
 - **Lizenz MIT:** Daniel hat die Wahl überlassen. Verträglich mit HA (Apache 2.0) und beiden ESPHome-Teilen (GPLv3, MIT), von GitHub erkannt und OSI-anerkannt. VoicePort enthält keinen Code dieser Projekte (Sichtprüfung). Pflichten für gebaute Firmware: firmware/README.md, „Lizenz“.
 - **Inhalt:** Ein Release für beide Teile, Tag `0.5.0`, Anhänge `voiceport.zip` und `voiceport-firmware.zip`. Firmware nur als Quellen (WLAN-Daten, GPLv3).
-- **Karte 38 ist enthalten:** Code fertig und getestet, ab Werk aus, am Gerät noch nicht geprüft. Steht so in README und Release-Text.
+- **Karte 38 ist enthalten:** Code fertig und getestet, ab Werk aus, beim Release am Gerät noch nicht geprüft. Steht so im Release-Text und in der README von 0.5.0. Seit dem Gerätetest (siehe „Musik beim Zuhören“) ist der Hinweis in der README auf `main` entfernt.
 - **SHA-256:** Das GitHub-Repository nutzt SHA-256 als Git-Format. Klonen mit aktuellem Git geht ohne Zutun, ein neues lokales Repo braucht `git init --object-format=sha256`. Der Marketplace erkennt nur 40-stellige Commit-Kennungen als Commit (`utils/url.py`, `GIT_SHA`). Installation per Release-Tag ist davon nicht betroffen, die Auswahl eines einzelnen Commits vermutlich schon.
 - **Nächstes Release:** Version in manifest.json und firmware/voiceport.yaml heben, pushen, CI abwarten, `python tools/package.py`, `gh release create <Version> dist/voiceport.zip dist/voiceport-firmware.zip`.
 - **Nicht geprüft:** Installation über die Marketplace-Oberfläche.
@@ -411,7 +411,7 @@ Voice PE mit VoicePort 0.1.0 (ESPHome 2026.6.0), HA 2026.12.2, Sonos One („C B
 - **Musik beim Zuhören:** VoicePort senkt oder pausiert die Musik nach dem Aktivierungswort nicht, das ist nicht vorgesehen. Folge ist das späte Ende der Frage. Daniel möchte sie beim Zuhören leiser, optional schaltbar: Karte 38, siehe unten.
 
 ## Musik beim Zuhören (Karte 38, 2026-12-19)
-In Test-HA mit nachgebildetem Player geprüft. Am Gerät noch nicht, siehe STATUS.md.
+In Test-HA mit nachgebildetem Player und am Gerät mit Daniel geprüft (Messung am Ende des Abschnitts).
 - **Ort:** ducking.py. `async_duck_while_listening` beobachtet die Satelliten-Entität, `PlayerDucking` ändert den Pegel. Eine Instanz je Player in `hass.data[DATA_DUCKING]`, gemeinsam für alle Einträge: Sonst hielte ein zweiter Satellit den gesenkten Pegel für den alten.
 - **Schalter:** `entry.options["duck_music"]` (`CONF_DUCK_MUSIC`), Vorgabe aus, auch für ältere Einträge. Ändern lädt den Eintrag neu.
 - **Auslöser:** Zustand `listening` des Satelliten, von HA ab Beginn der Spracherkennung bis zur Verarbeitung gemeldet. Jeder andere Zustand stellt zurück, auch Abbruch, Fehler und `unavailable`. Rückfragen sind ein neues `listening`. Spätestens nach 60 s kommt der Pegel zurück (`MAX_LISTENING`).
@@ -422,3 +422,15 @@ In Test-HA mit nachgebildetem Player geprüft. Am Gerät noch nicht, siehe STATU
 - **Fehler:** Zurückgestellt wird bis zu zweimal, jeweils mit 5 s Warten auf die Meldung des Players. Fällt der Player leise aus, folgt der Pegel nach seiner Rückkehr, höchstens 10 Minuten lang. Beim Beenden von HA wird ebenfalls zurückgestellt.
 - **Grenzen:** Stürzt HA beim Zuhören ab, bleibt die Musik leise. Ebenso, wenn beide Versuche scheitern (Warnung im Protokoll). Musik, die erst während des Zuhörens startet, wird nicht gesenkt.
 - **Nachweis:** `tests/test_ducking.py` (35 Fälle) für an, aus, keine Musik, Abbruch, Fehler, Benutzereingriff, Rückfrage, Antwort und zwei Satelliten.
+- **Gerätetest (15:40 bis 15:42):** Sonos One, HA 2026.12.2, kurz nach einem Neustart von HA. Daniel: alles in Ordnung. Zeiten aus HA-Verlauf und Pipeline-Läufen, sie zeigen, wann HA den neuen Pegel meldet:
+
+| Fall | Pegel | leiser nach `listening` | zurück nach dessen Ende |
+|---|---|---|---|
+| Erste Frage, Spracherkennung fehlgeschlagen (`stt-stream-failed`) | 10 → 3 → 10 % | 5,8 s | 3,1 s |
+| Frage mit Musik, beantwortet | 23 → 7 → 23 % | 2,7 s | 1,5 s, 3,0 s vor dem Ende der Verarbeitung |
+| Abbruch beim Zuhören | 10 → 3 → 10 % | 0,6 s | 0,5 s |
+| Musik pausiert, zwei Läufe | unverändert 10 %, bleibt pausiert | | |
+
+- **Ende der Frage:** Mit leiser Musik nach 5,5 s Audio erkannt (Karte 36 mit lauter Musik: 9,3 s). Je ein Lauf, andere Sätze, also nur ein Anhaltspunkt.
+- **Am Gerät nicht belegt:** Rückfrage. In den ausgewerteten Läufen mit Musik gab es keine (`continue_conversation` war `false`). Sie löst dasselbe `listening` aus und ist automatisch getestet.
+- **Offen für Karte 40:** Das Absenken war anfangs langsam und wurde mit jedem Lauf schneller. Ursache nicht untersucht, HA war gerade erst neu gestartet.
