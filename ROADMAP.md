@@ -38,6 +38,7 @@ Fortschritt steht in STATUS.md. Jede Karte endet mit einer Prüfung.
 - [34 · Paketprüfung](steps/34.md)
 - [35 · HA-Abnahme](steps/35.md)
 - [36 · Gerätetest](steps/36.md)
-- [38 · Musik beim Zuhören](steps/38.md) (38 und 39 vor 37, damit die Freigabe den fertigen Stand prüft)
+- [38 · Musik beim Zuhören](steps/38.md) (38 bis 40 vor 37, damit die Freigabe den fertigen Stand prüft)
 - [39 · Aktivierungswort](steps/39.md)
+- [40 · Performanceverbesserung](steps/40.md)
 - [37 · Freigabe](steps/37.md)
