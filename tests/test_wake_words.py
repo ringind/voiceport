@@ -70,15 +70,31 @@ async def test_fills_select_after_every_connection(hass: HomeAssistant) -> None:
     assert refresh.await_count == 2
 
 
-async def test_available_select_is_left_alone(hass: HomeAssistant) -> None:
-    """Füllt ESPHome das Feld selbst (Original-Firmware), fragt VoicePort nicht."""
+async def test_original_firmware_is_left_alone(hass: HomeAssistant) -> None:
+    """Kann das Gerät Ansagen, fragt ESPHome selbst und VoicePort nicht."""
     refresh = AsyncMock()
-    device_id, satellite, select = _prepare(hass, refresh)
-    hass.states.async_set(select, "Okay Nabu")
-    hass.states.async_set(satellite, "idle")
+    device_id, satellite, _ = _prepare(hass, refresh)
+    hass.states.async_set(satellite, "idle", {"supported_features": 3})
     await _setup(hass, device_id)
     await _wait(hass)
     refresh.assert_not_awaited()
+
+
+async def test_first_use_takes_over_active_word(hass: HomeAssistant) -> None:
+    """War das Feld nie verfügbar, übernimmt ESPHome das Wort erst beim zweiten Mal."""
+    refresh = AsyncMock()
+    device_id, satellite, select = _prepare(hass, refresh)
+
+    def _refresh() -> None:
+        first = hass.states.get(select).state == "unavailable"
+        hass.states.async_set(select, "no_wake_word" if first else "Hey Jarvis")
+
+    refresh.side_effect = _refresh
+    hass.states.async_set(satellite, "idle")
+    await _setup(hass, device_id)
+    await _wait(hass)
+    assert refresh.await_count == 2
+    assert hass.states.get(select).state == "Hey Jarvis"
 
 
 async def test_retries_then_warns(

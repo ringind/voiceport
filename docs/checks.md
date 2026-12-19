@@ -438,4 +438,7 @@ In Test-HA mit nachgebildetem Player und am Gerät mit Daniel geprüft (Messung 
 ## Aktivierungswörter (Karte 39, 2026-12-19)
 Beide Felder der ESPHome-Integration über `wake_words.py`, Erklärung in firmware/audio.md, „Aktivierungswörter“. Daniel wollte zwei Wörter wie im Original.
 - **Vorversuch:** Ein eigenes Auswahlfeld in der Firmware war gebaut, geflasht, in HA wählbar und überstand einen Neustart des Geräts. Es ist verworfen und nicht mehr in der Firmware.
-- **Offen:** Einspielen in Daniels HA, Firmware ohne das Feld flashen, Prüfung am Gerät.
+- **Eingespielt:** 16:55 HA neu gestartet, Voice PE mit der Firmware ohne das Feld geflasht. Beide Felder sind verfügbar („keins“ und drei Wörter), das Zusatzfeld ist aus HA verschwunden.
+- **Zwei Wörter:** „Hey Jarvis“ und „Okay Nabu“ gewählt, das Gerät meldet beide als aktiv (`assist_satellite/get_configuration`).
+- **Befund:** Waren die Felder vorher nie verfügbar, zeigte das erste „keins“, obwohl „Hey Jarvis“ aktiv war. `wake_words.py` fragt in diesem Fall jetzt ein zweites Mal, dann übernimmt ESPHome das aktive Wort. Nur automatisch getestet, in Daniels HA ab dem nächsten Neustart geladen.
+- **Offen:** Sprachtest mit Daniel, beide Wörter nach einem Neustart des Geräts.
