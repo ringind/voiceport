@@ -441,4 +441,4 @@ Beide Felder der ESPHome-Integration über `wake_words.py`, Erklärung in firmwa
 - **Eingespielt:** 16:55 HA neu gestartet, Voice PE mit der Firmware ohne das Feld geflasht. Beide Felder sind verfügbar („keins“ und drei Wörter), das Zusatzfeld ist aus HA verschwunden.
 - **Zwei Wörter:** „Hey Jarvis“ und „Okay Nabu“ gewählt, das Gerät meldet beide als aktiv (`assist_satellite/get_configuration`).
 - **Befund:** Waren die Felder vorher nie verfügbar, zeigte das erste „keins“, obwohl „Hey Jarvis“ aktiv war. `wake_words.py` fragt in diesem Fall jetzt ein zweites Mal, dann übernimmt ESPHome das aktive Wort. Nur automatisch getestet, in Daniels HA ab dem nächsten Neustart geladen.
-- **Offen:** Sprachtest mit Daniel, beide Wörter nach einem Neustart des Geräts.
+- **Offen:** Sprachtest am Gerät. Daniel meldete gegen 17:24 „Tests sind ok“, HA zeigt seit dem Neustart des Geräts (17:04) aber keine Sprachanfrage am Voice PE und keine Änderung der Felder. Rückfrage an Daniel gestellt.
