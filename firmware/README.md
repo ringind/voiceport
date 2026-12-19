@@ -40,6 +40,8 @@ Entscheidungen:
 - **Ansageformat MP3 statt FLAC:** HA erzeugt die Antwort im gemeldeten Ansageformat, auch ohne Zuordnung zum Player (`_update_tts_format` in `assist_satellite.py`). Sonos nimmt nur MP3 und WAV, MP3 ist kleiner. Eingebaute Töne spielen weiter, weil jede Datei ihren eigenen Typ trägt. Beide Decoder bleiben eingebaut.
 - **Übergabe (Karte 25):** `on_tts_end` ruft `vp_send` auf, das je Antwort eine neue ID vergibt und `esphome.voiceport_tts` sendet. Ablauf, Rückkanal und Fristen: [protocol.md](../docs/protocol.md). `vp_release_satellite` steht seit Karte 27 in `dialog.yaml`, weil es `va` braucht und die Protokollprobe keinen Sprachassistenten hat.
 
+Nachweis Karte 39 (2026-12-19): `config` gültig, `compile` erfolgreich nach 277 s, App-Abbild 2.857.888 Bytes. Per USB über VoicePort 0.1.0 geflasht, Geräteeinstellungen blieben dabei erhalten. Auswahl und Neustart: docs/checks.md, „Aktivierungswort“.
+
 Nachweis Karte 27 (2026-12-19): Vollständiger Build der endgültigen Fassung mit `dialog.yaml` und `dialog.h` erfolgreich, `firmware.factory.bin` 2.922.912 Bytes, Flash 35,2 %, RAM 22,0 %. Dialogfolgen: audio.md, „Dialog“. Nicht geflasht, nicht am Gerät geprüft.
 
 Nachweis Karte 25 (2026-12-19): Erster vollständiger Build, `compile` erfolgreich nach 940 s. `firmware.factory.bin` 2.920.672 Bytes, Flash 35,1 %, RAM 21,7 %. Genau eine Übergabe je Antwort: ESPHome löst `on_tts_end` je `TTS_END` einmal aus (`voice_assistant.cpp`, 869 bis 892), in der erzeugten `main.cpp` hängt genau eine Automation daran, und die Probe am Rechner (protocol.md, 22 von 22) sieht je Auftrag ein Ereignis. Nicht geflasht, nicht am Gerät geprüft.
