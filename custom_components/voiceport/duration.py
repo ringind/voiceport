@@ -1,6 +1,7 @@
 """Measure the length of a response, see docs/checks.md "Orchestrierung"."""
 
 import asyncio
+from collections.abc import Callable
 import logging
 
 import aiohttp
@@ -13,6 +14,9 @@ _LOGGER = logging.getLogger(__name__)
 LOAD_TIMEOUT = 60
 # About five minutes of WAV at 48 kHz, 16 bit, mono.
 MAX_BYTES = 32 * 1024 * 1024
+
+# A file header can come long before the first speech.
+MIN_AUDIO_BYTES = 1024
 
 # MPEG Layer III: kbit/s by index, for version 1 and for versions 2 and 2.5.
 BITRATES_V1 = (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320)
@@ -27,8 +31,13 @@ SAMPLE_RATES = {
 MAX_TRAILING_BYTES = 1024
 
 
-async def async_measure_duration(hass: HomeAssistant, url: str) -> float | None:
+async def async_measure_duration(
+    hass: HomeAssistant, url: str, on_audio: Callable[[], None] | None = None
+) -> float | None:
     """Load the response from this Home Assistant and return its seconds.
+
+    The function is called once when the first speech has arrived. The response can
+    still be generated then, and the player cannot have started before.
 
     None if it cannot be loaded or has another format than MP3 or WAV. The URL
     must be validated, it is the one the player loads too.
@@ -44,6 +53,9 @@ async def async_measure_duration(hass: HomeAssistant, url: str) -> float | None:
                 return None
             async for chunk in response.content.iter_chunked(65536):
                 data += chunk
+                if on_audio is not None and len(data) >= MIN_AUDIO_BYTES:
+                    on_audio()
+                    on_audio = None
                 if len(data) > MAX_BYTES:
                     _LOGGER.debug("Length unknown: response is too large")
                     return None

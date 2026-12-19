@@ -279,6 +279,20 @@ async def test_announcement_length_follows() -> None:
     assert await async_play_announcement(_play, loop.create_future()) is Outcome.TIMEOUT
 
 
+@pytest.mark.usefixtures("short_limits")
+async def test_announcement_starts_with_the_speech() -> None:
+    """Früher Start (Karte 40): Die Dauer zählt erst, wenn es etwas zu hören gibt."""
+
+    async def _play() -> None:
+        pass
+
+    loop = asyncio.get_running_loop()
+    begin = loop.time()
+    outcome = await async_play_announcement(_play, length(0.05), lambda: begin + 0.05)
+    assert outcome is Outcome.UNCONFIRMED
+    assert 0.105 <= loop.time() - begin < 0.15
+
+
 @pytest.mark.parametrize(
     ("seconds", "outcome"),
     [

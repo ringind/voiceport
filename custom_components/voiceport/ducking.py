@@ -60,6 +60,8 @@ class _Lowered:
     old_level: float
     own_level: float
     watch: VolumeWatch
+    # The player has accepted the old volume, but may not have reported it yet.
+    accepted: asyncio.Event = field(default_factory=asyncio.Event)
     restored: asyncio.Event = field(default_factory=asyncio.Event)
 
 
@@ -99,8 +101,12 @@ class PlayerDucking:
             self._requested = False
             self._async_update()
 
-    async def async_release(self) -> None:
+    async def async_release(self, wait_for_report: bool = True) -> None:
         """Restore the volume before a response, even if somebody listens.
+
+        Without waiting for the report, the old volume is set, but the state of the
+        player can still show the lowered one. Reports can take seconds, see
+        docs/checks.md "Performance".
 
         Must be called while the player is reserved in the queue. Then nothing
         is lowered until the response has ended.
@@ -114,7 +120,7 @@ class PlayerDucking:
         self._async_update()
         try:
             async with asyncio.timeout(RELEASE_TIMEOUT):
-                await lowered.restored.wait()
+                await (lowered.restored if wait_for_report else lowered.accepted).wait()
         except TimeoutError:
             _LOGGER.warning("%s did not return to its volume in time", self._entity_id)
 
@@ -206,6 +212,7 @@ class PlayerDucking:
             _LOGGER.warning("%s did not return to its volume", self._entity_id)
         # Not in "finally": If Home Assistant stops, it restores once more.
         lowered.watch.stop()
+        lowered.accepted.set()
         lowered.restored.set()
         if self._lowered is lowered:
             self._lowered = None
@@ -231,6 +238,7 @@ class PlayerDucking:
             )
         if not is_set:
             return False
+        lowered.accepted.set()
         # Whoever reads the volume next must not take the lowered one for the old.
         reported = await async_wait_for_player(
             self._hass,

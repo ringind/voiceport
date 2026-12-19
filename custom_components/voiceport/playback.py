@@ -49,14 +49,17 @@ class Outcome(StrEnum):
 
 
 async def async_play_announcement(
-    play: Callable[[], Awaitable[None]], duration: asyncio.Future[float | None]
+    play: Callable[[], Awaitable[None]],
+    duration: asyncio.Future[float | None],
+    audio_since: Callable[[], float | None] = lambda: None,
 ) -> Outcome:
     """Play on Sonos and keep the player reserved while it should be speaking.
 
     Home Assistant does not pass on the end of an announcement, and the state
     only describes the music. So this never reports success. The duration of the
     response is in seconds and can follow later. If it is None, the longest
-    playback is assumed.
+    playback is assumed. The last function returns the loop time at which speech was
+    first available, because Sonos accepts a response before it is generated.
     """
     async with asyncio.timeout(START_TIMEOUT):
         await play()
@@ -68,7 +71,8 @@ async def async_play_announcement(
         await asyncio.sleep(accepted_at + MAX_PLAYBACK - loop.time())
         return Outcome.TIMEOUT
     # The speaker cannot have finished before the speech was generated.
-    remaining = max(0, accepted_at + seconds - loop.time())
+    started_at = max(accepted_at, audio_since() or accepted_at)
+    remaining = max(0, started_at + seconds - loop.time())
     await asyncio.sleep(remaining + ANNOUNCE_MARGIN)
     return Outcome.UNCONFIRMED
 

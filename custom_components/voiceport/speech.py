@@ -53,14 +53,23 @@ async def async_play_speech(
         announced = True
         _async_started()
 
+    audio_since: float | None = None
+
+    @callback
+    def _async_audio() -> None:
+        nonlocal audio_since
+        audio_since = hass.loop.time()
+
     # In parallel, so that measuring does not delay the response.
     duration = hass.async_create_background_task(
-        async_measure_duration(hass, request.url),
+        async_measure_duration(hass, request.url, _async_audio),
         f"voiceport length {request.request_id}",
     )
     try:
         if strategy is Strategy.ANNOUNCE:
-            outcome = await async_play_announcement(_announce, duration)
+            outcome = await async_play_announcement(
+                _announce, duration, lambda: audio_since
+            )
         else:
             outcome = await async_play_and_restore(
                 hass,

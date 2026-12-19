@@ -23,7 +23,7 @@ Zeilen in [voice_assistant.cpp](https://github.com/esphome/esphome/blob/2026.6.0
 In [assist_satellite.py](https://github.com/home-assistant/core/blob/2026.12.2/homeassistant/components/esphome/assist_satellite.py) endet die Pipeline immer mit der TTS-Stufe (615), und `TTS_END` enthält die URL ohne Prüfung auf einen Player (448 bis 453). Die URL kennt HA schon bei `RUN_START` (485 bis 490).
 
 ## Folgen ohne Player
-Aus dem Quellcode abgeleitet, für Karte 06 und 23. Punkte 1, 3 und 5 löst seit Karte 27 der Abschnitt „Dialog“, Punkte 2 und 4 gelten weiter:
+Aus dem Quellcode abgeleitet, für Karte 06 und 23. Punkte 1, 3 und 5 löst seit Karte 27 der Abschnitt „Dialog“, Punkt 4 seit Karte 40 „Früher Start“, Punkt 2 gilt weiter:
 
 1. **Keine Fertigmeldung.** `VoiceAssistantAnnounceFinished` sendet das Gerät nur über den Player-Pfad (478, 754). HA setzt den Satelliten erst damit von „antwortet“ auf „bereit“ (`handle_announcement_finished`, 774). Ohne Ersatz bleibt er bis zum nächsten Durchlauf auf „antwortet“.
 2. **Keine Ansagen und keine Gespräche aus HA.** Die Funktionsmerkmale `ANNOUNCE` und `START_CONVERSATION` entfallen (`voice_assistant.h`, 168). HA fragt dann beim Verbinden auch die Wake-Word-Konfiguration nicht ab (357 bis 366). Lösung seit Karte 39: „Aktivierungswörter“.
@@ -45,11 +45,11 @@ Aus dem Quellcode abgeleitet, für Karte 06 und 23. Punkte 1, 3 und 5 löst seit
 - **Stopp erkennen:** `voice_assistant.stop` löscht `continue_conversation_`. `hold` merkt sich den echten Wert und setzt das Feld auf wahr, `vp_watch_stop` wartet auf das Löschen.
 - **Keine Rückfrage** bei stummgeschaltetem Mikrofon oder klingelndem Timer.
 - **Stopp-Wort:** `activate_stop_word_once` der Basis wird abgebrochen. Es würde das Stopp-Wort nach 6 s ein- und gleich wieder ausschalten. Ein Timer, der während der Antwort ausgeschaltet wird, schaltet es wie im Original ab, Taste und Wake Word wirken weiter.
-- **Bei ESPHome-Updates prüfen:** dialog.h greift auf `state_`, `set_state_` und `continue_conversation_` zu. Fehlen sie, scheitert der Build. Ändert sich nur ihr Ablauf, fällt es erst in der Dialogprobe auf.
+- **Bei ESPHome-Updates prüfen:** dialog.h greift auf `state_`, `set_state_`, `continue_conversation_`, `tts_response_url_` und `dest_addr_` zu. Fehlen sie, scheitert der Build. Ändert sich nur ihr Ablauf, fällt es erst in der Dialogprobe auf.
 - **Rückfrage:** Das Mikrofon öffnet erst nach `finished`, also nach der Wiederherstellung des Players. Läuft dort wieder Musik, hört das Gerät sie mit.
 - **Am Gerät (36):** Rückfrage funktioniert, der Abstand ist in docs/checks.md, „Gerätetest“, gemessen. Nicht gezielt geprüft: ob die Stimme aus dem externen Lautsprecher Stopp-Wort oder Wake Word auslöst (das Gerät kennt dieses Signal nicht und kann es nicht herausrechnen).
 
-Nachweis: Dialogprobe am Rechner mit dem echten `voice_assistant.cpp` und der echten dialog.yaml, 34 von 34. Nachgebildet sind Mikrofon, Tonpuffer, Stopp-Wort-Modell und die übernommenen Automationen der Basis. Im Ordner `firmware/probe/` (besser in einer Kopie von `firmware/` außerhalb des Projekts):
+Nachweis: Dialogprobe am Rechner mit dem echten `voice_assistant.cpp` und der echten dialog.yaml, ohne Fehler (zuletzt Karte 40, mit den Fällen für „Früher Start“). Nachgebildet sind Mikrofon, Tonpuffer, Stopp-Wort-Modell und die übernommenen Automationen der Basis. Im Ordner `firmware/probe/` (besser in einer Kopie von `firmware/` außerhalb des Projekts):
 
 ```sh
 uvx --python 3.13 --from esphome==2026.6.0 python prepare.py
@@ -58,6 +58,13 @@ uvx --python 3.13 --from esphome==2026.6.0 esphome compile dialog.yaml
 uvx --python 3.13 --from esphome==2026.6.0 python check_dialog.py
 kill %1
 ```
+
+## Früher Start (Karte 40, 2026-12-19)
+HA schickt `INTENT_PROGRESS` nur, wenn die Antwort länger als 60 Zeichen wird und die TTS streamen kann. Dann liefert die URL aus `RUN_START` schon Ton, während der Agent noch schreibt. `on_intent_progress` übergibt sie sofort, `on_tts_end` übergibt dann nicht noch einmal.
+- **Kurze Antworten** laufen wie bisher über `on_tts_end`.
+- **Ende vor `on_tts_end`** (abgelehnt oder gestoppt): `vp_early_end` merkt sich die Meldung, `on_tts_end` gibt den Dialog damit frei.
+- **Stopp, während der Agent schreibt:** `INTENT_END` überschreibt `continue_conversation_`, daran ist der Stopp nicht zu erkennen. Jedes Stoppsignal löscht aber `dest_addr_`. `mark_early` setzt das Feld, das nach der Aufnahme niemand mehr braucht, `vp_watch_early` wartet auf das Löschen. Ein Fehler des Agenten stoppt die Antwort auf demselben Weg.
+- **`USE_MEDIA_PLAYER`** muss im Build gesetzt sein, sonst gibt es `tts_response_url_` nicht. Die Dialogprobe hat dafür einen stummen Player.
 
 ## Nachweis
 Im vorbereiteten Ordner `build/upstream` (README.md, Abschnitt „Original bauen“, bis einschließlich `perl`) wurde in einer Kopie der Konfiguration die Player-Zeile durch Folgendes ersetzt:

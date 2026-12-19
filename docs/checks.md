@@ -453,7 +453,7 @@ Von Daniel beauftragt, nach den bestandenen Prüfungen der Karten 38 und 39.
 - **Nicht geprüft:** Sprachanfrage nach dem Neustart, Klickweg in der Oberfläche, Installation in leerem HA, Update von einer Marketplace-Version auf die nächste.
 
 ## Performance (Karte 40, 2026-12-19)
-Schritt 1, Zwischenstand. Nichts geändert. HA 2026.12.2, Assistent „EnhancedGPT“ (eigener Agent, leitet an OpenAI weiter), HA-Cloud für STT und TTS, Sonos One. Zeiten aus HA-Verlauf und protokollierten Aktionen, 12 beantwortete Anfragen von 14:11 bis 17:28.
+Vor den Änderungen: HA 2026.12.2, Assistent „EnhancedGPT“ (eigener Agent, leitet an OpenAI weiter), HA-Cloud für STT und TTS, Sonos One. Zeiten aus HA-Verlauf und protokollierten Aktionen, 12 beantwortete Anfragen von 14:11 bis 17:28.
 
 | Abschnitt | Werte in s |
 |---|---|
@@ -467,4 +467,35 @@ Schritt 1, Zwischenstand. Nichts geändert. HA 2026.12.2, Assistent „EnhancedG
 - **Streaming in HA:** Ab mehr als 60 Zeichen Antworttext meldet HA `tts_start_streaming` und die URL aus `RUN_START` liefert Ton, während der Text entsteht (`assist_pipeline/default_pipeline.py`, `STREAM_RESPONSE_CHARS`). HA-Cloud-TTS kann das. Das Original startet damit den internen Player, die VoicePort-Firmware wertet das Ereignis nicht aus. Aus dem Quellcode abgeleitet.
 - **Musik leiser:** VoicePort ruft die Aktion sofort auf. Die Verzögerung liegt dahinter, bei Sonos oder bei der Rückmeldung an HA. Wann es hörbar leiser wird, ist noch nicht gemessen.
 - **Folge für schnelleres Antworten:** `async_release` wartet vor jeder Antwort, bis HA den alten Pegel meldet (bis 10 s). Das fiel bisher nicht auf, weil der Agent länger brauchte.
-- **Offen:** Ende der Frage bis erkannter Text, erstes Textstück und hörbarer Beginn. Dafür Messrunde mit Daniel: `assist_pipeline/pipeline_debug` (höchstens 10 Läufe je Assistent, nach HA-Neustart leer) und `audioClipStatus`/`playerVolume` direkt am Lautsprecher, nur lesend.
+
+**Messrunde vorher** (Daniel, 17:53 bis 17:56, sechs Fragen ohne Auffälligkeit). Quellen: `assist_pipeline/pipeline_debug`, protokollierte Aktionen, `audioClipStatus` und `playerVolume` direkt am Lautsprecher (nur gelesen). Sekunden, Uhren von Mac und HA auf etwa 0,2 s gleich.
+
+| Frage | Text erkannt bis erstes Textstück | bis `tts_start_streaming` | bis Text fertig | `play_media` bis Ton an der Box | Text erkannt bis Ton |
+|---|---|---|---|---|---|
+| Uhrzeit, ohne Musik | 3,29 | entfällt (17 Zeichen) | 3,55 | 1,16 | 4,86 |
+| Himmel, ohne Musik | 1,42 | 1,49 | 2,01 | 0,53 | 2,59 |
+| Lichter, ohne Musik | 2,48 | 2,61 | 3,53 | 1,50 | 5,27 |
+| Uhrzeit, mit Musik | 3,03 | entfällt | 3,27 | 0,58 | 4,05 |
+| Himmel, mit Musik | 1,68 | 1,71 | 2,52 | 0,57 | 3,25 |
+| Lichter, mit Musik | 2,70 | 2,78 | 3,02 | 1,85 | 5,08 |
+
+- **Größter Anteil:** der Agent. Selbst die Uhrzeit braucht über 3 s, weil er dafür zwei Runden dreht.
+- **Früher Start:** spart bei diesen kurzen Antworten rechnerisch höchstens 0,2 bis 1 s, bei langen mehr.
+- **Musik leiser:** Die Box ändert den Pegel 24 bis 52 ms nach `volume_set`. HA meldet ihn erst 0,3 bis 1,0 s später. Die 5,8 s oben waren die Meldung, nicht der Ton.
+- **Ende der Sprache:** Die Voice PE wartet 0,7 s Stille ab („Sprechpausen-Erkennung“ auf „default“). „aggressive“ wartet 0,25 s, schneidet aber eher Pausen ab. Nicht geändert.
+- **`finished`** kam zwischen 0,89 s zu früh und 0,56 s zu spät gegenüber dem echten Ende an der Box.
+
+**Maßnahmen**
+
+| Maßnahme | Ort | Aktiv |
+|---|---|---|
+| Antwort schon bei `tts_start_streaming` übergeben (firmware/audio.md, „Früher Start“) | Firmware | seit 2026-12-19, 18:10 |
+| Einfache Befehle beantwortet HA selbst: Assistent „EnhancedGPT schnell“ mit `prefer_local_intents`, sonst gleich | HA, nur Voice PE | seit 2026-12-19, 18:10 |
+| Vor einer Ansage nicht mehr auf die Meldung des alten Pegels warten, nur auf die Annahme (`async_release`) | Integration | erst nach Installation und HA-Neustart |
+| Ende der Antwort ab dem ersten Ton aus HA zählen statt ab der Annahme (`audio_since`) | Integration | erst nach Installation und HA-Neustart |
+
+- **Bis dahin:** Bei langen Antworten kann `finished` durch den frühen Start etwas früher kommen als vorher. Bei einer Rückfrage könnte das Mikrofon öffnen, während die Box noch spricht.
+- **Grenze von `prefer_local_intents`:** Zustandsfragen und „Spiele …“ gehen weiter an den Agenten.
+- **Nicht geprüft:** Verhalten der Sonos, wenn der Ton mitten in der Antwort stockt.
+- **Nachweis am Rechner:** 479 Tests, Dialogprobe ohne Fehler. Sie fand einen verlorenen Stopp kurz vor dem Ende des Agenten, behoben.
+- **Messung nachher:** steht aus.

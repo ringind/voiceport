@@ -71,6 +71,17 @@ async def test_measure(
     assert await async_measure_duration(hass, URL) == 2.0
 
 
+@pytest.mark.parametrize(("size", "calls"), [(64000, 1), (200, 0)])
+async def test_first_audio(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, size: int, calls: int
+) -> None:
+    """Gemeldet wird einmal der erste Ton, nicht schon der Dateikopf."""
+    aioclient_mock.get(URL, content=wav(None, size))
+    heard: list[None] = []
+    await async_measure_duration(hass, URL, lambda: heard.append(None))
+    assert len(heard) == calls
+
+
 @pytest.mark.parametrize(
     ("answer", "reason"),
     [

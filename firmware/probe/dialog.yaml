@@ -41,6 +41,10 @@ switch:
 microphone:
   - platform: probe_mic
     id: mic
+# Wie in voiceport.yaml dem Sprachassistenten nicht zugeordnet
+media_player:
+  - platform: probe_player
+    name: player
 voice_assistant:
   id: va
   microphone: mic

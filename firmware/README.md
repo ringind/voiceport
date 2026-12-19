@@ -1,5 +1,5 @@
 # Firmwarebasis
-Stand 2026-12-19, Version 0.6.0. Gegenüber 0.5.0 ist nur die Versionsnummer geändert, neu flashen ist nicht nötig. Am Gerät geprüft in den Karten 36, 38 und 39 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „Gerätetest“ und folgende). Die VoicePort-Firmware steht in [voiceport.yaml](voiceport.yaml). Sie spielt Antworten nicht mehr intern ab, sondern übergibt sie an HA ([uebergabe.yaml](uebergabe.yaml)) und hält den Dialog bis zum Ende der externen Ausgabe ([dialog.yaml](dialog.yaml), seit Karte 27, [audio.md](audio.md)).
+Stand 2026-12-19, Version 0.6.0. Der Stand im Repository enthält zusätzlich den frühen Start langer Antworten (Karte 40, nach Release 0.6.0), gebaut und am 2026-12-19 auf das Gerät geflasht. Am Gerät geprüft in den Karten 36, 38 und 39 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „Gerätetest“ und folgende). Die VoicePort-Firmware steht in [voiceport.yaml](voiceport.yaml). Sie spielt Antworten nicht mehr intern ab, sondern übergibt sie an HA ([uebergabe.yaml](uebergabe.yaml)) und hält den Dialog bis zum Ende der externen Ausgabe ([dialog.yaml](dialog.yaml), seit Karte 27, [audio.md](audio.md)).
 
 ## Referenz
 | Punkt | Wert | Beleg |

@@ -8,10 +8,37 @@ globals:
   - id: vp_follow_up
     type: bool
     initial_value: "false"
+  # Antwort dieses Laufs schon in on_intent_progress übergeben
+  - id: vp_early
+    type: bool
+    initial_value: "false"
+  # Endmeldung, die vor on_tts_end kam
+  - id: vp_early_end
+    type: std::string
 
 # Ohne Player löst on_tts_end weiter aus, das Gerät spielt die Antwort aber nicht ab (audio.md).
 # ESPHome löst on_tts_end je TTS_END genau einmal aus, vp_send vergibt dabei die ID.
 voice_assistant:
+  on_start:
+    - lambda: |-
+        id(vp_early) = false;
+        id(vp_early_end).clear();
+  # Lange Antworten: Die Box beginnt schon, während der Agent noch schreibt (audio.md, „Früher Start“).
+  on_intent_progress:
+    - if:
+        condition:
+          lambda: return !id(vp_early) && !voiceport::Dialog::early_url(id(va)).empty();
+        then:
+          - lambda: |-
+              id(vp_early) = true;
+              voiceport::Dialog::mark_early(id(va));
+              id(voice_assistant_phase) = ${voice_assist_replying_phase_id};
+          - script.execute: control_leds
+          - script.execute:
+              id: vp_send
+              url: !lambda return voiceport::Dialog::early_url(id(va));
+          - script.execute: vp_watch_early
+          - script.execute: vp_stop_word
   on_tts_end:
     # Das Skript der Basis wartet auf den internen Player und würde das Stopp-Wort wieder abschalten.
     - script.stop: activate_stop_word_once
@@ -27,13 +54,45 @@ voice_assistant:
           - lambda: id(voice_assistant_phase) = ${voice_assist_replying_phase_id};
           - script.execute: control_leds
           - script.execute: vp_duck
-    - script.execute:
-        id: vp_send
-        url: !lambda return x;
+    - if:
+        condition:
+          lambda: return !id(vp_early);
+        then:
+          - script.execute:
+              id: vp_send
+              url: !lambda return x;
     - script.execute: vp_watch_stop
     - script.execute: vp_stop_word
+    # Früh übergeben und schon beendet oder gestoppt: Es kommt keine Endmeldung mehr, die den Dialog freigibt.
+    - if:
+        condition:
+          lambda: return id(vp_early) && (id(vp_id).empty() || voiceport::Dialog::is_early_stopped(id(va)));
+        then:
+          - script.execute: vp_stop
+          - script.execute:
+              id: vp_release_satellite
+              status: !lambda 'return id(vp_early_end).empty() ? "stopped" : id(vp_early_end);'
 
 script:
+  # Endet der Lauf ohne on_tts_end (Taste, Wake Word, Stopp-Wort oder Fehler in HA), wird die Antwort gestoppt.
+  - id: vp_watch_early
+    mode: restart
+    then:
+      - wait_until:
+          lambda: |-
+            return !id(va).is_running() || voiceport::Dialog::is_held(id(va)) ||
+                   voiceport::Dialog::is_early_stopped(id(va));
+      # Nach TTS_END ist das Gerät kurz in Ruhe, bevor on_tts_end es hält.
+      - if:
+          condition:
+            lambda: return !voiceport::Dialog::is_early_stopped(id(va));
+          then:
+            - delay: 100ms
+      - if:
+          condition:
+            lambda: return voiceport::Dialog::is_early_stopped(id(va)) || !voiceport::Dialog::is_held(id(va));
+          then:
+            - script.execute: vp_stop
   # Taste, Wake Word und Stopp-Wort rufen in der Basis voice_assistant.stop auf.
   - id: vp_watch_stop
     mode: restart
@@ -54,14 +113,14 @@ script:
     mode: restart
     then:
       - wait_until:
-          lambda: return !voiceport::Dialog::is_held(id(va)) || id(vp_playing);
+          lambda: return !id(va).is_running() || id(vp_playing);
       - if:
           condition:
-            lambda: return voiceport::Dialog::is_held(id(va));
+            lambda: return id(va).is_running();
           then:
             - script.execute: vp_stop_word_on
             - wait_until:
-                lambda: return !voiceport::Dialog::is_held(id(va));
+                lambda: return !id(va).is_running() || id(vp_id).empty();
             # Ein klingelnder Timer braucht das Stopp-Wort weiter.
             - if:
                 condition:
@@ -73,6 +132,11 @@ script:
     parameters:
       status: string
     then:
+      - if:
+          condition:
+            lambda: return id(vp_early) && !voiceport::Dialog::is_held(id(va));
+          then:
+            - lambda: id(vp_early_end) = status;
       - if:
           condition:
             lambda: return voiceport::Dialog::is_held(id(va));

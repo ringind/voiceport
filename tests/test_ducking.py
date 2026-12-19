@@ -14,7 +14,7 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.voiceport import ducking
+from custom_components.voiceport import ducking, playback, strategy
 
 from test_duration import wav
 from test_incoming import INTERNAL
@@ -328,6 +328,38 @@ async def test_old_volume_before_response(
     player.change(state=S.IDLE)
     await device.until("finished")
     assert player.calls[-3:] == [OLD, PLAY_MUSIC, ("seek", 50)]
+    assert _volume(hass) == 0.22
+
+
+async def test_announcement_does_not_wait_for_report(
+    hass: HomeAssistant,
+    player: FakePlayer,
+    aioclient_mock: AiohttpClientMocker,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Karte 40: Meldet Sonos den alten Pegel spät, beginnt die Ansage trotzdem."""
+    monkeypatch.setattr(strategy, "ANNOUNCE_PLATFORMS", {None})
+    monkeypatch.setattr(playback, "ANNOUNCE_MARGIN", 0.01)
+    monkeypatch.setattr(ducking, "REPORT_TIMEOUT", 5)
+    monkeypatch.setattr(ducking, "RELEASE_TIMEOUT", 5)
+    player.change(supported_features=FULL | Feature.MEDIA_ANNOUNCE)
+    satellite = await _add(hass, speech_volume=45)
+    device = await _respond(hass, satellite, aioclient_mock)
+    await satellite.settle("listening")
+
+    async def _late(volume: float) -> None:
+        await player._record("volume", volume)
+
+    monkeypatch.setattr(player, "async_set_volume_level", _late)
+    satellite.to("processing")
+    device.send()
+    async with asyncio.timeout(1):
+        await device.until("playing")
+    assert player.calls[:3] == [LOW, OLD, ("play_media", SPEECH)]
+    assert _volume(hass) == 0.07
+    player.change(volume_level=0.22)
+    await device.until("finished")
+    await satellite.settle()
     assert _volume(hass) == 0.22
 
 

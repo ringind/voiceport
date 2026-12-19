@@ -19,10 +19,12 @@ from .const import (
 )
 from .ducking import async_duck_while_listening, async_get_ducking
 from .incoming import SpeechRequest, async_listen
+from .player_state import async_capture_player
 from .queue import async_get_queue
 from .satellite import async_find_satellite
 from .speech import async_play_speech
 from .status import Status, StatusReporter
+from .strategy import Strategy, check_player
 from .target import async_check_support, async_watch_target
 from .wake_words import async_offer_wake_words
 
@@ -98,7 +100,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
         ) -> Status:
             # First, so the lowered volume is not taken for the one to restore.
             # Another entry can have lowered it, so do not check the option.
-            await async_get_ducking(hass, media_player).async_release()
+            # An announcement has its own volume and leaves that of the music alone.
+            strategy = check_player(
+                async_capture_player(hass, media_player),
+                entry.options.get(CONF_SPEECH_VOLUME),
+            )
+            await async_get_ducking(hass, media_player).async_release(
+                wait_for_report=strategy is not Strategy.ANNOUNCE
+            )
             # Read late, because the volume can change while the response waits.
             speech_volume = entry.options.get(CONF_SPEECH_VOLUME)
             async_check_support(hass, entry, media_player, speech_volume)

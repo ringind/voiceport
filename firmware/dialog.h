@@ -28,6 +28,19 @@ class Dialog : public esphome::voice_assistant::VoiceAssistant {
     return follow_up;
   }
 
+  // Aufruf in on_intent_progress. HA schickt das Ereignis nur, wenn die Antwort schon entsteht, während der Agent noch
+  // schreibt. Liefert die Adresse aus RUN_START, unter der sie dann schon abrufbar ist.
+  static std::string early_url(VA *va) {
+    if (va->*(&Dialog::state_) != State::AWAITING_RESPONSE)
+      return "";
+    return va->*(&Dialog::tts_response_url_);
+  }
+
+  // Während der Agent schreibt, überschreibt INTENT_END die Spur eines Stopps in continue_conversation_. Jedes
+  // Stoppsignal an HA löscht aber dest_addr_, und nach der Aufnahme braucht ESPHome dieses Feld nicht mehr.
+  static void mark_early(VA *va) { (va->*(&Dialog::dest_addr_)).ss_family = AF_INET; }
+  static bool is_early_stopped(VA *va) { return (va->*(&Dialog::dest_addr_)).ss_family == 0; }
+
   static bool is_stopped(VA *va) { return is_held(va) && !(va->*(&Dialog::continue_conversation_)); }
 
   // Beendet die Antwort. ESPHome hört danach wieder zu (Rückfrage) oder geht in den Ruhezustand.

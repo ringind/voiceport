@@ -10,16 +10,16 @@ Das Gerät übergibt, nicht HA. Hinweg ist ein ESPHome-Ereignis, Rückkanal eine
 | Aktion vom Gerät aufrufen | Braucht die ESPHome-Option „Aktionen erlauben“, die bei neuen Einträgen aus ist |
 | HA-seitig abgreifen | Die Pipeline-Ereignisse gehen nur an die Satelliten-Entität, `assist_pipeline/pipeline.py` sendet nichts auf den Bus. Es bliebe ein Eingriff in HA-Interna. Eigene Firmware ist ohnehin nötig, um die interne Sprache abzuschalten |
 
-Preis: Die URL kommt erst mit `TTS_END`, lange Antworten starten also später als im Original.
+Seit Karte 40 starten lange Antworten (über 60 Zeichen) wie im Original schon, während der Agent noch schreibt ([audio.md](../firmware/audio.md), „Früher Start“).
 
 ## Hinweg: `esphome.voiceport_tts`
-Ausgelöst in `on_tts_end`, genau einmal je Antwort.
+Ausgelöst in `on_tts_end`, bei langen Antworten schon in `on_intent_progress`, genau einmal je Antwort.
 
 | Feld | Inhalt |
 | --- | --- |
 | `device_id` | Von HA ergänzt, bestimmt den Satelliten. Das Gerät darf das Feld nicht selbst senden, es würde den Wert überschreiben |
 | `id` | 16 Hexzeichen, vom Gerät je Antwort zufällig erzeugt. Eindeutig zusammen mit `device_id` |
-| `url` | Vollständige TTS-URL aus `TTS_END` |
+| `url` | Vollständige TTS-URL aus `TTS_END`, beim frühen Start dieselbe aus `RUN_START` |
 
 Die Integration nimmt nur Ereignisse des eingerichteten Geräts an, verlangt nicht leere Felder und eine URL dieser HA-Instanz unter `/api/tts_proxy/`. Bereits bekannte IDs ignoriert sie.
 
