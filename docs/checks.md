@@ -107,10 +107,10 @@ Nicht durch Dateien im Projekt erfüllbar. Nachweis jeweils über GitHub, Ausfü
 | Beschreibung und Topics gesetzt | Pflicht | G, V | erfüllt 2026-12-19 |
 | Issues aktiviert, Repo nicht archiviert | Pflicht für bestandene HACS Action | D, V | erfüllt 2026-12-19 |
 | Lizenz gewählt, von GitHub erkannt und OSI-anerkannt. Auswahl trifft der Eigentümer | Pflicht für bestandene HACS Action | D, V | erfüllt 2026-12-19: MIT, siehe „Release 0.5.0“ |
-| hassfest auf GitHub grün (`.github/workflows/hassfest.yml`) | Nachweis | F | [grün 2026-12-19](https://github.com/ringind/voiceport/actions/runs/50500019885) |
-| Tests auf GitHub grün (`.github/workflows/tests.yml`) | Nachweis | eigene Vorgabe | [grün 2026-12-19](https://github.com/ringind/voiceport/actions/runs/50500019911), 469 Tests unter Linux |
-| HACS Action auf GitHub grün | Nachweis | A | [grün 2026-12-19](https://github.com/ringind/voiceport/actions/runs/50500019930), alle Prüfungen ohne `ignore` |
-| Installation über HACS in sauberem HA | Nachweis laut HA.md | eigene Vorgabe | offen |
+| hassfest auf GitHub grün (`.github/workflows/hassfest.yml`) | Nachweis | F | [grün 2026-12-19, 0.6.0](https://github.com/ringind/voiceport/actions/runs/50511529986) |
+| Tests auf GitHub grün (`.github/workflows/tests.yml`) | Nachweis | eigene Vorgabe | [grün 2026-12-19, 0.6.0](https://github.com/ringind/voiceport/actions/runs/50511529981), 475 Tests unter Linux |
+| HACS Action auf GitHub grün | Nachweis | A | [grün 2026-12-19, 0.6.0](https://github.com/ringind/voiceport/actions/runs/50511530024), alle Prüfungen ohne `ignore` |
+| Installation über HACS in sauberem HA | Nachweis laut HA.md | eigene Vorgabe | in Daniels HA installiert, siehe „Release 0.6.0“. In leerem HA offen |
 
 Nur für den Standardkatalog zusätzlich (D): beide Actions ohne Fehler und ohne `ignore`, danach ein vollständiges GitHub-Release, Domain nicht in HA Core (auch nicht im nächsten Release), PR an `hacs/default` durch Eigentümer oder Hauptmitwirkende, alphabetisch einsortiert, von eigenem Branch und nicht von einem Organisationskonto. Die Prüfung dauert laut HACS Monate. Stand 2026-12-19 ist `voiceport` weder in HA Core (dev) noch in home-assistant/brands vergeben. Die Core-Aufnahme ist davon unabhängig.
 
@@ -443,3 +443,11 @@ Beide Felder der ESPHome-Integration über `wake_words.py`, Erklärung in firmwa
 - **Befund:** Waren die Felder vorher nie verfügbar, zeigte das erste „keins“, obwohl „Hey Jarvis“ aktiv war. `wake_words.py` fragt in diesem Fall jetzt ein zweites Mal, dann übernimmt ESPHome das aktive Wort. Nur automatisch getestet, in Daniels HA ab dem nächsten Neustart geladen.
 - **Sprachtest (17:27 bis 17:28):** Nach dem Neustart des Geräts reagierten laut Daniel beide Wörter. HA zeigt dazu zwei beantwortete Anfragen am Voice PE. Die erste Frage verstand die Cloud-Erkennung falsch („This is“), die zweite richtig. Dazwischen öffnete das Gerät wegen der Rückfrage des Assistenten das Mikrofon, nach 2 s endete dieser Lauf.
 - **Nicht am Gerät geprüft:** „keins“ im zweiten Feld und ob das zweite Wort „Assistent 2“ startet. Bei Daniel sind beide derzeit derselbe Assistent (EnhancedGPT, „Bevorzugt“), und HA protokolliert das gesprochene Wort nicht.
+
+## Release 0.6.0 (2026-12-19)
+Von Daniel beauftragt, nach den bestandenen Prüfungen der Karten 38 und 39.
+- **Inhalt:** Zwei Aktivierungswörter (Karte 39), Anleitungen auf aktuellem Stand, neuer README-Abschnitt „Aktualisieren“. Die Firmware unterscheidet sich von 0.5.0 nur in der Versionsnummer, neu flashen ist nicht nötig.
+- **Vorher geprüft:** 475 Tests lokal und auf GitHub, hassfest und HACS Action grün (Links unter „HACS: externe Schritte“), Firmware aus dem Archiv mit Beispielwerten: „Configuration is valid!“ (nicht kompiliert). HA 2026.12.2, Voice-PE-Basis 26.9.0 und die festen Stände der Actions sind weiterhin aktuell. Neu in der HACS-Doku ist eine Seite zum Umzug in den Marketplace (Commit 4f06a5bd11), nicht auf neue Regeln durchgesehen.
+- **Marketplace:** Repository in Daniels HA (2026.12.2, HA OS) als Integration hinzugefügt und 0.6.0 installiert, gesteuert über die Schnittstelle statt über die Oberfläche. Die automatische Erkennung nennt für das Repo „integration“ und „plugin“, gewählt ist Integration. Der Marketplace hat den von Hand kopierten Ordner (Manifest 0.1.0) ersetzt, der Inhalt ist gleich mit diesem Repo.
+- **Offen:** Neustart von HA. Erst danach ist 0.6.0 geladen und der Erhalt der Einrichtung belegt.
+- **Nicht geprüft:** Klickweg in der Oberfläche, Installation in leerem HA, Update von einer Marketplace-Version auf die nächste.
