@@ -4,4 +4,4 @@ In Daniels HA ist 0.6.0 über den Marketplace installiert. HA ist neu gestartet 
 Daniels Reihenfolge: jetzt 40 (Messungen, Performanceverbesserung: analysieren, konzipieren, erst nach Daniels Freigabe umsetzen), dann 37. HA-Änderungen im lokalen Änderungslog (`ha-config-docs/CHANGELOG.md`).
 Öffentliches Git-Repo (SHA-256, Branch main): keine MAC-Adressen, IP-Adressen oder Zugangsdaten in Dateien. Gerätewerte stehen lokal in `firmware/build/rueckweg/GERAET.md`.
 Nicht geprüft: „keins“ im zweiten Feld, ob das zweite Wort „Assistent 2“ startet, Ausfall von HA oder Player am Gerät, andere Player als Sonos, Rückweg der Firmware.
-Wiedereinstieg: steps/40.md.
+Wiedereinstieg: Karte 40, Schritt 1 läuft. Zwischenstand in docs/checks.md, „Performance“. Es fehlt die Messrunde mit Daniel (3 Fragen ohne, 3 mit Musik), danach auswerten und Konzept (Schritt 2) vorlegen. HA vorher nicht neu starten.

@@ -451,3 +451,20 @@ Von Daniel beauftragt, nach den bestandenen Prüfungen der Karten 38 und 39.
 - **Marketplace:** Repository in Daniels HA (2026.12.2, HA OS) als Integration hinzugefügt und 0.6.0 installiert, gesteuert über die Schnittstelle statt über die Oberfläche. Die automatische Erkennung nennt für das Repo „integration“ und „plugin“, gewählt ist Integration. Der Marketplace hat den von Hand kopierten Ordner (Manifest 0.1.0) ersetzt, der Inhalt ist gleich mit diesem Repo.
 - **Nach dem Neustart (17:43):** 0.6.0 ist geladen, der Marketplace meldet „installiert“. Eintrag, Player, Sprachlautstärke 20 %, „Musik beim Zuhören“ und beide Aktivierungswörter sind unverändert, der Voice PE ist verbunden (Firmware 0.5.0). Im Protokoll steht keine Meldung von VoicePort selbst.
 - **Nicht geprüft:** Sprachanfrage nach dem Neustart, Klickweg in der Oberfläche, Installation in leerem HA, Update von einer Marketplace-Version auf die nächste.
+
+## Performance (Karte 40, 2026-12-19)
+Schritt 1, Zwischenstand. Nichts geändert. HA 2026.12.2, Assistent „EnhancedGPT“ (eigener Agent, leitet an OpenAI weiter), HA-Cloud für STT und TTS, Sonos One. Zeiten aus HA-Verlauf und protokollierten Aktionen, 12 beantwortete Anfragen von 14:11 bis 17:28.
+
+| Abschnitt | Werte in s |
+|---|---|
+| Erkannte Frage bis fertiger Antworttext (`processing` bis `responding`) | 2,3 bis 9,4, Median 4,4 |
+| `responding` bis Aufruf von `play_media` (11 Anfragen, einmal war VoicePort deaktiviert) | 0,08 bis 0,63 |
+| `play_media` bis Annahme durch Sonos (dieselben 11) | 0,02 bis 0,85, zweimal 1,6 und 2,7 |
+| Musik leiser: `listening` bis Aufruf von `volume_set` (3 Läufe) | unter 0,02 |
+| Musik leiser: Aufruf bis Meldung des neuen Pegels in HA | 5,8, 2,7, 0,6 |
+
+- **Engpass:** Der Agent. VoicePort wartet auf `TTS_END`, also auf den ganzen Text.
+- **Streaming in HA:** Ab mehr als 60 Zeichen Antworttext meldet HA `tts_start_streaming` und die URL aus `RUN_START` liefert Ton, während der Text entsteht (`assist_pipeline/default_pipeline.py`, `STREAM_RESPONSE_CHARS`). HA-Cloud-TTS kann das. Das Original startet damit den internen Player, die VoicePort-Firmware wertet das Ereignis nicht aus. Aus dem Quellcode abgeleitet.
+- **Musik leiser:** VoicePort ruft die Aktion sofort auf. Die Verzögerung liegt dahinter, bei Sonos oder bei der Rückmeldung an HA. Wann es hörbar leiser wird, ist noch nicht gemessen.
+- **Folge für schnelleres Antworten:** `async_release` wartet vor jeder Antwort, bis HA den alten Pegel meldet (bis 10 s). Das fiel bisher nicht auf, weil der Agent länger brauchte.
+- **Offen:** Ende der Frage bis erkannter Text, erstes Textstück und hörbarer Beginn. Dafür Messrunde mit Daniel: `assist_pipeline/pipeline_debug` (höchstens 10 Läufe je Assistent, nach HA-Neustart leer) und `audioClipStatus`/`playerVolume` direkt am Lautsprecher, nur lesend.
