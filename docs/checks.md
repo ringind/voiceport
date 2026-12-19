@@ -103,13 +103,13 @@ Nicht durch Dateien im Projekt erfüllbar. Nachweis jeweils über GitHub, Ausfü
 
 | Schritt | Nötig für | Quelle | Status |
 | --- | --- | --- | --- |
-| Repo auf GitHub öffentlich. Der README-Befehl legt es mit `--private` an, so kann HACS es nicht nutzen und die HACS Action bricht sofort ab | Pflicht | G | offen |
-| Beschreibung und Topics gesetzt | Pflicht | G, V | offen |
-| Issues aktiviert, Repo nicht archiviert | Pflicht für bestandene HACS Action | D, V | offen |
-| Lizenz gewählt, von GitHub erkannt und OSI-anerkannt. Auswahl trifft der Eigentümer | Pflicht für bestandene HACS Action | D, V | offen |
-| hassfest auf GitHub grün (`.github/workflows/hassfest.yml`) | Nachweis | F | offen, noch kein Lauf (Karte 30) |
-| Tests auf GitHub grün (`.github/workflows/tests.yml`) | Nachweis | eigene Vorgabe | offen, noch kein Lauf (Karte 32) |
-| HACS Action auf GitHub grün | Nachweis | A | offen, noch kein Lauf (Karte 31). Setzt alle Pflichtzeilen darüber voraus |
+| Repo auf GitHub öffentlich. Privat kann HACS es nicht nutzen und die HACS Action bricht sofort ab | Pflicht | G | erfüllt 2026-12-19 |
+| Beschreibung und Topics gesetzt | Pflicht | G, V | erfüllt 2026-12-19 |
+| Issues aktiviert, Repo nicht archiviert | Pflicht für bestandene HACS Action | D, V | erfüllt 2026-12-19 |
+| Lizenz gewählt, von GitHub erkannt und OSI-anerkannt. Auswahl trifft der Eigentümer | Pflicht für bestandene HACS Action | D, V | erfüllt 2026-12-19: MIT, siehe „Release 0.5.0“ |
+| hassfest auf GitHub grün (`.github/workflows/hassfest.yml`) | Nachweis | F | [grün 2026-12-19](https://github.com/ringind/voiceport/actions/runs/50500019885) |
+| Tests auf GitHub grün (`.github/workflows/tests.yml`) | Nachweis | eigene Vorgabe | [grün 2026-12-19](https://github.com/ringind/voiceport/actions/runs/50500019911), 469 Tests unter Linux |
+| HACS Action auf GitHub grün | Nachweis | A | [grün 2026-12-19](https://github.com/ringind/voiceport/actions/runs/50500019930), alle Prüfungen ohne `ignore` |
 | Installation über HACS in sauberem HA | Nachweis laut HA.md | eigene Vorgabe | offen |
 
 Nur für den Standardkatalog zusätzlich (D): beide Actions ohne Fehler und ohne `ignore`, danach ein vollständiges GitHub-Release, Domain nicht in HA Core (auch nicht im nächsten Release), PR an `hacs/default` durch Eigentümer oder Hauptmitwirkende, alphabetisch einsortiert, von eigenem Branch und nicht von einem Organisationskonto. Die Prüfung dauert laut HACS Monate. Stand 2026-12-19 ist `voiceport` weder in HA Core (dev) noch in home-assistant/brands vergeben. Die Core-Aufnahme ist davon unabhängig.
@@ -382,8 +382,14 @@ Echtes HA Core 2026.12.2 (Python 3.14.3, macOS) in eigener Umgebung mit leerer K
 - **README korrigiert:** „Einstellungen > Werkzeuge > Aktionen“ statt „Entwicklerwerkzeuge“, „Über Link hinzufügen“, „Diagnosedaten herunterladen“. Am Code war keine Änderung nötig.
 - **Nicht geprüft:** Installation über den Marketplace (nur Menü und Risikohinweis gesehen), echter Player, Ton, Sonos, HA OS.
 
-## Offene Entscheidungen
-- Lizenz und Zeitpunkt der Veröffentlichung entscheidet Daniel (spätestens Karte 37).
+## Release 0.5.0 (2026-12-19)
+Von Daniel beauftragt, vorgezogen aus Karte 37. Die Karten 38 (Gerätetest) und folgende sind noch offen.
+- **Lizenz MIT:** Daniel hat die Wahl überlassen. Verträglich mit HA (Apache 2.0) und beiden ESPHome-Teilen (GPLv3, MIT), von GitHub erkannt und OSI-anerkannt. VoicePort enthält keinen Code dieser Projekte (Sichtprüfung). Pflichten für gebaute Firmware: firmware/README.md, „Lizenz“.
+- **Inhalt:** Ein Release für beide Teile, Tag `0.5.0`, Anhänge `voiceport.zip` und `voiceport-firmware.zip`. Firmware nur als Quellen (WLAN-Daten, GPLv3).
+- **Karte 38 ist enthalten:** Code fertig und getestet, ab Werk aus, am Gerät noch nicht geprüft. Steht so in README und Release-Text.
+- **SHA-256:** Das GitHub-Repository nutzt SHA-256 als Git-Format. Klonen mit aktuellem Git geht ohne Zutun, ein neues lokales Repo braucht `git init --object-format=sha256`. Der Marketplace erkennt nur 40-stellige Commit-Kennungen als Commit (`utils/url.py`, `GIT_SHA`). Installation per Release-Tag ist davon nicht betroffen, die Auswahl eines einzelnen Commits vermutlich schon.
+- **Nächstes Release:** Version in manifest.json und firmware/voiceport.yaml heben, pushen, CI abwarten, `python tools/package.py`, `gh release create <Version> dist/voiceport.zip dist/voiceport-firmware.zip`.
+- **Nicht geprüft:** Installation über die Marketplace-Oberfläche.
 
 ## Gerätetest (Karte 36, 2026-12-19)
 Voice PE mit VoicePort 0.1.0 (ESPHome 2026.6.0), HA 2026.12.2, Sonos One („C Büro 2“), Sprachlautstärke 20 %, HA-Cloud für STT und TTS. Gehört hat Daniel, Zeiten aus HA-Protokoll und Pipeline-Läufen.
