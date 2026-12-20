@@ -660,3 +660,24 @@ Sources: `components/marketplace` in HA 2026.12.2 (`base.py`, `update.py`, `repo
 - **Pre-releases** are only offered after "Include pre-releases" in the same menu.
 - **On Daniel's HA:** The update to 0.9.0 ran through the Marketplace ([Published image on the device](#published-image-on-the-device-2026-12-20)). On 2026-12-20 at 20:12, 8 minutes after the release of 0.10.1, the update entity still named 0.9.0 as the latest version, while the pre-release 0.10.0 was installed. This is as expected from the code.
 - **Not checked:** the described path click by click in the interface. The update to 0.10.1 is the opportunity.
+
+## Default catalog of HACS (D3, 2026-12-20)
+Sources: [Include default repositories](https://www.hacs.xyz/docs/publish/include/), the pull request template and the checks (`scripts/check/`) of [hacs/default](https://github.com/hacs/default), all read on 2026-12-20. The catalog also feeds the Marketplace.
+
+| Requirement | Status |
+| --- | --- |
+| Can be added as a custom repository | fulfilled, installed that way in Daniel's HA |
+| Public, not archived, description, topics, issues | fulfilled, read through the GitHub API |
+| License recognized by GitHub and OSI-approved | fulfilled, MIT |
+| HACS Action without errors and without `ignore` | fulfilled for 0.10.1: [run](https://github.com/ringind/voiceport/actions/runs/50667118754) |
+| hassfest without errors | fulfilled for 0.10.1: [run](https://github.com/ringind/voiceport/actions/runs/50667119402) |
+| Full release after the actions passed | fulfilled, [0.10.1](https://github.com/ringind/voiceport/releases/tag/0.10.1). The same content had passed both actions in the pull request before |
+| Icon in `brand/`, valid manifest and `hacs.json` | fulfilled, `tests/test_hacs.py` and `tests/test_manifest.py` |
+| Domain not in HA Core | fulfilled, `voiceport` is not in the development branch |
+| Submitted by the owner, not by an organization, from an own branch of a fork | open, part of the pull request |
+
+- **Change in `hacs/default`:** one line in the file `integration`, `"ringind/voiceport"` between `rine77/homeassistantedupage` and `rinyakok/homeassistant_idokep`. The list is sorted without regard to upper and lower case.
+- **Pull request:** title "Adds new integration [ringind/voiceport]". Fill in the template completely, otherwise it is closed. Do not request a review.
+- **Waiting time:** HACS speaks of months. 682 pull requests were open and ready for review, the oldest from 2026-10-02. Some from 2026-12-13 were merged after five days.
+- **SHA-256 as the Git format** is no obstacle in the code: the catalog uses the release tag, and the commit is only shown in short form. No other case is known, so this is not proven.
+- **Nothing submitted.** The pull request is public and needs Daniel's yes.
