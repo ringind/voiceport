@@ -8,7 +8,7 @@ VoicePort gibt die Antworten des [Home Assistant Voice Preview Edition](https://
 - **Integration** für Home Assistant (`custom_components/voiceport/`)
 - **Firmware** für den Voice PE (`firmware/`). Sie ersetzt die Original-Firmware.
 
-> **Entwicklungsstand:** Version 0.8, noch keine stabile 1.0. Die Firmware baut auf einer Vorabversion der Original-Firmware auf (26.12.0). Geprüft mit einem Voice PE und einem Sonos One, nicht mit anderen Playern. Der Rückweg zur Original-Firmware ist noch nicht erprobt. VoicePort ist kein Projekt von Home Assistant oder Nabu Casa.
+> **Entwicklungsstand:** Version 0.8, noch keine stabile 1.0. Die Firmware baut auf einer Vorabversion der Original-Firmware auf (26.12.0). Geprüft mit einem Voice PE und einem Sonos-Lautsprecher, direkt und über Music Assistant, nicht mit anderen Playern. Der Rückweg zur Original-Firmware ist noch nicht erprobt. VoicePort ist kein Projekt von Home Assistant oder Nabu Casa.
 
 [Änderungen am Voice PE](#was-sich-am-voice-pe-ändert) · [Player-Grenzen](#welche-player-funktionieren) · [Installation](#installation) · [Aktualisieren](#aktualisieren) · [Rechte und Datenschutz](#rechte-und-datenschutz) · [Probleme](#wenn-etwas-nicht-klappt) · [Original-Firmware](#zurück-zur-original-firmware) · [Deinstallation](#deinstallation)
 
@@ -29,7 +29,7 @@ Im Zweifel lässt VoicePort die laufende Wiedergabe in Ruhe und die Antwort entf
 | Player | Nichts läuft | Musik läuft | Musik ist pausiert |
 | --- | --- | --- | --- |
 | **Sonos** | Antwort | Antwort, Sonos senkt die Musik selbst ab | Antwort, Musik bleibt pausiert |
-| **Music Assistant** (ab Version 0.8.0, noch nicht am Gerät geprüft) | Antwort | Antwort, Music Assistant senkt die Musik ab oder hält sie an und setzt sie fort | Antwort, Musik bleibt pausiert |
+| **Music Assistant** (ab Version 0.8.0, mit einem Sonos-Lautsprecher geprüft) | Antwort | Antwort, Music Assistant senkt die Musik ab oder hält sie an und setzt sie fort | Antwort, Musik bleibt pausiert |
 | **Andere, einfaches Medium** (Webradio oder Datei per `http(s)` oder Medienquelle) | Antwort | Antwort, danach startet das Medium wieder. Dateien an der alten Stelle, Radio live | keine Antwort |
 | **Andere mit möglicher Warteschlange** (kann Titel wechseln, mischen oder einreihen, zum Beispiel viele Streaming-Player) | Antwort | keine Antwort | keine Antwort |
 | **Gruppen in Home Assistant**, Player ohne Medienwiedergabe oder mit nur angenommenem Zustand | nie | nie | nie |

@@ -8,7 +8,7 @@ VoicePort plays the responses of the [Home Assistant Voice Preview Edition](http
 - **Integration** for Home Assistant (`custom_components/voiceport/`)
 - **Firmware** for the Voice PE (`firmware/`). It replaces the original firmware.
 
-> **Development status:** Version 0.8, not yet a stable 1.0. The firmware is based on a pre-release of the original firmware (26.12.0). Tested with one Voice PE and one Sonos One, not with other players. The way back to the original firmware has not been tried yet. VoicePort is not a project of Home Assistant or Nabu Casa.
+> **Development status:** Version 0.8, not yet a stable 1.0. The firmware is based on a pre-release of the original firmware (26.12.0). Tested with one Voice PE and one Sonos speaker, directly and through Music Assistant, not with other players. The way back to the original firmware has not been tried yet. VoicePort is not a project of Home Assistant or Nabu Casa.
 
 [Changes to the Voice PE](#what-changes-on-the-voice-pe) · [Player limits](#which-players-work) · [Installation](#installation) · [Updating](#updating) · [Permissions and privacy](#permissions-and-privacy) · [Troubleshooting](#troubleshooting) · [Original firmware](#back-to-the-original-firmware) · [Uninstalling](#uninstalling)
 
@@ -29,7 +29,7 @@ When in doubt, VoicePort leaves the current playback alone and skips the respons
 | Player | Nothing playing | Music playing | Music paused |
 | --- | --- | --- | --- |
 | **Sonos** | Response | Response, Sonos lowers the music itself | Response, music stays paused |
-| **Music Assistant** (from version 0.8.0, not yet tested on the device) | Response | Response, Music Assistant lowers or pauses the music and resumes it | Response, music stays paused |
+| **Music Assistant** (from version 0.8.0, tested with a Sonos speaker) | Response | Response, Music Assistant lowers or pauses the music and resumes it | Response, music stays paused |
 | **Others, simple media** (web radio or a file via `http(s)` or a media source) | Response | Response, then the media starts again. Files at the old position, radio live | No response |
 | **Others with a possible queue** (can skip tracks, shuffle or enqueue, for example many streaming players) | Response | No response | No response |
 | **Groups in Home Assistant**, players that cannot play media or only have an assumed state | Never | Never | Never |

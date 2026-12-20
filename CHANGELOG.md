@@ -8,7 +8,7 @@ Firmware: no need to flash again.
 ## 0.8.0 (2026-12-20)
 Firmware: flashing again is only needed for announcements and conversations from Home Assistant.
 - **Announcements and conversations from Home Assistant** (`assist_satellite.announce`, `start_conversation`, `ask_question`) are played by the selected player. Tested on the device with Sonos, your own audio files (`media_id`) only on a computer.
-- **Music Assistant:** Responses and announcements also play while music is playing. Not yet tested on the device, limits: [README](README.md#which-players-work).
+- **Music Assistant:** Responses and announcements also play while music is playing. Tested after the release with a Sonos speaker, limits: [README](README.md#which-players-work).
 
 ## 0.7.0 (2026-12-20)
 Firmware: flashing again is recommended.
