@@ -11,8 +11,16 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
 from . import VoicePortConfigEntry
-from .const import CONF_DUCK_MUSIC, CONF_SPEECH_VOLUME, ESPHOME_DOMAIN
+from .const import (
+    CONF_CONFIRMATION,
+    CONF_DUCK_ANNOUNCE,
+    CONF_DUCK_MUSIC,
+    CONF_NOT_UNDERSTOOD,
+    CONF_SPEECH_VOLUME,
+    ESPHOME_DOMAIN,
+)
 from .player_state import async_capture_player
+from .rules import Reply
 from .satellite import async_get_node_name, async_is_online
 from .status import get_action_name
 from .strategy import check_player
@@ -29,6 +37,9 @@ async def async_get_config_entry_diagnostics(
     return {
         "speech_volume": speech_volume,
         "duck_music": entry.options.get(CONF_DUCK_MUSIC, False),
+        "duck_with_announcement": entry.options.get(CONF_DUCK_ANNOUNCE, False),
+        "not_understood": entry.options.get(CONF_NOT_UNDERSTOOD, Reply.SPEAK),
+        "confirmation": entry.options.get(CONF_CONFIRMATION, Reply.SPEAK),
         "voice_pe": {
             "online": async_is_online(hass, data.device_id),
             "sw_version": device.sw_version if device is not None else None,

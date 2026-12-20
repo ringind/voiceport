@@ -12,7 +12,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.voiceport.const import DOMAIN
 
 from test_init import MAC, OTHER_MAC, _add_voice_pe, _setup
-from test_options import _add_player, _select
+from test_options import DEFAULTS, _add_player, _select
 
 TEXTS = Path(__file__).parents[1] / "custom_components/voiceport/translations/en.json"
 
@@ -98,6 +98,7 @@ async def test_kept_with_player_selection(hass: HomeAssistant) -> None:
     assert entry.options == {
         "media_player": player,
         "duck_music": True,
+        **DEFAULTS,
         "speech_volume": 0,
     }
     assert hass.states.get(_volume(hass)).state == "0"
@@ -105,6 +106,7 @@ async def test_kept_with_player_selection(hass: HomeAssistant) -> None:
     assert entry.options == {
         "media_player": player,
         "duck_music": True,
+        **DEFAULTS,
         "speech_volume": 45,
     }
 

@@ -1,0 +1,9 @@
+stop:
+  fields:
+    device_id:
+      selector:
+        device:
+          multiple: true
+          entity:
+            - integration: voiceport
+              domain: number

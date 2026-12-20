@@ -1,6 +1,17 @@
 # Changelog
 The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
 
+## 0.10.0 (pre-release, 2026-12-20)
+Firmware: no need to flash again. What is new has been tested on a computer, not yet on the device.
+- **A sound or silence instead of a response:** selectable for sentences that Home Assistant did not recognize and for confirmations, with your own sounds if you like. A single command can ask for silence. [README](README.md#spoken-a-sound-or-silent)
+- **Action `voiceport.stop`:** stops responses and announcements from an automation.
+- **Stop on Sonos:** Home Assistant offers to enable the button "Cancel announcement" with one click.
+- **Same announcement to several Voice PEs** with one player is heard only once.
+- **"Quieter" while music plays** now applies to the volume from before you spoke. Until now it could start from the lowered volume or have no effect.
+- **More players:** Squeezebox and ESPHome also speak while music plays. Not tested on real players, limits: [README](README.md#which-players-work).
+- **Experiment for Sonos:** The speaker can lower the music itself while the Voice PE listens, off by default.
+- **README:** comparison with [hass-tts-relay](README.md#alternatives).
+
 ## 0.9.0 (2026-12-20)
 Firmware: no need to flash again.
 - **Firmware without building:** Every release now contains a finished image, and there is an [installer for the browser](https://ringind.github.io/voiceport/). You enter the Wi-Fi credentials after flashing, the image contains none. Building it yourself still works as before.

@@ -16,6 +16,7 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.helpers.start import async_at_started
 
+from .announce import async_get_cancel_button
 from .const import CONF_MEDIA_PLAYER, DOMAIN
 from .player_state import async_capture_player
 from .strategy import UNDECIDED, UNSUPPORTED, SkipReason, check_player
@@ -81,6 +82,60 @@ def async_check_support(
         )
     elif result not in UNDECIDED:
         ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+
+def _cancel_issue_id(entry_id: str) -> str:
+    return f"sonos_cancel_disabled_{entry_id}"
+
+
+@callback
+def async_delete_cancel_issue(hass: HomeAssistant, entry_id: str) -> None:
+    """Remove the repair issue, for example because the entry is removed."""
+    ir.async_delete_issue(hass, DOMAIN, _cancel_issue_id(entry_id))
+
+
+@callback
+def async_watch_cancel_button(
+    hass: HomeAssistant, entry: VoicePortConfigEntry, player: str | None
+) -> None:
+    """Offer to enable the button that a stop on Sonos needs.
+
+    The issue is not deleted on unload. Otherwise one that the user ignored would
+    return with every reload.
+    """
+
+    @callback
+    def _async_check(
+        _event: Event[er.EventEntityRegistryUpdatedData] | None = None,
+    ) -> None:
+        button = async_get_cancel_button(hass, player) if player is not None else None
+        # A button that the user disabled stays as it is.
+        if (
+            button is None
+            or button.disabled_by is not er.RegistryEntryDisabler.INTEGRATION
+        ):
+            async_delete_cancel_issue(hass, entry.entry_id)
+            return
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            _cancel_issue_id(entry.entry_id),
+            data={"entity_id": button.entity_id},
+            is_fixable=True,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="sonos_cancel_disabled",
+            translation_placeholders={"title": entry.title},
+        )
+
+    _async_check()
+    if player is None:
+        return
+    if (button := async_get_cancel_button(hass, player)) is not None:
+        entry.async_on_unload(
+            async_track_entity_registry_updated_event(
+                hass, button.entity_id, _async_check
+            )
+        )
 
 
 @callback

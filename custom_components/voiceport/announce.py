@@ -3,6 +3,7 @@
 For Music Assistant see docs/music_assistant.md.
 """
 
+import asyncio
 import logging
 from typing import Any
 
@@ -16,11 +17,11 @@ from homeassistant.components.media_player import (
     SERVICE_PLAY_MEDIA,
     MediaType,
 )
-from homeassistant.const import ATTR_ENTITY_ID
-from homeassistant.core import HomeAssistant
+from homeassistant.const import ATTR_ENTITY_ID, SERVICE_MEDIA_STOP
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
-from .strategy import MUSIC_ASSISTANT
+from .strategy import MUSIC_ASSISTANT, SONOS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,6 +30,34 @@ CANCEL_BUTTON = "cancel_announcement"
 # Action of the Music Assistant integration. Its code cannot be imported, because its
 # requirements are only installed if it is set up.
 SERVICE_PLAY_ANNOUNCEMENT = "play_announcement"
+
+# Seconds Squeezebox may take to return to its media after a stop.
+SQUEEZEBOX_RESTORE_TIMEOUT = 30
+
+
+@callback
+def async_get_cancel_button(
+    hass: HomeAssistant, entity_id: str
+) -> er.RegistryEntry | None:
+    """Return the button of a Sonos speaker that cancels announcements.
+
+    It can be disabled, which it is by default. None for players of other integrations.
+    """
+    registry = er.async_get(hass)
+    player = registry.async_get(entity_id)
+    if player is None or player.device_id is None or player.platform != SONOS:
+        return None
+    return next(
+        (
+            entity
+            for entity in er.async_entries_for_device(
+                registry, player.device_id, include_disabled_entities=True
+            )
+            if (entity.domain, entity.platform, entity.translation_key)
+            == (BUTTON_DOMAIN, SONOS, CANCEL_BUTTON)
+        ),
+        None,
+    )
 
 
 async def async_announce_sonos(
@@ -64,37 +93,26 @@ async def async_cancel_sonos(hass: HomeAssistant, entity_id: str) -> None:
     The button is disabled by default. Without it, the speaker finishes the
     response.
     """
-    registry = er.async_get(hass)
-    player = registry.async_get(entity_id)
-    if player is None or player.device_id is None:
+    button = async_get_cancel_button(hass, entity_id)
+    if button is None or button.disabled:
+        _LOGGER.info(
+            "The response on %s plays to its end, because its button to cancel"
+            " announcements is disabled",
+            entity_id,
+        )
         return
-    for entity in er.async_entries_for_device(registry, player.device_id):
-        if (entity.domain, entity.platform, entity.translation_key) != (
+    try:
+        await hass.services.async_call(
             BUTTON_DOMAIN,
-            player.platform,
-            CANCEL_BUTTON,
-        ):
-            continue
-        try:
-            await hass.services.async_call(
-                BUTTON_DOMAIN,
-                SERVICE_PRESS,
-                {ATTR_ENTITY_ID: entity.entity_id},
-                blocking=True,
-            )
-        except Exception as err:  # noqa: BLE001
-            # The response is over for the device, whatever the speaker says.
-            _LOGGER.warning(
-                "Cannot cancel the announcement on %s: %s",
-                entity_id,
-                type(err).__name__,
-            )
-        return
-    _LOGGER.info(
-        "The response on %s plays to its end, because its button to cancel"
-        " announcements is disabled",
-        entity_id,
-    )
+            SERVICE_PRESS,
+            {ATTR_ENTITY_ID: button.entity_id},
+            blocking=True,
+        )
+    except Exception as err:  # noqa: BLE001
+        # The response is over for the device, whatever the speaker says.
+        _LOGGER.warning(
+            "Cannot cancel the announcement on %s: %s", entity_id, type(err).__name__
+        )
 
 
 async def async_announce_music_assistant(
@@ -119,4 +137,78 @@ async def async_announce_music_assistant(
         data["announce_volume"] = speech_volume
     await hass.services.async_call(
         MUSIC_ASSISTANT, SERVICE_PLAY_ANNOUNCEMENT, data, blocking=True
+    )
+
+
+async def async_announce_squeezebox(
+    hass: HomeAssistant, entity_id: str, url: str, speech_volume: int | None
+) -> None:
+    """Let Squeezebox play the response and return to its playlist afterwards.
+
+    Returns when the response has ended and the player is restored. Errors can contain
+    the URL with its token and must not be logged.
+    """
+    if speech_volume == 0:
+        raise ValueError("Squeezebox cannot announce at volume 0")
+    data: dict[str, Any] = {
+        ATTR_ENTITY_ID: entity_id,
+        ATTR_MEDIA_ANNOUNCE: True,
+        ATTR_MEDIA_CONTENT_ID: url,
+        # The only type it accepts for announcements.
+        ATTR_MEDIA_CONTENT_TYPE: MediaType.MUSIC,
+    }
+    if speech_volume is not None:
+        data[ATTR_MEDIA_EXTRA] = {"announce_volume": speech_volume / 100}
+    call = hass.async_create_task(
+        hass.services.async_call(
+            MEDIA_PLAYER_DOMAIN, SERVICE_PLAY_MEDIA, data, blocking=True
+        ),
+        f"voiceport announcement {entity_id}",
+    )
+    try:
+        # The action restores the playlist itself. Cancelling it would leave the
+        # player with the response, so it is stopped and may finish.
+        await asyncio.shield(call)
+    except asyncio.CancelledError:
+        if not call.done():
+            await _async_stop_squeezebox(hass, entity_id, call)
+        raise
+
+
+async def _async_stop_squeezebox(
+    hass: HomeAssistant, entity_id: str, call: asyncio.Task[Any]
+) -> None:
+    """Stop the response and wait until its action has restored the player."""
+    try:
+        await hass.services.async_call(
+            MEDIA_PLAYER_DOMAIN,
+            SERVICE_MEDIA_STOP,
+            {ATTR_ENTITY_ID: entity_id},
+            blocking=True,
+        )
+        async with asyncio.timeout(SQUEEZEBOX_RESTORE_TIMEOUT):
+            await asyncio.shield(call)
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.warning(
+            "%s did not return to its media: %s", entity_id, type(err).__name__
+        )
+
+
+async def async_announce_esphome(hass: HomeAssistant, entity_id: str, url: str) -> None:
+    """Let an ESPHome media player play the response over its media.
+
+    Returns when the player has the address, not when the response has ended. It has no
+    separate volume for a single announcement. Errors can contain the URL with its
+    token and must not be logged.
+    """
+    await hass.services.async_call(
+        MEDIA_PLAYER_DOMAIN,
+        SERVICE_PLAY_MEDIA,
+        {
+            ATTR_ENTITY_ID: entity_id,
+            ATTR_MEDIA_ANNOUNCE: True,
+            ATTR_MEDIA_CONTENT_ID: url,
+            ATTR_MEDIA_CONTENT_TYPE: MediaType.MUSIC,
+        },
+        blocking=True,
     )

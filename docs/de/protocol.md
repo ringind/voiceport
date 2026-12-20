@@ -31,7 +31,7 @@ In HA heißt sie `esphome.<gerätename>_voiceport_status`, Bindestriche im Namen
 | `accepted` | Auftrag geprüft und eingereiht, sofort senden | nein |
 | `playing` | Wiedergabe läuft, Stopp-Wort darf aktiv werden | nein |
 | `finished` | vollständig abgespielt, bei Sonos angenommen und Dauer abgelaufen, bei Music Assistant dessen Durchsage beendet | ja |
-| `stopped` | auf Wunsch abgebrochen, am Gerät oder am Player | ja |
+| `stopped` | auf Wunsch abgebrochen, am Gerät, am Player oder mit `voiceport.stop`. Auch ohne `accepted` davor, wenn eine Antwortregel die Antwort still hält | ja |
 | `error` | abgelehnt, Player nicht verfügbar oder Zeit überschritten | ja |
 
 Je ID genau eine Endmeldung, und zwar erst nach der Wiederherstellung des Players. Ursachen stehen nur im HA-Protokoll, ohne URL und Text. Das Gerät quittiert jeden Aufruf (`api.respond`). Bei `unknown_id` oder `unknown_status` wirft die HA-Aktion `HomeAssistantError`. Das gilt als veraltet, nicht wiederholen.

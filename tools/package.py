@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 INTEGRATION = ROOT / "custom_components" / "voiceport"
 # Only these file types belong in the integration. Anything else aborts the build.
 INTEGRATION_SUFFIXES = {".py", ".json", ".png"}
+# By name, so that secrets.yaml never gets in.
+INTEGRATION_FILES = {"services.yaml"}
 # Named individually so that secrets.yaml, .esphome/ and build/ never get in.
 FIRMWARE_FILES = (
     "firmware/voiceport.yaml",
@@ -48,7 +50,10 @@ def integration_files() -> dict[str, bytes]:
         name = path.relative_to(INTEGRATION)
         if path.is_dir() or "__pycache__" in name.parts or path.name == ".DS_Store":
             continue
-        if path.is_symlink() or path.suffix not in INTEGRATION_SUFFIXES:
+        if path.is_symlink() or (
+            path.suffix not in INTEGRATION_SUFFIXES
+            and name.as_posix() not in INTEGRATION_FILES
+        ):
             raise SystemExit(f"Unexpected file in the integration: {name}")
         files[name.as_posix()] = path.read_bytes()
     return files | _license()

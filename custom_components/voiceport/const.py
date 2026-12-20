@@ -14,6 +14,15 @@ CONF_SPEECH_VOLUME = "speech_volume"
 # Missing in entries from before this option, which counts as off.
 CONF_DUCK_MUSIC = "duck_music"
 
+# Key in entry.options: lower it with a silent announcement instead of the volume, only
+# on Sonos. Missing counts as off.
+CONF_DUCK_ANNOUNCE = "duck_with_announcement"
+
+# Keys in entry.options: what to hear if no sentence matched, and instead of the
+# confirmation of an action. Values of Reply in rules.py, missing counts as "speak".
+CONF_NOT_UNDERSTOOD = "not_understood"
+CONF_CONFIRMATION = "confirmation"
+
 # Set by ESPHome from the firmware's project name "Nabu Casa.Home Assistant Voice PE".
 # Custom firmware has to keep that project name.
 VOICE_PE_MANUFACTURER = "Nabu Casa"

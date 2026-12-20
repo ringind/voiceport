@@ -1,6 +1,17 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
+## 0.10.0 (Vorabversion, 2026-12-20)
+Firmware: neu flashen nicht nötig. Das Neue ist am Rechner geprüft, noch nicht am Gerät.
+- **Ton oder Stille statt Antwort:** wählbar für Sätze, die Home Assistant nicht erkannt hat, und für Bestätigungen, auf Wunsch mit eigenen Tönen. Auch ein einzelner Befehl kann um Stille bitten. [README](../../README.de.md#gesprochen-ton-oder-still)
+- **Aktion `voiceport.stop`:** stoppt Antworten und Ansagen aus einer Automation.
+- **Stopp bei Sonos:** Home Assistant bietet an, die Taste „Durchsage abbrechen“ mit einem Klick zu aktivieren.
+- **Dieselbe Ansage an mehrere Voice PE** mit einem Player ist nur noch einmal zu hören.
+- **„Leiser“ bei laufender Musik** gilt jetzt für die Lautstärke vor dem Sprechen. Bisher konnte es von der abgesenkten ausgehen oder wirkungslos bleiben.
+- **Mehr Player:** Squeezebox und ESPHome sprechen auch bei laufender Musik. Nicht mit echten Playern geprüft, Grenzen: [README](../../README.de.md#welche-player-funktionieren).
+- **Versuch für Sonos:** Der Lautsprecher kann die Musik beim Zuhören selbst absenken, ab Werk aus.
+- **README:** Vergleich mit [hass-tts-relay](../../README.de.md#alternativen).
+
 ## 0.9.0 (2026-12-20)
 Firmware: neu flashen nicht nötig.
 - **Firmware ohne Selbstbau:** Jedes Release enthält jetzt ein fertiges Abbild, dazu gibt es einen [Installer für den Browser](https://ringind.github.io/voiceport/). Die WLAN-Daten gibst du nach dem Flashen ein, das Abbild enthält keine. Selbst bauen geht weiter wie bisher.

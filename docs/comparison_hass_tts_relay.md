@@ -85,4 +85,4 @@ Numbers R1 to R11 (R = "relay comparison"), so they do not collide with Z/B/D/T 
 5. **R8, R9:** as needed.
 6. **R11:** do not implement.
 
-Nothing of this is decided. Push, flashing and HA restarts each only with Daniel's yes.
+**Outcome (2026-12-20):** Daniel decided to implement everything except R11. R1 to R10 are in version 0.10.0, without a change to the firmware. How, and what has not been tested on real players: [checks.md](checks.md#comparison-with-hass-tts-relay-r1-to-r10-2026-12-20).

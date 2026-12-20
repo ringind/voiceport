@@ -1,5 +1,5 @@
 # Ideen für Verbesserungen
-Stand 2026-12-20, [English](../improvements.md). Nur offene Punkte. Was erledigt ist, steht im [Änderungsverlauf](CHANGELOG.md), Messungen stehen in [performance.md](performance.md). Nichts davon ist entschieden oder freigegeben. Jeder Punkt wird eine eigene Karte unter `steps/`. Weitere Vorschläge (R1 bis R11) aus dem [Vergleich mit hass-tts-relay](comparison_hass_tts_relay.md).
+Stand 2026-12-20, [English](../improvements.md). Nur offene Punkte. Was erledigt ist, steht im [Änderungsverlauf](CHANGELOG.md), Messungen stehen in [performance.md](performance.md). Nichts davon ist entschieden oder freigegeben. Jeder Punkt wird eine eigene Karte unter `steps/`.
 
 Nutzen, Aufwand und Risiko: hoch, mittel oder niedrig. Aufwand in Karten, eine Karte ist ein Durchlauf mit Test. „Wo“: Integration (I), Firmware (F), Einstellungen in Home Assistant (HA) oder Repository (R). Firmware braucht Flashen mit Daniels Ja, die Integration ein Update mit Neustart von Home Assistant durch Daniel.
 
@@ -18,10 +18,13 @@ Nutzen, Aufwand und Risiko: hoch, mittel oder niedrig. Aufwand in Karten, eine K
 | D6 | **Firmware-Updates über Home Assistant:** eigene `update`-Entität, die das Manifest der Installer-Seite liest | F, R | mittel bis hoch, kein USB-Kabel nötig | mittel, 1 bis 2 Karten | mittel, ein fehlerhaftes Abbild erreicht alle Geräte |
 | T1 | **Nächtlicher Lauf gegen die Beta von Home Assistant:** `wake_words.py` nutzt eine interne Funktion, ein Bruch fiele heute erst bei Nutzern auf | R | hoch, Frühwarnung | niedrig bis mittel, 1 Karte | niedrig, darf rot werden, ohne ein Release zu blockieren |
 | T3 | **Dialogprobe in die CI,** sie läuft heute nur am Rechner | R | mittel | mittel | niedrig |
-| T4 | **Echter Test mit einem anderen Player-Typ,** zum Beispiel einem DLNA-Gerät. Bisher Sonos, direkt und über Music Assistant | – | mittel | niedrig, mit Daniel | niedrig |
+| T5 | **0.10 am Gerät prüfen:** Ton statt Bestätigung, „leiser“ bei laufender Musik, `voiceport.stop`, und mit einem direkt gewählten Sonos-Lautsprecher die Taste per Klick und das Absenken per Ansage (Zeit bis zum Ende der Stille) | – | hoch, alles Neue ist nur am Rechner geprüft | niedrig, 1 Karte mit Daniel | niedrig |
+| T4 | **Echter Test mit einem anderen Player-Typ,** zum Beispiel einem DLNA-Gerät, Squeezebox oder ESPHome. Bisher Sonos, direkt und über Music Assistant | – | mittel | niedrig, mit Daniel | niedrig |
+
+Der [Vergleich mit hass-tts-relay](comparison_hass_tts_relay.md) (R1 bis R10) ist umgesetzt, siehe [checks.md](checks.md#vergleich-mit-hass-tts-relay-r1-bis-r10-2026-12-20). R11, ein Modus ohne unsere Firmware, wird nicht umgesetzt (Daniel, 2026-12-20).
 
 ## Empfohlene Reihenfolge
-1. **Z7:** die ungeprüften Fälle am Gerät abarbeiten.
+1. **T5 und Z7:** 0.10 prüfen und die ungeprüften Fälle am Gerät abarbeiten.
 2. **T1 und Z2:** kleine Karten, die vor stillen Fehlern schützen.
 3. **Z1:** die größte verbliebene Lücke für Nutzer.
 4. **D4, dann D3.** Der Rest nach Bedarf.
