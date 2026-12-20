@@ -42,4 +42,5 @@ Fortschritt steht in STATUS.md. Jede Karte endet mit einer Prüfung.
 - [39 · Aktivierungswort](steps/39.md)
 - [40 · Performanceverbesserung](steps/40.md)
 - [41 · Ansagen aus Home Assistant](steps/41.md) (vor der Abnahme von 40 begonnen, Wunsch von Daniel)
+- [42 · Music Assistant](steps/42.md)
 - [37 · Freigabe](steps/37.md)
