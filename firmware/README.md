@@ -1,5 +1,5 @@
 # Firmware base
-As of 2026-12-20, version 0.7.0. New are the early start of long responses and the base 26.12.0 (card 40). Checked on the device in cards 36 and 38 to 40 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), "Device test" and following). The VoicePort firmware is in [voiceport.yaml](voiceport.yaml). It no longer plays responses internally but hands them over to HA ([uebergabe.yaml](uebergabe.yaml)) and holds the dialog until the external output has ended ([dialog.yaml](dialog.yaml), since card 27, [audio.md](audio.md)). [Deutsch](https://github.com/ringind/voiceport/blob/main/docs/de/firmware/README.md)
+As of 2026-12-20, version 0.7.0. New are the early start of long responses and the base 26.12.0 (card 40). Checked on the device in cards 36 and 38 to 40 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), "Device test" and following). The VoicePort firmware is in [core.yaml](core.yaml). [voiceport.yaml](voiceport.yaml) adds your own Wi-Fi credentials, [voiceport.factory.yaml](voiceport.factory.yaml) the Wi-Fi setup after flashing for the published image. It no longer plays responses internally but hands them over to HA ([uebergabe.yaml](uebergabe.yaml)) and holds the dialog until the external output has ended ([dialog.yaml](dialog.yaml), since card 27, [audio.md](audio.md)). [Deutsch](https://github.com/ringind/voiceport/blob/main/docs/de/firmware/README.md)
 
 ## Reference
 | Item | Value | Evidence |
@@ -11,13 +11,14 @@ As of 2026-12-20, version 0.7.0. New are the early start of long responses and t
 | Build file | `home-assistant-voice.factory.yaml`, target ESP32-S3 | build.yml |
 | XMOS firmware | 1.3.1, pinned by MD5 | `home-assistant-voice.yaml` |
 
-Since card 40 the base is the pre-release 26.12.0 (Daniel's decision, 2026-12-20), because it is the first that allows speaking without a pause after the wake word ([audio.md](audio.md), "Speaking without a pause"). The latest stable release is 26.9.0, and the sections "Building the original" and "Back to the original firmware" refer to it. When a newer stable release appears, raise the commit (three times in `voiceport.yaml`) and the ESPHome version together.
+Since card 40 the base is the pre-release 26.12.0 (Daniel's decision, 2026-12-20), because it is the first that allows speaking without a pause after the wake word ([audio.md](audio.md), "Speaking without a pause"). The latest stable release is 26.9.0, and the sections "Building the original" and "Back to the original firmware" refer to it. When a newer stable release appears, raise the commit (three times in `core.yaml`) and the ESPHome version together.
 
 ## License
 - Code: [ESPHome license](https://github.com/esphome/home-assistant-voice-pe/blob/26.12.0/LICENSE). C++ and runtime code (`.c`, `.cpp`, `.h`, `.hpp`, `.tcc`, `.ino`) under GPLv3, Python and everything else under MIT.
 - Sounds in `sounds/`: [CC BY 4.0](https://github.com/esphome/home-assistant-voice-pe/blob/26.12.0/sounds/LICENSE.md), © 2024 Clayton Charles Tapp. Attribution required.
 - VoicePort itself is under the [MIT license](../LICENSE). It is compatible with GPLv3 and MIT. This project contains no code of the base but downloads it during the build.
-- Finished firmware is linked with the ESPHome runtime code. Anyone who passes it on must fulfill the obligations of the GPLv3 (offer the source code) and credit the sounds. For this reason, and because of the Wi-Fi credentials, VoicePort only publishes sources.
+- Finished firmware is linked with the ESPHome runtime code. Anyone who passes it on must fulfill the obligations of the GPLv3 (offer the source code) and credit the sounds. How VoicePort does this: "Published image".
+- XMOS firmware 1.3.1, part of the image: [XMOS Public Licence 1](licenses/XMOS.rst). The license text must accompany every copy.
 
 ## VoicePort firmware
 Run in the folder `firmware/`, requires `git` and [uv](https://docs.astral.sh/uv/):
@@ -28,10 +29,10 @@ uvx --python 3.13 --from esphome==2026.12.1 esphome config voiceport.yaml
 uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.yaml
 ```
 
-The example values are enough for `config` and `compile`. `secrets.yaml` and `.esphome/` are in `.gitignore`. The generated firmware and `.esphome/` contain the Wi-Fi credentials, so do not pass on images you built yourself. `esphome run` and `esphome upload` flash the device. When working on this project, they are only allowed with Daniel's approval.
+The example values are enough for `config` and `compile`. `secrets.yaml` and `.esphome/` are in `.gitignore`. The generated firmware and `.esphome/` contain the Wi-Fi credentials, so do not pass on images you built yourself from `voiceport.yaml`. `esphome run` and `esphome upload` flash the device. When working on this project, they are only allowed with Daniel's approval.
 
 Decisions:
-- **The base is `home-assistant-voice.yaml`, not the `factory` file.** The latter offers updates to the original firmware, which would overwrite VoicePort. In return, Wi-Fi setup through Bluetooth and USB (Improv) is gone, and the Wi-Fi credentials come from `secrets.yaml`.
+- **The base is `home-assistant-voice.yaml`, not the `factory` file.** The latter offers updates to the original firmware, which would overwrite VoicePort. In `voiceport.yaml` the Wi-Fi credentials come from `secrets.yaml`. `voiceport.factory.yaml` takes over only the Wi-Fi setup through Bluetooth and USB (Improv) from the `factory` file.
 - **Pinned to commits** are the base, sounds, `voice_kit` and the models `hey_jarvis`, `hey_mycroft` and `vad`. `okay_nabu` has a version in its link. Not pinned are the model `stop` (link without a version) and transitive Python packages.
 - **`dev` is still downloaded but not used.** ESPHome cannot replace the base's entry for `voice_kit`, only add to it. The later entry takes precedence. If `voice_kit` is ever missing on `dev`, `config` fails.
 - **`project.name` stays** as in the original, the integration recognizes the device by it. `project.version` is the VoicePort version. The device name and API key (set by HA) are unchanged from the base.
@@ -56,6 +57,24 @@ Evidence card 25 (2026-12-19): First complete build, `compile` successful after 
 Evidence card 24 (2026-12-19): `config` valid. Resolved configuration and generated `main.cpp` compared before and after: in substance only `va->set_media_player(...)` and, when changing from `flac` to `mp3`, the `sample_bytes` value are gone. All sound files and timer triggers are unchanged. Not compiled, not listened to on the device.
 
 Evidence card 23 (2026-12-19) with example values in an empty folder: `config` reports "Configuration is valid!", in the resolved configuration only the unused `voice_kit` entry still refers to `dev`. ESPHome loads `voice_kit` from the pinned commit (module path checked). `compile --only-generate` generates the source code with the correct `project.name`. Not fully compiled (see card 25). Nothing flashed.
+
+## Published image
+From version 0.9.0, GitHub builds the image when a release is published, attaches it and puts it into the [web installer](https://ringind.github.io/voiceport/). Sequence and settings: [checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), "CI: firmware".
+
+- **No Wi-Fi credentials:** `voiceport.factory.yaml` and the files it includes contain no `!secret`, and the CI job has no `secrets.yaml`. `tools/release_firmware.py` checks the configuration and then searches the finished image for the values from `secrets.example.yaml` and, if present, `secrets.yaml`.
+- **Wi-Fi setup** as with the original: in the browser after flashing (Improv through USB) or with the Home Assistant app (Improv through Bluetooth, confirmed with the center button). Bluetooth is off as long as Wi-Fi is connected.
+- **No updates through Home Assistant:** The `update` entity of the original is missing on purpose, it would install the original firmware. There is none of our own yet.
+- **GPLv3:** Every release contains the image, `voiceport-firmware-source.tar.gz` (our files, the project generated by ESPHome with all C++ code and libraries, the repositories downloaded) and `voiceport-firmware-licenses.txt` (license texts of all linked components). ESP-IDF, ESPHome itself and the XMOS sources are named in the archive with version and link. This is a careful reading of the licenses, not legal advice.
+- **Installer:** [web/index.html](https://github.com/ringind/voiceport/blob/main/web/index.html) with ESP Web Tools 10.5.2, downloaded with a fixed checksum and served from the same page, so no third-party server is involved. The manifest is called "VoicePort", not like the project name of the device. Otherwise ESP Web Tools would treat an original Voice PE as an older version of VoicePort. It asks whether to erase, because it would otherwise always erase and the Wi-Fi credentials would be lost with every update.
+
+Build the same image locally, in the folder `firmware/`. It is then in `dist/firmware/` in the project folder, together with the installer. The second command needs the whole repository:
+
+```sh
+uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.factory.yaml
+uv run --no-project --python 3.13 python ../tools/release_firmware.py
+```
+
+Evidence (2026-12-20): Complete build in an empty folder without `secrets.yaml` on macOS successful, flash 39.7%, RAM 49.6%, image 3,289,568 bytes. Checks, sources, licenses and installer page created, page opened locally in a browser. The resolved configuration of `voiceport.yaml` is the same as before it was split. Not flashed. Wi-Fi setup, installer with a device and the CI run are unchecked.
 
 ## Building the original
 The tag alone is not reproducible: `home-assistant-voice.yaml` loads the component `voice_kit` and 16 sound files from the branch `dev`. The command switches these 17 references to the tag. Run in the folder `firmware/`, requires `git`, `perl` and [uv](https://docs.astral.sh/uv/):

@@ -1,0 +1,39 @@
+# VoicePort firmware for the release and the web installer. Contains no Wi-Fi credentials: they are set after flashing,
+# in the browser (Improv through USB) or with the Home Assistant app (Improv through Bluetooth).
+# Wi-Fi setup as in home-assistant-voice.factory.yaml of the base 26.12.0, but without its updates to the original firmware.
+# Never put credentials or !secret here. Reasons: README.md, "Published image".
+packages:
+  # Must come before core, so that these steps run before those of the base.
+  improv_first:
+    voice_assistant:
+      on_client_connected:
+        - wait_until:
+            not: ble.enabled
+        - delay: 2s
+    wifi:
+      on_disconnect:
+        - ble.enable:
+  core: !include core.yaml
+
+wifi:
+  on_connect:
+    - delay: 5s  # Gives time for the Improv result to be transmitted
+    - ble.disable:
+    - script.execute: control_leds
+
+improv_serial:
+
+esp32_ble:
+  name: ha-voice-pe
+
+esp32_improv:
+  authorizer: center_button
+  on_start:
+    - lambda: id(improv_ble_in_progress) = true;
+    - script.execute: control_leds
+  on_provisioned:
+    - lambda: id(improv_ble_in_progress) = false;
+    - script.execute: control_leds
+  on_stop:
+    - lambda: id(improv_ble_in_progress) = false;
+    - script.execute: control_leds

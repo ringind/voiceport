@@ -1,6 +1,6 @@
 # Dialog during the external output: responses, announcements from HA, stop, stop word and follow-up question. Explanation:
 # audio.md, "Dialog" and "Announcements".
-# Included by voiceport.yaml and the probe (probe/dialog.yaml). The including file includes dialog.h and the component
+# Included by core.yaml and the probe (probe/dialog.yaml). The including file includes dialog.h and the component
 # voiceport_relay and provides vp_chime(url), vp_stop_word_on and vp_stop_word_off, the base provides all
 # other IDs.
 packages:

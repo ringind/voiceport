@@ -337,6 +337,15 @@ Source: [astral-sh/setup-uv](https://github.com/astral-sh/setup-uv) v10.4.2, 202
 - **Not checked:** Run on Linux. Docker was not running locally, and the folder is not a Git repository. Missing system packages would only show on GitHub.
 - **No coverage threshold in CI:** On 2026-12-19 two lines are missing (`announce.py` 61, `satellite.py` 49). `config_flow.py` is at 100%.
 
+## CI: firmware (T2 and D1, 2026-12-20)
+Sources: [ESP Web Tools](https://esphome.github.io/esp-web-tools/) 10.5.2, workflows of `home-assistant-voice-pe` 26.12.0, GitHub actions compared with their latest releases.
+- **`firmware.yml`** compiles completely, on changes to firmware, `web/` and `tools/`, on Mondays at 05:08 UTC and by hand. Job `self-built`: `voiceport.yaml` with the example values, as users build it. Job `published`: `voiceport.factory.yaml`, then `tools/release_firmware.py`, result as artifact `firmware` for 14 days. No cache, so that every run starts empty.
+- **`release.yml`** only runs when a release is published. It calls `firmware.yml` (tag must match the version), attaches image, checksum, sources and licenses to the release and then publishes the web installer on GitHub Pages. Pre-releases only get the attachments.
+- **Permissions:** Only `release.yml` may write: `contents: write` for the attachments, `pages: write` and `id-token: write` for the installer, each in its own job without a checkout. `tests/test_workflows.py` checks this list.
+- **Once before the first release with an image (Daniel's yes):** turn on GitHub Pages with the source "GitHub Actions", and allow tags `*.*.*` in the environment `github-pages`, because a release runs on its tag and by default only the main branch may publish.
+- **Consequence:** Publishing a release also publishes the image and the installer. Daniel's yes to a release must therefore cover both.
+- **Not checked:** Both workflows have never run on GitHub (not pushed). The image has not been flashed, and neither Improv nor the installer has been tried with a device.
+
 ## Installation guide (card 33, 2026-12-19)
 Sources: [Marketplace in HA](https://www.home-assistant.io/integrations/marketplace/), [HA 2026.11](https://www.home-assistant.io/blog/2026/11/04/release-202611/), [HACS](https://www.hacs.xyz/docs/use/repositories/dashboard/), ESPHome 2026.6.0 (source code), retrieved 2026-12-19.
 - **HACS is now called Marketplace:** Since HA 2026.11 HACS is built into HA and can no longer be installed separately there. Since VoicePort requires 2026.12.2, the README only describes the Marketplace. `hacs.json` and a public repo remain required, custom repos need a connected GitHub account.
@@ -352,7 +361,7 @@ Source: Marketplace code in HA 2026.12.2 (`homeassistant/components/marketplace`
 - **No additional package rules found:** The Marketplace reads the same keys from `hacs.json` and requires the file in the root. After unpacking it checks `manifest.json` (domain, loadable version). Both are fulfilled.
 - **Build:** `python tools/package.py` writes to `dist/` (in `.gitignore`). Publishes nothing. The same content and the same Python environment give the same bytes.
 - **`voiceport.zip`:** Content of `custom_components/voiceport/` without a parent folder, as `zip_release` expects it. Unpack by hand to `custom_components/voiceport/`.
-- **`voiceport-firmware.zip`:** Only sources and docs, named individually in `FIRMWARE_FILES`. Add new firmware files there. No finished image, because it would contain Wi-Fi credentials (firmware/README.md).
+- **`voiceport-firmware.zip`:** Only sources and docs, named individually in `FIRMWARE_FILES`. Add new firmware files there. The finished image is a separate attachment since 0.9.0 ("CI: firmware").
 - **`zip_release` stays off:** The Marketplace then loads the repository archive and only takes `custom_components/voiceport/`. So the installation does not depend on a release attachment that could be missing.
 - **Release scheme:** One GitHub release per version for both parts, tag same as the version in the manifest (`0.1.0`, without `v`), both archives attached. `version` in the manifest and `voiceport_version` must be equal, otherwise the build aborts. Publishing only by Daniel (37).
 - **Secrets:** Unexpected file types in the integration and hits of the pattern search (`SECRETS`) abort the build. The search only detects known patterns.
@@ -394,7 +403,7 @@ Requested by Daniel, brought forward from card 37. At the release, card 38 (devi
 - **Content:** One release for both parts, tag `0.5.0`, attachments `voiceport.zip` and `voiceport-firmware.zip`. Firmware only as sources (Wi-Fi credentials, GPLv3).
 - **Card 38 is included:** Code finished and tested, off by default, not yet checked on the device at the release. Stated so in the release text and in the README of 0.5.0. Since the device test (see "Music while listening") the note is removed from the README on `main`.
 - **SHA-256:** The GitHub repository uses SHA-256 as its Git format. Cloning with a current Git works without further steps, a new local repo needs `git init --object-format=sha256`. The Marketplace only recognizes 40-digit commit IDs as a commit (`utils/url.py`, `GIT_SHA`). Installation by release tag is not affected, selecting a single commit probably is.
-- **Next release:** Raise the version in manifest.json and firmware/voiceport.yaml, push, wait for CI, `python tools/package.py`, `gh release create <version> dist/voiceport.zip dist/voiceport-firmware.zip`. Release texts are in English.
+- **Next release:** Raise the version in manifest.json and firmware/core.yaml, push, wait for CI (including "Firmware"), `python tools/package.py`, `gh release create <version> dist/voiceport.zip dist/voiceport-firmware.zip`. Release texts are in English.
 - **Not checked:** Installation through the Marketplace UI.
 
 ## Device test (card 36, 2026-12-19)

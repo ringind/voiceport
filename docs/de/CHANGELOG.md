@@ -3,6 +3,8 @@ Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen 
 
 ## Unveröffentlicht
 Firmware: neu flashen nicht nötig.
+- **Firmware ohne Selbstbau:** Jedes Release enthält jetzt ein fertiges Abbild, dazu gibt es einen [Installer für den Browser](https://ringind.github.io/voiceport/). Die WLAN-Daten gibst du nach dem Flashen ein, das Abbild enthält keine. Noch nicht am Gerät geprüft. Selbst bauen geht weiter wie bisher.
+- **README:** Kurzfassung oben, alle Grenzen in einer Tabelle.
 - **Englisch ist jetzt Hauptsprache** von README, Anleitungen, Änderungsverlauf und Code-Kommentaren. Deutsche Übersetzungen stehen in der [README.de.md](../../README.de.md) und unter [docs/de](README.md). Die Integration selbst richtet sich weiter nach der Sprache von Home Assistant.
 
 ## 0.8.0 (2026-12-20)

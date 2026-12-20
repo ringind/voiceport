@@ -3,25 +3,24 @@ Your Voice PE listens. The Home Assistant media player of your choice answers.
 
 **English** · [Deutsch](README.de.md)
 
-VoicePort plays the responses of the [Home Assistant Voice Preview Edition](https://www.home-assistant.io/voice-pe/) (Voice PE) on a media player of your choice, with its own speech volume. Afterwards the music continues at the old volume, as far as the player allows it. It consists of two parts, and you need both:
-
-- **Integration** for Home Assistant (`custom_components/voiceport/`)
-- **Firmware** for the Voice PE (`firmware/`). It replaces the original firmware.
+## In short
+- **What it does:** VoicePort plays the responses of the [Home Assistant Voice Preview Edition](https://www.home-assistant.io/voice-pe/) (Voice PE) on a media player of your choice, with its own speech volume. Afterwards the music continues at the old volume, as far as the player allows it.
+- **Two parts, you need both:** an **integration** for Home Assistant (`custom_components/voiceport/`) and a **firmware** for the Voice PE (`firmware/`) that replaces the original one.
+- **Good to know first:** It works best with Sonos and Music Assistant. With many other players there is no response while music is playing, see [Which players work](#which-players-work) and [Limits](#limits).
+- **How to install:** check the player, install the integration, then the firmware, in [five steps](#installation). You can go [back to the original firmware](#back-to-the-original-firmware).
 
 > **Development status:** Version 0.8, not yet a stable 1.0. The firmware is based on a pre-release of the original firmware (26.12.0). Tested with one Voice PE and one Sonos speaker, directly and through Music Assistant, not with other players. The way back to the original firmware has not been tried yet. VoicePort is not a project of Home Assistant or Nabu Casa.
 
-[Changes to the Voice PE](#what-changes-on-the-voice-pe) · [Player limits](#which-players-work) · [Installation](#installation) · [Updating](#updating) · [Permissions and privacy](#permissions-and-privacy) · [Troubleshooting](#troubleshooting) · [Original firmware](#back-to-the-original-firmware) · [Uninstalling](#uninstalling)
+[Changes to the Voice PE](#what-changes-on-the-voice-pe) · [Players](#which-players-work) · [Limits](#limits) · [Installation](#installation) · [Updating](#updating) · [Permissions and privacy](#permissions-and-privacy) · [Troubleshooting](#troubleshooting) · [Original firmware](#back-to-the-original-firmware) · [Uninstalling](#uninstalling)
 
 ## What changes on the Voice PE
-- Only the selected player plays responses. If it or Home Assistant fails, there is no response. The Voice PE does not step in.
-- Sounds, timers and music on the Voice PE stay.
+- Only the selected player plays responses. Sounds, timers and music on the Voice PE stay.
 - The button, the wake word or "Stop" end the response. If the assistant asks a follow-up question, the Voice PE then listens without a wake word.
-- **Announcements and conversations from Home Assistant** (`assist_satellite.announce`, `assist_satellite.start_conversation`, `assist_satellite.ask_question`) are also played by the selected player. The Voice PE itself plays the chime before them, at its own volume. `preannounce: false` turns it off. After the announcement of a conversation, the Voice PE listens without a wake word. This needs firmware 0.8.0 or later, and for your own audio files (`media_id`) also integration 0.8.0 or later. Tested on the device (with Sonos): text announcements with and without a chime, also while music plays, and a conversation with an answer. Your own audio files have only been tested on a computer.
-- If a question does not come about (stop, player error or muted microphone), the Voice PE does not listen. `ask_question` then keeps waiting for an answer, so set a time limit in automations.
-- **Wake words:** As with the original firmware, you select up to two in Home Assistant on the Voice PE, in the fields "Wake word" and "Wake word 2". The second one starts "Assistant 2", and "No wake word" turns a field off. Two words at the same time have been tested on the device. Not tested there yet are "No wake word" in the second field and whether the second word really starts "Assistant 2". VoicePort uses an internal function of Home Assistant for this. If an update changes it, the words selected last stay active until VoicePort is adapted.
-- Long responses start while the assistant is still writing, as with the original. This only works if the text-to-speech engine can stream audio. It has been tested with Home Assistant Cloud and Sonos.
-- The Voice PE no longer offers updates of the original firmware. You build and flash new VoicePort versions yourself.
+- **Announcements and conversations from Home Assistant** (`assist_satellite.announce`, `assist_satellite.start_conversation`, `assist_satellite.ask_question`) are also played by the selected player. The Voice PE itself plays the chime before them, at its own volume. `preannounce: false` turns it off. After the announcement of a conversation, the Voice PE listens without a wake word.
+- **Wake words:** As with the original firmware, you select up to two in Home Assistant on the Voice PE, in the fields "Wake word" and "Wake word 2". The second one starts "Assistant 2", and "No wake word" turns a field off.
+- Long responses start while the assistant is still writing, as with the original.
 - **Wake word and question without a pause:** Works from version 0.7 if "Next-generation voice" is on in Home Assistant ([step 5](#5-select-wake-words-and-test-the-response)). There is then no wake sound, and only the light shows that the Voice PE is listening.
+- VoicePort lowers playing music to 30% of its volume while the Voice PE listens, so that it understands you better. The old volume is back before the response. You can turn this off in the options. Entries set up before 0.7.0 keep their setting.
 
 ## Which players work
 When in doubt, VoicePort leaves the current playback alone and skips the response. The LED ring then lights up red for about 1 second.
@@ -34,18 +33,23 @@ When in doubt, VoicePort leaves the current playback alone and skips the respons
 | **Others with a possible queue** (can skip tracks, shuffle or enqueue, for example many streaming players) | Response | No response | No response |
 | **Groups in Home Assistant**, players that cannot play media or only have an assumed state | Never | Never | Never |
 
-There is also no response
-- if the player is unavailable or does not report its state clearly,
-- if a speech volume is set but Home Assistant cannot change or restore the volume of the player,
-- on Sonos and Music Assistant, if the speech volume is 0,
-- on Sonos, if the speaker does not support announcements (older models),
-- if other players are playing video, a playlist or media that only the provider's app can start (for example `spotify:`).
+Without a speech volume, the volume of the player stays unchanged, and Sonos and Music Assistant then choose it themselves. If you change the volume during a response, your choice applies.
 
-Without a speech volume, the volume of the player stays unchanged, and Sonos then chooses it itself. If you change the volume during a response, your choice applies.
-
-**With Music Assistant**, its announcement settings for the respective player apply as well: by default it limits the speech volume to 15 to 75%. Without a speech volume, it chooses the volume itself. A stop on the Voice PE does not cancel the announcement there, it speaks to the end. A player that was off stays on after the response.
-
-VoicePort lowers playing music to 30% of its volume while the Voice PE listens, so that it understands you better. You can turn this off in the options. Entries set up before 0.7.0 keep their setting. The old volume is back before the response. This only works if Home Assistant knows the volume of the player and can change it.
+## Limits
+| Area | Limit |
+| --- | --- |
+| **Failure** | If the player or Home Assistant fails, there is no response. The Voice PE does not step in. |
+| **Player state** | No response if the player is unavailable or does not report its state clearly. |
+| **Speech volume** | No response if one is set but Home Assistant cannot change or restore the volume of the player. On Sonos and Music Assistant, also none at speech volume 0. |
+| **Sonos** | No response on speakers that do not support announcements (older models). |
+| **Music Assistant** | Its own announcement settings apply as well: by default it limits the speech volume to 15 to 75%. A stop on the Voice PE does not cancel the announcement, it speaks to the end. A player that was off stays on after the response. |
+| **Other players** | No response while they play video, a playlist or media that only the provider's app can start (for example `spotify:`). |
+| **Lowering music while listening** | Only works if Home Assistant knows the volume of the player and can change it. |
+| **Announcements and conversations** | Need firmware 0.8.0 or later, your own audio files (`media_id`) also integration 0.8.0 or later. Tested on the device (with Sonos): text announcements with and without a chime, also while music plays, and a conversation with an answer. Your own audio files have only been tested on a computer. |
+| **`ask_question`** | If the question does not come about (stop, player error or muted microphone), the Voice PE does not listen and the action keeps waiting. Set a time limit in automations. |
+| **Wake words** | Two at the same time have been tested on the device, but not "No wake word" in the second field or whether the second word really starts "Assistant 2". VoicePort uses an internal function of Home Assistant for this. If an update changes it, the words selected last stay active until VoicePort is adapted. |
+| **Early start of long responses** | Only if the text-to-speech engine can stream audio. Tested with Home Assistant Cloud and Sonos. |
+| **Firmware updates** | The Voice PE no longer offers updates of the original firmware, and VoicePort updates do not show up in Home Assistant either. You install them [by USB](#updating). |
 
 ## Installation
 The order matters: the firmware comes last, because without the integration set up there are no responses at all.
@@ -54,7 +58,7 @@ The order matters: the firmware comes last, because without the integration set 
 - Home Assistant 2026.12.2 or later and an account with administrator rights
 - A Voice PE with the original firmware, set up in Home Assistant through **ESPHome**. It must already answer you. If it does not, the [Voice PE guide](https://www.home-assistant.io/voice-pe/) helps.
 - A media player in Home Assistant that [is supported](#which-players-work)
-- For the firmware: a computer with macOS or Linux, a USB-C data cable, [uv](https://docs.astral.sh/uv/), `git`, about 5 GB of space and your Wi-Fi credentials (2.4 GHz). The first build took about 15 minutes in our test.
+- For the firmware: a computer with Chrome or Edge, a USB-C data cable and your Wi-Fi credentials (2.4 GHz). If you want to build it yourself, see [step 4](#4-install-the-firmware).
 
 ### 1. Check the player with a test announcement
 You can do this before changing anything on the Voice PE. Stop the music on the player first, because the test announcement may replace it.
@@ -94,10 +98,20 @@ Step 3 also works through this link: [Open VoicePort in the Marketplace](https:/
 
 Until the new firmware is installed, the Voice PE keeps answering itself.
 
-### 4. Build and flash the firmware
-Read [Back to the original firmware](#back-to-the-original-firmware) first. Unpack `voiceport-firmware.zip` from the same [release](https://github.com/ringind/voiceport/releases/latest) as the integration (or clone this repository). It contains the sources, not a ready-made image, because built firmware contains your Wi-Fi credentials. Then, in the `firmware/` folder:
+### 4. Install the firmware
+Read [Back to the original firmware](#back-to-the-original-firmware) first. **Both ways replace the original firmware.** Use the firmware of the same version as the integration.
 
-1. Create `secrets.yaml` and enter your Wi-Fi credentials. They only come from this file. This firmware has no setup through Bluetooth or the app.
+**In the browser** (from version 0.9.0, not yet tested on a device):
+
+1. Connect the Voice PE by USB and open the [VoicePort installer](https://ringind.github.io/voiceport/) in Chrome or Edge on a computer.
+2. Select **Install VoicePort**, choose the port of the Voice PE and follow the steps. Do not unplug the cable until it is done. When updating, do not erase the device, so that the Wi-Fi credentials are kept.
+3. Enter your Wi-Fi credentials when asked. They go through the cable directly to the Voice PE. The published firmware does not contain any. Alternatively, set up Wi-Fi with the Home Assistant app through Bluetooth, as with the original firmware.
+
+The same image is attached to every [release](https://github.com/ringind/voiceport/releases/latest) from 0.9.0 as `voiceport-voice-pe.factory.bin`, together with its complete source code and licenses.
+
+**Build it yourself:** You need macOS or Linux, [uv](https://docs.astral.sh/uv/), `git` and about 5 GB of space. The first build took about 15 minutes in our test. Unpack `voiceport-firmware.zip` from the release (or clone this repository). Then, in the `firmware/` folder:
+
+1. Create `secrets.yaml` and enter your Wi-Fi credentials. With this variant they only come from this file, there is no setup through Bluetooth or the app.
 
    ```sh
    cp secrets.example.yaml secrets.yaml
@@ -110,15 +124,15 @@ Read [Back to the original firmware](#back-to-the-original-firmware) first. Unpa
    uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.yaml
    ```
 
-3. Connect the Voice PE by USB and flash it. **This command replaces the original firmware.** If there are several ports, it asks for the right one. Do not unplug the cable until it is done.
+3. Connect the Voice PE by USB and flash it. If there are several ports, it asks for the right one. Do not unplug the cable until it is done.
 
    ```sh
    uvx --python 3.13 --from esphome==2026.12.1 esphome upload voiceport.yaml --device SERIAL
    ```
 
-4. Wait until the Voice PE is available in Home Assistant again. Its name and entities are kept. Depending on the previous firmware, the first start erases the settings on the device, including the key of Home Assistant. ESPHome then reports that the device has disabled encryption. Right after flashing you can confirm this. According to the source code, Home Assistant then sets a key again.
+`secrets.yaml`, the `.esphome/` folder and firmware you built yourself contain your Wi-Fi password. Do not share them.
 
-`secrets.yaml`, the `.esphome/` folder and the built firmware contain your Wi-Fi password. Do not share them.
+**Afterwards, both ways:** Wait until the Voice PE is available in Home Assistant again. Its name and entities are kept. Depending on the previous firmware, the first start erases the settings on the device, including the key of Home Assistant. ESPHome then reports that the device has disabled encryption. Right after flashing you can confirm this. According to the source code, Home Assistant then sets a key again.
 
 ### 5. Select wake words and test the response
 1. On the device page of the Voice PE, select the **Wake word** and, if you like, **Wake word 2**. After the first flash it is "Okay Nabu".
@@ -132,7 +146,7 @@ Read [Back to the original firmware](#back-to-the-original-firmware) first. Unpa
 The [changelog](CHANGELOG.md) and the respective [release](https://github.com/ringind/voiceport/releases) tell you what changes and whether the firmware is affected.
 
 1. **Integration:** Open VoicePort in the Marketplace and update it, then restart Home Assistant. The player, speech volume and options are kept.
-2. **Firmware:** Only needed if the release says so. Then build and flash with the new sources and your `secrets.yaml` as in [step 4](#4-build-and-flash-the-firmware). For 0.8.0 it is only needed if you want to use announcements and conversations from Home Assistant. For Music Assistant, the new integration is enough. If you come from a version before 0.7.0, it is recommended: only since then do long responses start earlier and does speaking without a pause work. The first build then takes longer again, because ESPHome 2026.12.1 downloads new tools.
+2. **Firmware:** Only needed if the release says so. Then install it as in [step 4](#4-install-the-firmware), in the browser or with the new sources and your `secrets.yaml`. For 0.8.0 it is only needed if you want to use announcements and conversations from Home Assistant. For Music Assistant, the new integration is enough. If you come from a version before 0.7.0, it is recommended: only since then do long responses start earlier and does speaking without a pause work. If you build it yourself, the first build then takes longer again, because ESPHome 2026.12.1 downloads new tools.
 
 **Installed by hand and now switching to the Marketplace:** Back up the folder `custom_components/voiceport`, keep the entry under **Devices & services** and install VoicePort through the Marketplace as in [step 2](#2-install-the-integration). It replaces the folder. Then restart Home Assistant.
 
@@ -189,7 +203,7 @@ Firmware first, otherwise the Voice PE stays silent.
 3. Open VoicePort in the Marketplace, three dots menu, **Uninstall**. Then remove the link under **Add from link**. If you installed by hand, delete the folder `custom_components/voiceport` instead.
 4. Restart Home Assistant.
 5. Undo your own additions: `recorder:` and `logger:` in `configuration.yaml`, and the "Cancel announcement" button on Sonos.
-6. On the computer, delete `firmware/secrets.yaml` and `firmware/.esphome/`, they contain the Wi-Fi password.
+6. If you built the firmware yourself, delete `firmware/secrets.yaml` and `firmware/.esphome/` on the computer, they contain the Wi-Fi password.
 
 ## Development
 Both parts are in this repository. Technical docs: [protocol](docs/protocol.md), [checklist](docs/checks.md), [firmware](firmware/README.md), [tests](tests/README.md), [roadmap](ROADMAP.md). English is the main language. German translations are in [docs/de](docs/de/README.md).
@@ -197,7 +211,7 @@ Both parts are in this repository. Technical docs: [protocol](docs/protocol.md),
 1. Clone the repository and open the folder in your coding assistant. Use [START.md](START.md) as the prompt.
 2. After each completed step you can clear the chat and write "continue" in the same folder. Assistants that do not read AGENTS.md automatically need its content as a permanent project rule. Take the files, including STATUS.md, with you when you change computers.
 3. `python next.py` (Python 3) shows only the current card. The assistant updates STATUS.md after a passed test.
-4. `python tools/package.py` builds separate archives for the integration and the firmware in `dist/`, see the [checklist](docs/checks.md), "Packages".
+4. `python tools/package.py` builds separate archives for the integration and the firmware in `dist/`, see the [checklist](docs/checks.md), "Packages". GitHub builds the finished firmware image and the web installer when a release is published ("CI: firmware").
 
 ## License
-VoicePort is under the [MIT license](LICENSE). The firmware is based on [home-assistant-voice-pe](https://github.com/esphome/home-assistant-voice-pe) and [ESPHome](https://github.com/esphome/esphome), which are downloaded during the build and have their own licenses (GPLv3 and MIT, sounds CC BY 4.0). Built firmware is therefore also subject to the GPLv3: [firmware/README.md](firmware/README.md#license).
+VoicePort is under the [MIT license](LICENSE). The firmware is based on [home-assistant-voice-pe](https://github.com/esphome/home-assistant-voice-pe) and [ESPHome](https://github.com/esphome/esphome), which are downloaded during the build and have their own licenses (GPLv3 and MIT, sounds CC BY 4.0). Built firmware is therefore also subject to the GPLv3. Every published image comes with its complete source code and all license texts: [firmware/README.md](firmware/README.md#license).

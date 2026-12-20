@@ -17,6 +17,8 @@ INTEGRATION_SUFFIXES = {".py", ".json", ".png"}
 # Named individually so that secrets.yaml, .esphome/ and build/ never get in.
 FIRMWARE_FILES = (
     "firmware/voiceport.yaml",
+    "firmware/voiceport.factory.yaml",
+    "firmware/core.yaml",
     "firmware/dialog.yaml",
     "firmware/dialog.h",
     "firmware/uebergabe.yaml",
@@ -24,6 +26,7 @@ FIRMWARE_FILES = (
     "firmware/components/voiceport_relay/media_player.py",
     "firmware/components/voiceport_relay/relay.h",
     "firmware/secrets.example.yaml",
+    "firmware/licenses/XMOS.rst",
     "firmware/README.md",
     "firmware/audio.md",
     "docs/protocol.md",
@@ -75,7 +78,7 @@ def find_secrets(files: dict[str, bytes]) -> list[str]:
 def version() -> str:
     """Shared version of both parts."""
     manifest = json.loads((INTEGRATION / "manifest.json").read_text(encoding="utf-8"))
-    firmware = (ROOT / "firmware" / "voiceport.yaml").read_text(encoding="utf-8")
+    firmware = (ROOT / "firmware" / "core.yaml").read_text(encoding="utf-8")
     match = re.search(r'^  voiceport_version: "(.+)"$', firmware, re.MULTILINE)
     if not match or match[1] != manifest["version"]:
         raise SystemExit("Versions of integration and firmware differ.")

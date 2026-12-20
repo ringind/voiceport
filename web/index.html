@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>VoicePort installer</title>
+    <meta name="description" content="Install the VoicePort firmware on a Home Assistant Voice Preview Edition." />
+    <script type="module" src="esp-web-tools/install-button.js"></script>
+    <style>
+      :root { color-scheme: light dark; }
+      body { font: 1rem/1.55 system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 2rem 1rem; }
+      h1 { margin-bottom: 0; }
+      .note { border-left: 4px solid #d97706; padding: 0.1rem 1rem; margin: 1.5rem 0; }
+      button { font: inherit; font-weight: 600; padding: 0.7rem 1.4rem; border: 0; border-radius: 0.5rem; background: #0369a1; color: #fff; cursor: pointer; }
+      footer { margin-top: 3rem; font-size: 0.9rem; }
+    </style>
+  </head>
+  <body>
+    <h1>VoicePort {{version}}</h1>
+    <p>Firmware for the Home Assistant Voice Preview Edition (Voice PE). · <a href="https://github.com/ringind/voiceport/blob/main/README.de.md#4-firmware-installieren" hreflang="de">Deutsche Anleitung</a></p>
+
+    <div class="note">
+      <p><strong>This replaces the original firmware.</strong> Set up the VoicePort integration in Home Assistant first. Without it, the Voice PE gives no responses at all. Read the <a href="https://github.com/ringind/voiceport#installation">installation guide</a> and <a href="https://github.com/ringind/voiceport#back-to-the-original-firmware">how to go back</a> before you start.</p>
+    </div>
+
+    <ol>
+      <li>Connect the Voice PE to this computer with a USB-C data cable.</li>
+      <li>Select <strong>Install VoicePort</strong>, choose the port of the Voice PE and follow the steps. If you are asked whether to erase the device: for an update, leave it off to keep the Wi-Fi credentials.</li>
+      <li>Enter your Wi-Fi credentials (2.4 GHz) when asked. They go from this browser through the cable to the Voice PE and nowhere else.</li>
+    </ol>
+
+    <esp-web-install-button manifest="manifest.json">
+      <button slot="activate">Install VoicePort</button>
+      <p slot="unsupported"><strong>This browser cannot install firmware.</strong> Use Chrome or Edge on a computer.</p>
+      <p slot="not-allowed"><strong>Installing only works through HTTPS.</strong></p>
+    </esp-web-install-button>
+
+    <footer>
+      <p>VoicePort is not a project of Home Assistant or Nabu Casa. The firmware comes without any warranty.</p>
+      <p>The firmware contains code of <a href="https://github.com/esphome/esphome">ESPHome</a> and <a href="https://github.com/esphome/home-assistant-voice-pe">home-assistant-voice-pe</a> and is under the GPLv3 as a whole. <a href="https://github.com/ringind/voiceport/releases/download/{{version}}/voiceport-firmware-source.tar.gz">Complete source code</a> · <a href="licenses.txt">All licenses</a> · <a href="https://github.com/ringind/voiceport/releases/tag/{{version}}">Release</a></p>
+      <p>Sounds © 2024 <a href="https://www.cctaudio.com/">Clayton Charles Tapp</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Installer: <a href="https://github.com/esphome/esp-web-tools">ESP Web Tools</a>, Apache 2.0.</p>
+    </footer>
+  </body>
+</html>

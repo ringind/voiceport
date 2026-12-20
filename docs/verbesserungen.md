@@ -50,8 +50,8 @@ Empfehlung: P1 sofort (größter Gewinn ohne Code), P5 und P3 als Grundlage, dan
 
 | Nr. | Maßnahme | Wo | Nutzen | Aufwand | Risiko |
 |---|---|---|---|---|---|
-| D1 | **Fertige Firmware zum Flashen im Browser:** gebaute Binärdatei je Release und ESPHome-Web-Installer (Improv für WLAN), Quellen wie bisher (GPLv3-Pflichten). Heute muss jeder selbst bauen | R, F | hoch für andere Nutzer, größte Einstiegshürde | mittel, 1 bis 2 Karten | mittel, WLAN-Daten dürfen nicht ins Abbild, Lizenztext |
-| D2 | **README auf Englisch** (Deutsch bleibt), Kurzfassung oben, Grenzen als Tabelle | R | mittel, Marketplace-Publikum ist international | mittel, 1 Karte | niedrig, `tests/test_readme.py` anpassen |
+| D1 | (umgesetzt 2026-12-20, noch nicht veröffentlicht) **Fertige Firmware zum Flashen im Browser:** gebaute Binärdatei je Release und ESPHome-Web-Installer (Improv für WLAN), Quellen wie bisher (GPLv3-Pflichten). Heute muss jeder selbst bauen | R, F | hoch für andere Nutzer, größte Einstiegshürde | mittel, 1 bis 2 Karten | mittel, WLAN-Daten dürfen nicht ins Abbild, Lizenztext |
+| D2 | (umgesetzt 2026-12-20, noch nicht veröffentlicht) **README auf Englisch** (Deutsch bleibt), Kurzfassung oben, Grenzen als Tabelle | R | mittel, Marketplace-Publikum ist international | mittel, 1 Karte | niedrig, `tests/test_readme.py` anpassen |
 | D3 | **Aufnahme in den HACS-Standardkatalog** prüfen und beantragen (Brands, Beschreibung, Topics, Releases). Externer Schritt, nur mit Daniel | R | mittel, Auffindbarkeit | mittel | niedrig, Prüfung durch Dritte |
 | D4 | **Update-Pfad im Marketplace prüfen:** von 0.6.0 auf 0.7.0 über die Oberfläche (bisher nur über die Schnittstelle), Klickweg in README | R | mittel | niedrig, läuft ohnehin bei der Abnahme von Karte 40 mit | keins |
 | D5 | **CHANGELOG.md** mit Firmware-Pflicht je Version („neu flashen nötig/empfohlen/nicht nötig“) | R | niedrig bis mittel | niedrig | keins |
@@ -61,7 +61,7 @@ Empfehlung: P1 sofort (größter Gewinn ohne Code), P5 und P3 als Grundlage, dan
 | Nr. | Maßnahme | Wo | Nutzen | Aufwand | Risiko |
 |---|---|---|---|---|---|
 | T1 | **Nächtlicher Lauf gegen HA-Beta/Dev:** `wake_words.py` nutzt eine interne HA-Funktion, ein Bruch fiele heute erst nach einem HA-Update bei Nutzern auf | R | hoch, Frühwarnung | niedrig bis mittel, 1 Karte | niedrig, Lauf darf rot werden ohne Release zu blockieren |
-| T2 | **Firmware in der CI kompilieren**, nicht nur „Configuration is valid“. Voraussetzung für D1 | R | mittel bis hoch | mittel, 1 Karte, Laufzeit ca. 10 min | niedrig |
+| T2 | (umgesetzt 2026-12-20, noch nicht veröffentlicht) **Firmware in der CI kompilieren**, nicht nur „Configuration is valid“. Voraussetzung für D1 | R | mittel bis hoch | mittel, 1 Karte, Laufzeit ca. 10 min | niedrig |
 | T3 | **Dialogprobe in die CI** (läuft heute nur am Rechner) | R | mittel | mittel | niedrig |
 | T4 | **Echter Test mit einem zweiten Player-Typ** (z. B. Music Assistant oder ein DLNA-Gerät), bisher nur Sonos | – | mittel | niedrig, mit Daniel | niedrig |
 

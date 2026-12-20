@@ -1,0 +1,63 @@
+# Decisions: docs/checks.md, "CI: firmware".
+name: Firmware
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["firmware/**", "web/**", "tools/**", ".github/workflows/firmware.yml"]
+  pull_request:
+    paths: ["firmware/**", "web/**", "tools/**", ".github/workflows/firmware.yml"]
+  schedule:
+    - cron: "8 5 * * 1"
+  workflow_dispatch:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  # What users build themselves, with the example values.
+  self-built:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: firmware
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.4"
+          enable-cache: "false"
+      - run: cp secrets.example.yaml secrets.yaml
+      - run: uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.yaml
+
+  # What the release offers. There is no secrets.yaml here on purpose.
+  published:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.4"
+          enable-cache: "false"
+      - name: The tag of a release must match the version
+        if: github.event_name == 'release'
+        run: test "$(uv run --no-project --python 3.13 python -c 'from tools.package import version; print(version())')" = "$GITHUB_REF_NAME"
+      - run: uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.factory.yaml
+        working-directory: firmware
+      - run: uv run --no-project --python 3.13 python tools/release_firmware.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: firmware
+          path: dist/firmware
+          if-no-files-found: error
+          retention-days: "14"

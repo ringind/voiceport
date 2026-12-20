@@ -7,6 +7,11 @@ import pytest
 import yaml
 
 WORKFLOWS = Path(__file__).parents[1] / ".github" / "workflows"
+# The only jobs that may write, each with exactly these permissions (docs/checks.md, "CI: firmware").
+WRITING = {
+    ("release.yml", "attach"): {"contents": "write"},
+    ("release.yml", "installer"): {"pages": "write", "id-token": "write"},
+}
 PINNED = re.compile(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}")
 
 
@@ -17,15 +22,22 @@ def _load(path: Path) -> dict:
 
 @pytest.mark.parametrize("path", sorted(WORKFLOWS.glob("*.y*ml")), ids=lambda p: p.name)
 def test_minimal_rights(path: Path) -> None:
-    """Read permission only, pinned actions, no secrets, no skipped error."""
+    """Read permission only (exceptions: WRITING), pinned actions, no secrets, no skipped error."""
     text = path.read_text(encoding="utf-8")
     workflow = _load(path)
     assert workflow["permissions"] == {}
     assert "pull_request_target" not in workflow["on"]
-    assert "secrets." not in text
+    assert not re.search(r"\$\{\{[^}]*\bsecrets\b|^\s*secrets:", text, re.MULTILINE)
     assert "continue-on-error" not in text
-    for job in workflow["jobs"].values():
-        assert job["permissions"] in ({}, {"contents": "read"})
+    for name, job in workflow["jobs"].items():
+        if (path.name, name) in WRITING:
+            assert job["permissions"] == WRITING[path.name, name]
+            assert not any("checkout" in step.get("uses", "") for step in job["steps"])
+        else:
+            assert job["permissions"] in ({}, {"contents": "read"})
+        if "steps" not in job:
+            assert job["uses"].startswith("./.github/workflows/")
+            continue
         assert "timeout-minutes" in job
         for step in job["steps"]:
             if "uses" not in step:
@@ -65,3 +77,31 @@ def test_tests_run_like_local() -> None:
     readme = (Path(__file__).parent / "README.md").read_text(encoding="utf-8")
     local = re.search(r"```sh\n(.*?)```", readme, re.DOTALL).group(1)
     assert run == {"run": local}
+
+
+def test_firmware_is_compiled() -> None:
+    """CI compiles both variants with the command from the firmware docs (T2)."""
+    workflow = _load(WORKFLOWS / "firmware.yml")
+    assert {"push", "pull_request", "schedule", "workflow_call"} <= set(workflow["on"])
+    readme = (WORKFLOWS.parents[1] / "firmware" / "README.md").read_text(encoding="utf-8")
+    for job, config in (("self-built", "voiceport"), ("published", "voiceport.factory")):
+        steps = workflow["jobs"][job]["steps"]
+        (command,) = [s["run"] for s in steps if " compile " in s.get("run", "")]
+        assert command.endswith(f" compile {config}.yaml")
+        assert f"{command}\n" in readme
+
+
+def test_published_image_is_built_without_secrets() -> None:
+    """The job for the published image never creates a secrets.yaml."""
+    published = _load(WORKFLOWS / "firmware.yml")["jobs"]["published"]
+    assert "secrets" not in str(published)
+    assert "voiceport.yaml" not in str(published)
+
+
+def test_release_only_when_published() -> None:
+    """Image and installer only go out with a release, the installer after the sources."""
+    workflow = _load(WORKFLOWS / "release.yml")
+    assert workflow["on"] == {"release": {"types": ["published"]}}
+    assert workflow["jobs"]["attach"]["needs"] == "build"
+    assert workflow["jobs"]["installer"]["needs"] == "attach"
+    assert "prerelease" in workflow["jobs"]["installer"]["if"]

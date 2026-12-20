@@ -46,6 +46,8 @@ def test_links(doc: Path) -> None:
 @pytest.mark.parametrize(
     "title",
     [
+        "In short",
+        "Limits",
         "Installation",
         "Permissions and privacy",
         "Which players work",
@@ -66,6 +68,39 @@ def test_languages_match() -> None:
     assert levels[0] == levels[1]
     shell = [re.findall(r"```sh\n(.*?)```", text, re.DOTALL) for text in (README, README_DE)]
     assert shell[0] == shell[1]
+
+
+@pytest.mark.parametrize(
+    ("readme", "short", "limits"),
+    [(README, "In short", "Limits"), (README_DE, "Kurzfassung", "Grenzen")],
+    ids=["en", "de"],
+)
+def test_short_version_and_limits(readme: str, short: str, limits: str) -> None:
+    """The short version is the first section, the limits are one table (D2)."""
+    sections = re.split(r"^## ", readme, flags=re.MULTILINE)
+    assert sections[1].startswith(f"{short}\n")
+    (section,) = [s for s in sections if s.startswith(f"{limits}\n")]
+    lines = section.strip().splitlines()[1:]
+    assert len(lines) > 10
+    assert all(re.fullmatch(r"\| .+ \| .+ \|", line) for line in lines)
+
+
+def test_limits_match() -> None:
+    """Both tables have the same number of rows."""
+    rows = [len(re.findall(r"^\| ", text, re.MULTILINE)) for text in (README, README_DE)]
+    assert rows[0] == rows[1]
+
+
+def test_installer_link() -> None:
+    """Both guides lead to the web installer, and the page leads back to the guides."""
+    link = "(https://ringind.github.io/voiceport/)"
+    assert link in README and link in README_DE
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    base = "https://github.com/ringind/voiceport"
+    for anchor in re.findall(rf'"{base}#([^"]+)"', page):
+        assert anchor in _anchors(README)
+    for anchor in re.findall(rf'"{base}/blob/main/README\.de\.md#([^"]+)"', page):
+        assert anchor in _anchors(README_DE)
 
 
 @pytest.mark.parametrize(

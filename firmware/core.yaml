@@ -1,0 +1,90 @@
+# VoicePort firmware for the Home Assistant Voice PE, shared part without Wi-Fi setup.
+# Build voiceport.yaml (own Wi-Fi credentials) or voiceport.factory.yaml (Wi-Fi setup after flashing), not this file.
+# Never put credentials or !secret here: the published image is built from it.
+# Base: esphome/home-assistant-voice-pe 26.12.0 (pre-release), ESPHome 2026.12.1. Building and reasons: README.md.
+# The device no longer plays responses itself (card 24). It hands them over to the VoicePort integration (cards 25 and 27, dialog.yaml, uebergabe.yaml).
+substitutions:
+  voiceport_version: "0.8.0"
+  # Commit of release 26.12.0. When raising it, also change the ref values below.
+  voice_pe_raw: https://github.com/esphome/home-assistant-voice-pe/raw/2d48808b3a5b3be0a236998ca8b5c10830a69d0b
+  wake_word_raw: https://github.com/esphome/micro-wake-word-models/raw/40ff33f57f8fc6ad71a75ef085abbf742495b225
+  # The base loads its sounds from the branch dev, pinned to the commit here.
+  jack_connected_sound_file: ${voice_pe_raw}/sounds/jack_connected.flac
+  jack_disconnected_sound_file: ${voice_pe_raw}/sounds/jack_disconnected.flac
+  mute_switch_on_sound_file: ${voice_pe_raw}/sounds/mute_switch_on.flac
+  mute_switch_off_sound_file: ${voice_pe_raw}/sounds/mute_switch_off.flac
+  timer_finished_sound_file: ${voice_pe_raw}/sounds/timer_finished.flac
+  wake_word_triggered_sound_file: ${voice_pe_raw}/sounds/wake_word_triggered.flac
+  center_button_press_sound_file: ${voice_pe_raw}/sounds/center_button_press.flac
+  center_button_double_press_sound_file: ${voice_pe_raw}/sounds/center_button_double_press.flac
+  center_button_triple_press_sound_file: ${voice_pe_raw}/sounds/center_button_triple_press.flac
+  center_button_long_press_sound_file: ${voice_pe_raw}/sounds/center_button_long_press.flac
+  factory_reset_initiated_sound_file: ${voice_pe_raw}/sounds/factory_reset_initiated.mp3
+  factory_reset_cancelled_sound_file: ${voice_pe_raw}/sounds/factory_reset_cancelled.mp3
+  factory_reset_confirmed_sound_file: ${voice_pe_raw}/sounds/factory_reset_confirmed.mp3
+  easter_egg_tick_sound_file: ${voice_pe_raw}/sounds/easter_egg_tick.mp3
+  easter_egg_tada_sound_file: ${voice_pe_raw}/sounds/easter_egg_tada.mp3
+  error_cloud_expired_sound_file: ${voice_pe_raw}/sounds/error_cloud_expired.mp3
+
+packages:
+  voice_pe:
+    url: https://github.com/esphome/home-assistant-voice-pe
+    ref: 2d48808b3a5b3be0a236998ca8b5c10830a69d0b
+    files: [home-assistant-voice.yaml]
+    refresh: never
+  dialog: !include dialog.yaml
+
+# The base loads voice_kit from the branch dev. The entry here comes later in the list and takes precedence.
+external_components:
+  - source:
+      type: git
+      url: https://github.com/esphome/home-assistant-voice-pe
+      ref: 2d48808b3a5b3be0a236998ca8b5c10830a69d0b
+    components: [voice_kit]
+    refresh: never
+  - source: components
+    components: [voiceport_relay]
+
+esphome:
+  includes: [dialog.h]
+  project:
+    # Do not change: the integration recognizes the device by it (const.py).
+    name: Nabu Casa.Home Assistant Voice PE
+    version: ${voiceport_version}
+
+micro_wake_word:
+  vad:
+    model: ${wake_word_raw}/models/v2/vad.json
+  models:
+    - id: !extend hey_jarvis
+      model: ${wake_word_raw}/models/v2/hey_jarvis.json
+    - id: !extend hey_mycroft
+      model: ${wake_word_raw}/models/v2/hey_mycroft.json
+
+# Responses and announcements go to vp_relay instead of the internal player, see dialog.yaml.
+voice_assistant:
+  # HA answers the question even without a verification result, but only after up to 4 s (connection 1 s, start 1 s,
+  # verification 2 s). With the 2 s of the base the device aborts first and the question is lost (audio.md).
+  wake_word_audio:
+    timeout: 5s
+
+script:
+  # Chime before announcements, on the Voice PE itself (audio.md, "Announcements")
+  - id: vp_chime
+    parameters:
+      url: string
+    then:
+      - lambda: id(external_media_player).make_call().set_media_url(url).set_announcement(true).perform();
+  - id: vp_stop_word_on
+    then:
+      - micro_wake_word.enable_model: stop
+  - id: vp_stop_word_off
+    then:
+      - micro_wake_word.disable_model: stop
+
+# The player stays for sounds, timers and music. The announcement format determines the format in which HA
+# generates the response: Sonos only accepts MP3 and WAV. Built-in sounds keep their own format.
+media_player:
+  - id: !extend external_media_player
+    announcement_pipeline:
+      format: MP3
