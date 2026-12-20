@@ -91,6 +91,35 @@ intent_script:
 action: voiceport.stop
 ```
 
+**Quieter at night:** This automation lowers the speech volume in the evening and raises it again in the morning. Create a new automation, select **Edit in YAML** in the three dots menu, paste the text and replace the entity (twice) with the **Speech volume** of your Voice PE. Adjust the times and values, they are percentages. Do not use 0, some players then give [no response](#limits). With Music Assistant, its own lower limit of 15% applies. The chime before announcements is not affected, the Voice PE plays it itself.
+
+```yaml
+alias: Voice PE quieter at night
+triggers:
+  - trigger: time
+    at: "22:00:00"
+    id: night
+  - trigger: time
+    at: "07:00:00"
+    id: day
+actions:
+  - if:
+      - condition: trigger
+        id: night
+    then:
+      - action: number.set_value
+        target:
+          entity_id: number.your_voice_pe_speech_volume
+        data:
+          value: 10
+    else:
+      - action: number.set_value
+        target:
+          entity_id: number.your_voice_pe_speech_volume
+        data:
+          value: 25
+```
+
 ## Limits
 | Area | Limit |
 | --- | --- |

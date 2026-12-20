@@ -12,7 +12,6 @@ Benefit, effort and risk: high, medium or low. Effort in cards, one card is one 
 | Z7 | **Work off unchecked cases on the device:** "No wake word" in the second field, "Assistant 2" through the second word, failure of Home Assistant or the player, slow verification | – | medium | low, 1 card with Daniel | low |
 | B3 | **Status in Home Assistant:** sensor "Last response" (time to the sound, result, reason for an error) on the VoicePort device | I | medium, errors visible without a log | medium, 1 card | low |
 | B4 | **Replacement player:** a second player if the first one is unavailable or the strategy results in "no response" | I | medium | medium, 1 to 2 cards | low to medium |
-| B5 | **Night volume as an example:** automation in the README that lowers the speech volume in the evening | R | low to medium | low | none |
 | D3 | **Inclusion in the default catalog of HACS:** check and apply. External step, only with Daniel | R | medium, easier to find | medium | low, review by third parties |
 | D4 | **Check the update in the Marketplace** through the interface, describe the click path | R | medium | low | none |
 | D6 | **Firmware updates through Home Assistant:** own `update` entity that reads the manifest of the installer page | F, R | medium to high, no USB cable needed | medium, 1 to 2 cards | medium, a faulty image reaches all devices |

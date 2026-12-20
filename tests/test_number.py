@@ -1,13 +1,18 @@
 """Checks the speech volume (card 12)."""
 
+from datetime import timedelta
 import json
 from pathlib import Path
+import re
 
 import pytest
+import yaml
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant.common import MockConfigEntry
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.voiceport.const import DOMAIN
 
@@ -15,6 +20,12 @@ from test_init import MAC, OTHER_MAC, _add_voice_pe, _setup
 from test_options import DEFAULTS, _add_player, _select
 
 TEXTS = Path(__file__).parents[1] / "custom_components/voiceport/translations/en.json"
+
+
+@pytest.fixture
+def hass_config_dir(hass_tmp_config_dir: str) -> str:
+    """Temporary folder, because the automation integration writes blueprints into it."""
+    return hass_tmp_config_dir
 
 
 def _volume(hass: HomeAssistant, mac: str = MAC) -> str:
@@ -146,3 +157,30 @@ async def test_unload(hass: HomeAssistant) -> None:
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert hass.states.get(_volume(hass)).state == "unavailable"
     assert entry.options == {"speech_volume": 45}
+
+
+@pytest.mark.parametrize("readme", ["README.md", "README.de.md"])
+async def test_night_volume_example(hass: HomeAssistant, freezer, readme: str) -> None:
+    """The automation from the guide sets the volume in the evening and morning (B5)."""
+    text = (Path(__file__).parents[1] / readme).read_text(encoding="utf-8")
+    blocks = re.findall(r"```yaml\n(.*?)```", text, re.DOTALL)
+    (block,) = [block for block in blocks if "number.set_value" in block]
+    await _setup(hass, _add_voice_pe(hass)[0])
+    entity_id = _volume(hass)
+    automation = yaml.safe_load(re.sub(r"number\.(?!set_value)\w+", entity_id, block))
+
+    now = dt_util.now().replace(hour=12, minute=0, second=0, microsecond=0)
+    freezer.move_to(now)
+    assert await async_setup_component(hass, "automation", {"automation": automation})
+    await hass.async_block_till_done()
+    for hours, value in ((10, "10"), (19, "25")):
+        moment = now + timedelta(hours=hours)
+        freezer.move_to(moment)
+        async_fire_time_changed(hass, moment)
+        await hass.async_block_till_done()
+        assert hass.states.get(entity_id).state == value
+
+    # Otherwise its next time trigger would remain after the test.
+    await hass.services.async_call(
+        "automation", "turn_off", {"entity_id": "all"}, blocking=True
+    )

@@ -91,6 +91,35 @@ intent_script:
 action: voiceport.stop
 ```
 
+**Nachts leiser:** Diese Automation senkt die Sprachlautstärke am Abend und hebt sie am Morgen wieder an. Lege eine neue Automation an, wähle im Dreipunktmenü **In YAML bearbeiten**, füge den Text ein und ersetze die Entität (zweimal) durch die **Sprachlautstärke** deines Voice PE. Passe Zeiten und Werte an, die Werte sind Prozent. Nimm nicht 0, manche Player geben dann [keine Antwort](#grenzen). Bei Music Assistant gilt zusätzlich dessen Untergrenze von 15 %. Der Hinweiston vor Ansagen ändert sich nicht, ihn spielt der Voice PE selbst.
+
+```yaml
+alias: Voice PE nachts leiser
+triggers:
+  - trigger: time
+    at: "22:00:00"
+    id: night
+  - trigger: time
+    at: "07:00:00"
+    id: day
+actions:
+  - if:
+      - condition: trigger
+        id: night
+    then:
+      - action: number.set_value
+        target:
+          entity_id: number.dein_voice_pe_sprachlautstaerke
+        data:
+          value: 10
+    else:
+      - action: number.set_value
+        target:
+          entity_id: number.dein_voice_pe_sprachlautstaerke
+        data:
+          value: 25
+```
+
 ## Grenzen
 | Bereich | Grenze |
 | --- | --- |
