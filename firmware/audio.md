@@ -70,6 +70,7 @@ HA schickt `INTENT_PROGRESS` nur, wenn die Antwort länger als 60 Zeichen wird u
 Die Basis 26.12.0 hält mit `wake_word_audio` die letzten 1,5 s Ton vor und schickt sie beim Start mit. HA prüft das Aktivierungswort noch einmal und schneidet es ab, der Rest geht an die Spracherkennung. Aktivierungston und 300 ms Wartezeit entfallen dann.
 - **Nur wenn HA den Ton anfordert** (`is_wake_word_audio_active()`): „Next-generation voice“ in HA Labs muss an sein und die App „Voice Support“ alle gewählten Aktivierungswörter prüfen können. Sonst verhält sich das Gerät wie früher, mit Ton und Wartezeit.
 - **`wake_words.py` ist nötig:** Ohne `ANNOUNCE` fragt HA die Aktivierungswörter nicht selbst ab und weiß dann nicht, dass es den Ton anfordern soll. VoicePort stößt die Abfrage an (`_update_satellite_config`).
+- **Wartezeit 5 s statt 2 s:** Gerät (Basis) und HA warten beide 2 s auf die Prüfung durch „Voice Support“. Das Gerät bricht dabei zuerst ab (`wake-word-verification-timeout`), und die Frage geht verloren. HA dagegen macht nach seiner Frist ohne Ergebnis weiter. Deshalb setzt voiceport.yaml `wake_word_audio: timeout: 5s`, mehr als HAs höchstens 4 s (Verbindung 1 s, Start 1 s, Prüfung 2 s).
 - **Schnelle Antworten:** Kommt `TTS_END`, während das Mikrofon noch schließt, steht der nächste Zustand seit 2026.12 erst in `desired_state_`. `hold`, `is_held` und `early_url` berücksichtigen das.
 - **Grenze der Dialogprobe:** Sie bildet `micro_wake_word` und den Tonpuffer nicht nach. Das Sprechen ohne Pause ist nur am Gerät prüfbar.
 

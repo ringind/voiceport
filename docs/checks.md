@@ -535,6 +535,11 @@ Vor den Änderungen: HA 2026.12.2, Assistent „EnhancedGPT“ (eigener Agent, l
 
 **Umgesetzt am 2026-12-20** (mit Daniels Ja): Basis 26.12.0, ESPHome 2026.12.1, um 08:45 geflasht.
 - **Am Rechner:** Dialogprobe 54 von 54, davon fünf neue für Antworten, die beim Schließen des Mikrofons eintreffen. Protokollprobe ohne Fehler, 479 Tests.
-- **Am Gerät:** verbunden, Aktivierungswörter, Assistenten und Empfindlichkeit erhalten. Geräteprotokoll: „Wake word audio requested“ und „Buffering wake word audio“. Sprachtest steht aus.
+- **Am Gerät:** verbunden, Aktivierungswörter, Assistenten und Empfindlichkeit erhalten. Geräteprotokoll: „Wake word audio requested“ und „Buffering wake word audio“. Sprachtest siehe unten.
 - **Nebenwirkung:** Music Assistant führt den Voice PE zusätzlich als neuen Player (`media_player.wz_ha_voice_pe_2`), der bisherige besteht weiter.
 - **Zurück:** Die vorige Firmware liegt auf Daniels Mac in `firmware/build/vor-26.12/`, der Quellstand ist Commit 353db96.
+
+**Sprachtest mit Daniel, 2026-12-20, 08:47 bis 08:49:** Die ersten zwei bis drei Versuche blieben ohne Antwort, danach funktionierte alles.
+- **Ursache:** Bei den ersten beiden Versuchen lag nach 3,0 und 2,0 s noch kein Prüfergebnis von „Voice Support“ vor, das Gerät brach ab (`satellite_aborted`). Es waren die ersten Prüfungen überhaupt, vorher meldete die App immer „not checked“. Danach dauerte die Prüfung 0,69 bis 1,31 s. Vermutlich braucht die App beim ersten Mal länger, belegt ist das nicht. Zum dritten Versuch (08:47:42) gibt es keine Ereignisse, seine Ursache ist offen. Abgelehnt wurde kein Aktivierungswort.
+- **Gemessen:** fünf Dialoge, alle Fragen richtig erkannt. Uhrzeit: Text erkannt bis `play_media` 0,04 bis 0,07 s, mit „Okay Nabu“ zur leisen Musik 0,80 s. Stopp der Geschichte per Aktivierungswort funktioniert.
+- **Behoben:** Das Gerät wartet jetzt 5 s statt 2 s, HA antwortet dann auch ohne Prüfergebnis. Gebaut und am selben Tag geflasht. Der Fall einer langsamen Prüfung ist mit der neuen Firmware noch nicht vorgekommen.

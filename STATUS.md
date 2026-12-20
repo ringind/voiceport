@@ -4,4 +4,4 @@ In Daniels HA ist 0.6.0 über den Marketplace installiert. HA ist neu gestartet 
 Daniels Reihenfolge: jetzt 40, dann 37. Daniel hat die Umsetzung und das Flashen freigegeben, HA-Neustarts verboten. HA-Änderungen im lokalen Änderungslog (`ha-config-docs/CHANGELOG.md`).
 Öffentliches Git-Repo (SHA-256, Branch main): keine MAC-Adressen, IP-Adressen oder Zugangsdaten in Dateien. Gerätewerte stehen lokal in `firmware/build/rueckweg/GERAET.md`.
 Nicht geprüft: „keins“ im zweiten Feld, ob das zweite Wort „Assistent 2“ startet, Ausfall von HA oder Player am Gerät, andere Player als Sonos, Rückweg der Firmware.
-Wiedereinstieg: Karte 40. Es fehlen der Sprachtest ohne Pause nach dem Aktivierungswort (firmware/audio.md, „Ohne Pause sprechen“) und die neue Integration in HA: braucht Push und Release 0.7.0 (nur mit Daniels Ja) und einen HA-Neustart durch Daniel.
+Wiedereinstieg: Karte 40. Sprechen ohne Pause funktioniert (docs/checks.md). Es fehlt die neue Integration in HA: braucht Push und Release 0.7.0 (nur mit Daniels Ja) und einen HA-Neustart durch Daniel.

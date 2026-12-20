@@ -64,6 +64,10 @@ micro_wake_word:
 # Antworten gibt nur der externe Player aus, siehe dialog.yaml.
 voice_assistant:
   media_player: !remove
+  # HA beantwortet die Frage auch ohne Prüfergebnis, aber erst nach bis zu 4 s (Verbindung 1 s, Start 1 s,
+  # Prüfung 2 s). Mit den 2 s der Basis bricht das Gerät vorher ab und die Frage geht verloren (audio.md).
+  wake_word_audio:
+    timeout: 5s
 
 script:
   # Wie on_start der Basis
