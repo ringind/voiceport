@@ -200,3 +200,73 @@ async def test_further_player_missing_or_renamed(hass: HomeAssistant) -> None:
     assert issue.translation_placeholders["entity_id"] == "media_player.neu"
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert issues.async_get_issue(DOMAIN, f"{missing}_media_player.neu") is None
+
+
+@pytest.mark.parametrize("duck_music", [True, False])
+@pytest.mark.parametrize("state", [S.PLAYING, S.ON])
+async def test_further_player_gets_quieter(
+    hass: HomeAssistant,
+    players: tuple[FakePlayer, FakePlayer],
+    state: S,
+    duck_music: bool,
+) -> None:
+    """Acceptance: the TV is quieter while listening, also if it only reports "on"."""
+    kitchen, tv = players
+    tv.change(state=state)
+    satellite = await _add(hass, duck_music=duck_music, duck_media_players=[OTHER])
+    await satellite.settle("listening")
+    assert tv.calls == [LOW]
+    assert kitchen.calls == ([LOW] if duck_music else [])
+    # The choice of the user stays.
+    await satellite.settle("processing")
+    assert tv.calls == [LOW, OLD]
+    await satellite.settle("listening")
+    tv.change(volume_level=0.5)
+    await satellite.settle("idle")
+    assert hass.states.get(OTHER).attributes["volume_level"] == 0.5
+    assert hass.states.get(PLAYER).attributes["volume_level"] == 0.22
+
+
+async def test_further_player_fails(
+    hass: HomeAssistant,
+    players: tuple[FakePlayer, FakePlayer],
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    """A TV that does not react does not delay the response."""
+    kitchen, tv = players
+    tv.hang = "volume"
+    satellite = await _add(hass, duck_media_players=[OTHER], speech_volume=45)
+    device = await _respond(hass, satellite, aioclient_mock)
+    satellite.to("listening")
+    satellite.to("processing")
+    device.send()
+    await device.until("playing")
+    kitchen.change(state=S.IDLE)
+    await device.until("finished")
+
+
+async def test_same_speaker_lowered_once(
+    hass: HomeAssistant, players: tuple[FakePlayer, FakePlayer]
+) -> None:
+    """The second entity of a speaker in Music Assistant is the same speaker."""
+    registry = er.async_get(hass)
+    for player, platform in ((PLAYER, "music_assistant"), (OTHER, "sonos")):
+        hass.states.async_remove(player)
+        registry.async_get_or_create(
+            "media_player", platform, "1", suggested_object_id=player.partition(".")[2]
+        )
+    for player in players:
+        player.async_write_ha_state()
+    satellite = await _add(hass, duck_media_players=[PLAYER, OTHER])
+    await satellite.settle("listening")
+    await satellite.settle("idle")
+    assert [player.calls for player in players] == [[LOW, OLD], []]
+
+
+async def test_further_quieter_player_renamed(hass: HomeAssistant) -> None:
+    entry = await _setup(hass, _add_voice_pe(hass)[0])
+    first, tv = _add_player(hass, "eins"), _add_player(hass, "tv")
+    await _options(hass, entry, media_player=first, duck_media_players=[tv])
+    er.async_get(hass).async_update_entity(tv, new_entity_id="media_player.neu")
+    await hass.async_block_till_done()
+    assert entry.options["duck_media_players"] == ["media_player.neu"]

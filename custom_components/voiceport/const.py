@@ -19,6 +19,10 @@ CONF_SPEECH_VOLUME = "speech_volume"
 # Missing in entries from before this option, which counts as off.
 CONF_DUCK_MUSIC = "duck_music"
 
+# Key in entry.options: entity IDs of players that also get quieter while the Voice PE
+# listens, for example a TV. Independent of the option above.
+CONF_DUCK_PLAYERS = "duck_media_players"
+
 # Key in entry.options: lower it with a silent announcement instead of the volume, only
 # on Sonos. Missing counts as off.
 CONF_DUCK_ANNOUNCE = "duck_with_announcement"

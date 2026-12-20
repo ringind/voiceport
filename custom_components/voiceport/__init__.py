@@ -16,6 +16,7 @@ from homeassistant.helpers.typing import ConfigType
 from .const import (
     CONF_DUCK_ANNOUNCE,
     CONF_DUCK_MUSIC,
+    CONF_DUCK_PLAYERS,
     CONF_SPEECH_VOLUME,
     DOMAIN as DOMAIN,
 )
@@ -35,6 +36,7 @@ from .strategy import ESPHOME, REPORTED_PLATFORMS, Strategy, check_player
 from .target import (
     async_check_support,
     async_delete_cancel_issue,
+    async_follow_rename,
     async_watch_cancel_button,
     async_watch_target,
 )
@@ -199,17 +201,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
     for player in players:
         async_watch_target(hass, entry, player)
 
+    duck_players: list[str] = entry.options.get(CONF_DUCK_PLAYERS, [])
+    for player in duck_players:
+        if player not in players:
+            async_follow_rename(hass, entry, player)
+    duck_music = entry.options.get(CONF_DUCK_MUSIC, False)
+
     @callback
     def _async_players_to_lower() -> list[str]:
         player = selection.current
-        return [player] if player is not None else []
+        # The output player first, its volume matters for the response.
+        own = [player] if duck_music and player is not None else []
+        return own + duck_players
 
-    if players and entry.options.get(CONF_DUCK_MUSIC, False):
+    to_watch = list(dict.fromkeys((players if duck_music else []) + duck_players))
+    if to_watch:
         async_duck_while_listening(
             hass,
             entry,
             satellite.entity_id,
-            players,
+            to_watch,
             _async_players_to_lower,
             entry.options.get(CONF_DUCK_ANNOUNCE, False),
         )

@@ -11,6 +11,7 @@ from homeassistant.components.media_player import (
     ATTR_MEDIA_VOLUME_MUTED,
     DOMAIN as MEDIA_PLAYER_DOMAIN,
     MediaPlayerEntityFeature as Feature,
+    MediaPlayerState,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
@@ -36,7 +37,11 @@ from .queue import async_get_queue
 from .sounds import SILENCE_NAME, URL_PATH
 from .strategy import RUNNING_STATES
 from .user_change import VolumeWatch
-from .volume_command import VolumeCommand, async_listen_for_commands
+from .volume_command import (
+    VolumeCommand,
+    async_is_same_speaker,
+    async_listen_for_commands,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -61,6 +66,9 @@ RELEASE_TIMEOUT = 10
 # Seconds after the return to the old volume in which a volume command can still have
 # met the lowered one.
 COMMAND_WINDOW = 2
+
+# TVs often only report that they are on. Lowering one that is silent does no harm.
+AUDIBLE_STATES = RUNNING_STATES | {MediaPlayerState.ON}
 
 DATA_DUCKING: HassKey[dict[str, PlayerDucking]] = HassKey("voiceport_ducking")
 
@@ -252,7 +260,7 @@ class PlayerDucking:
         before = async_capture_player(self._hass, self._entity_id)
         if (
             before is None
-            or before.state not in RUNNING_STATES
+            or before.state not in AUDIBLE_STATES
             or before.volume_level is None
             or before.is_volume_muted
             # A group would overwrite the different volumes of its members.
@@ -461,7 +469,13 @@ def async_duck_while_listening(
             _async_stop()
         elif old is None or old.state != STATE_LISTENING:
             _async_stop()
+            chosen: list[str] = []
             for player in get_players():
+                # The same speaker can have two entities. The second one would take
+                # the lowered volume for the old one.
+                if any(async_is_same_speaker(hass, player, p) for p in chosen):
+                    continue
+                chosen.append(player)
                 ducking = async_get_ducking(hass, player)
                 lowered.append(ducking)
                 ducking.async_start(entry.entry_id, use_clip)

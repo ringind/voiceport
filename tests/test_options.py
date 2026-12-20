@@ -19,6 +19,7 @@ TEXTS = Path(__file__).parents[1] / "custom_components/voiceport/translations/en
 # The form always stores these. They keep the behavior without the options.
 DEFAULTS = {
     "more_media_players": [],
+    "duck_media_players": [],
     "duck_with_announcement": False,
     "not_understood": "speak",
     "confirmation": "speak",

@@ -81,6 +81,7 @@
           "media_player": "Media player",
           "more_media_players": "Further players to switch to",
           "duck_music": "Lower music while listening",
+          "duck_media_players": "Also lower these players while listening",
           "duck_with_announcement": "Let Sonos lower the music itself",
           "not_understood": "If no command was recognized",
           "confirmation": "After a completed command"
@@ -89,6 +90,7 @@
           "media_player": "Any media player in Home Assistant, except the Voice PE itself.",
           "more_media_players": "Optional. With at least one, the device of the Voice PE gets the entity \"Output player\", with which you or an automation switch between these players.",
           "duck_music": "Lowers music playing on this media player while the Voice PE listens. The old volume returns afterwards.",
+          "duck_media_players": "Optional, for example the TV. They get quieter while the Voice PE listens, independent of the option above. Only works if Home Assistant knows and can set their volume.",
           "duck_with_announcement": "Only for Sonos, as an experiment. Plays silence as an announcement, so the volume stays untouched. Needs the button \"Cancel announcement\" of the speaker. Otherwise VoicePort changes the volume.",
           "not_understood": "Applies if Home Assistant itself answers and no sentence matched, for example after a false activation. Responses of a language model are always spoken.",
           "confirmation": "Applies to commands that Home Assistant carries out itself, such as turning on a light. Answers to questions are always spoken."

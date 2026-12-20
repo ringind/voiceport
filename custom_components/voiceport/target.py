@@ -18,6 +18,7 @@ from homeassistant.helpers.start import async_at_started
 
 from .announce import async_get_cancel_button
 from .const import (
+    CONF_DUCK_PLAYERS,
     CONF_MEDIA_PLAYER,
     CONF_MORE_PLAYERS,
     CONF_SELECTED_PLAYER,
@@ -31,7 +32,7 @@ if TYPE_CHECKING:
 
 # Options with the entity ID of a player, and with a list of them.
 PLAYER_KEYS = (CONF_MEDIA_PLAYER, CONF_SELECTED_PLAYER)
-PLAYER_LIST_KEYS = (CONF_MORE_PLAYERS,)
+PLAYER_LIST_KEYS = (CONF_MORE_PLAYERS, CONF_DUCK_PLAYERS)
 
 
 @callback

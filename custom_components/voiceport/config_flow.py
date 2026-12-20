@@ -18,6 +18,7 @@ from .const import (
     CONF_CONFIRMATION,
     CONF_DUCK_ANNOUNCE,
     CONF_DUCK_MUSIC,
+    CONF_DUCK_PLAYERS,
     CONF_MEDIA_PLAYER,
     CONF_MORE_PLAYERS,
     CONF_NOT_UNDERSTOOD,
@@ -164,6 +165,15 @@ class VoicePortOptionsFlow(OptionsFlowWithReload):
                     CONF_DUCK_MUSIC,
                     default=CONF_MEDIA_PLAYER not in self.config_entry.options,
                 ): selector.BooleanSelector(),
+                probatio.Optional(
+                    CONF_DUCK_PLAYERS, default=list
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        domain=Platform.MEDIA_PLAYER,
+                        exclude_entities=own_players,
+                        multiple=True,
+                    )
+                ),
                 probatio.Required(
                     CONF_DUCK_ANNOUNCE, default=False
                 ): selector.BooleanSelector(),
