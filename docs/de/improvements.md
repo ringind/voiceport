@@ -12,7 +12,7 @@ Nutzen, Aufwand und Risiko: hoch, mittel oder niedrig. Aufwand in Karten, eine K
 | Z7 | **Ungeprüfte Fälle am Gerät abarbeiten:** „keins“ im zweiten Feld, „Assistent 2“ über das zweite Wort, Ausfall von Home Assistant oder Player, langsame Prüfung | – | mittel | niedrig, 1 Karte mit Daniel | niedrig |
 | B3 | **Status in Home Assistant:** Sensor „Letzte Antwort“ (Zeit bis zum Ton, Ergebnis, Fehlergrund) am VoicePort-Gerät | I | mittel, Fehler ohne Protokoll sichtbar | mittel, 1 Karte | niedrig |
 | B4 | **Ersatzplayer:** ein zweiter Player, falls der erste nicht verfügbar ist oder die Strategie „keine Antwort“ ergibt | I | mittel | mittel, 1 bis 2 Karten | niedrig bis mittel |
-| D3 | **Aufnahme in den Standardkatalog von HACS:** Die Voraussetzungen sind [geprüft und erfüllt](checks.md#standardkatalog-von-hacs-d3-2026-12-20). Offen: der Pull Request an `hacs/default`, nur mit Daniels Ja. Nach der Aufnahme Schritt 2 der README vereinfachen | R | mittel, leichter zu finden, kein GitHub-Konto nötig | niedrig | niedrig, Prüfung durch Dritte |
+| D3 | **Aufnahme in den Standardkatalog von HACS:** Die Voraussetzungen sind [geprüft und erfüllt](checks.md#standardkatalog-von-hacs-d3-2026-12-20). Der [Pull Request](https://github.com/hacs/default/pull/16859) ist eingereicht und wartet auf die Durchsicht. Nach der Aufnahme Schritt 2 der README vereinfachen | R | mittel, leichter zu finden, kein GitHub-Konto nötig | niedrig | niedrig, Prüfung durch Dritte |
 | D6 | **Firmware-Updates über Home Assistant:** eigene `update`-Entität, die das Manifest der Installer-Seite liest | F, R | mittel bis hoch, kein USB-Kabel nötig | mittel, 1 bis 2 Karten | mittel, ein fehlerhaftes Abbild erreicht alle Geräte |
 | T5 | **Rest von 0.10 am Gerät prüfen:** Absenken per Ansage mit einem direkt gewählten Sonos-Lautsprecher (Zeit bis zum Ende der Stille), die Taste per Klick, dieselbe Ansage auf mehreren Geräten. Der Rest ist [geprüft](checks.md#gerätetest-von-0100-2026-12-20-ab-1929) | – | mittel, nur am Rechner geprüft | niedrig, 1 Karte mit Daniel | niedrig |
 | T4 | **Echter Test mit einem anderen Player-Typ,** zum Beispiel einem DLNA-Gerät, Squeezebox oder ESPHome. Bisher Sonos, direkt und über Music Assistant | – | mittel | niedrig, mit Daniel | niedrig |
@@ -23,4 +23,4 @@ Der [Vergleich mit hass-tts-relay](comparison_hass_tts_relay.md) (R1 bis R10) is
 1. **T5 und Z7:** den Rest von 0.10 prüfen und die ungeprüften Fälle am Gerät abarbeiten.
 2. **Z2:** eine kleine Karte, die vor einem stillen Fehler schützt.
 3. **Z1:** die größte verbliebene Lücke für Nutzer.
-4. **D3:** den vorbereiteten Pull Request einreichen. Der Rest nach Bedarf.
+4. Der Rest nach Bedarf. D3 wartet auf HACS.

@@ -674,13 +674,13 @@ Quellen: [Include default repositories](https://www.hacs.xyz/docs/publish/includ
 | Vollständiges Release nach bestandenen Actions | erfüllt, [0.10.1](https://github.com/ringind/voiceport/releases/tag/0.10.1). Derselbe Inhalt hatte vorher im Pull Request beide Actions bestanden |
 | Symbol in `brand/`, gültiges Manifest und `hacs.json` | erfüllt, `tests/test_hacs.py` und `tests/test_manifest.py` |
 | Domain nicht in HA Core | erfüllt, `voiceport` gibt es im Entwicklungszweig nicht |
-| Eingereicht vom Eigentümer, nicht von einer Organisation, aus einem eigenen Branch eines Forks | offen, Teil des Pull Requests |
+| Eingereicht vom Eigentümer, nicht von einer Organisation, aus einem eigenen Branch eines Forks | erfüllt, dort automatisch geprüft |
 
 - **Änderung in `hacs/default`:** eine Zeile in der Datei `integration`, `"ringind/voiceport"` zwischen `rine77/homeassistantedupage` und `rinyakok/homeassistant_idokep`. Die Liste ist ohne Rücksicht auf Groß- und Kleinschreibung sortiert.
 - **Pull Request:** Titel „Adds new integration [ringind/voiceport]“. Die Vorlage vollständig ausfüllen, sonst wird er geschlossen. Kein Review anfordern.
 - **Wartezeit:** HACS spricht von Monaten. 682 Pull Requests waren offen und bereit zur Prüfung, der älteste vom 2026-10-02. Einige vom 2026-12-13 wurden nach fünf Tagen übernommen.
 - **SHA-256 als Git-Format** ist im Code kein Hindernis: Der Katalog nutzt den Release-Tag, der Commit wird nur gekürzt angezeigt. Ein anderer Fall ist nicht bekannt, bewiesen ist es also nicht.
-- **Nichts eingereicht.** Der Pull Request ist öffentlich und braucht Daniels Ja.
+- **Eingereicht** am 2026-12-20 mit Daniels Ja: [hacs/default 16859](https://github.com/hacs/default/pull/16859). Alle automatischen Prüfungen dort bestehen, die Durchsicht steht aus.
 
 ## CI: Beta von Home Assistant (T1, 2026-12-20)
 - **Ort:** `.github/workflows/beta.yml`, täglich 05:23 UTC und von Hand, Befehle wie in `tests/README.md`. Läuft auf GitHub erst, wenn er im Hauptbranch liegt.
