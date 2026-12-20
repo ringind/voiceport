@@ -257,7 +257,7 @@ Firmware first, otherwise the Voice PE stays silent.
 6. If you built the firmware yourself, delete `firmware/secrets.yaml` and `firmware/.esphome/` on the computer, they contain the Wi-Fi password.
 
 ## Development
-Both parts are in this repository. Technical docs: [protocol](docs/protocol.md), [checklist](docs/checks.md), [firmware](firmware/README.md), [tests](tests/README.md), [measurements](docs/performance.md), [ideas](docs/improvements.md), [roadmap](ROADMAP.md). All docs are available in English and [German](docs/de/README.md).
+Both parts are in this repository. Start with the [architecture](ARCHITECTURE.md). Technical docs: [protocol](docs/protocol.md), [checklist](docs/checks.md), [firmware](firmware/README.md), [tests](tests/README.md), [measurements](docs/performance.md), [ideas](docs/improvements.md), [roadmap](ROADMAP.md). All docs are available in English and [German](docs/de/README.md).
 
 1. Clone the repository and open the folder in your coding assistant. Use [START.md](START.md) as the prompt.
 2. After each completed step you can clear the chat and write "continue" in the same folder. Assistants that do not read AGENTS.md automatically need its content as a permanent project rule. Take the files, including STATUS.md, with you when you change computers.

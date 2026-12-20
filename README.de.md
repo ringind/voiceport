@@ -257,7 +257,7 @@ Zuerst die Firmware, sonst bleibt der Voice PE stumm.
 6. Falls du die Firmware selbst gebaut hast, auf dem Rechner `firmware/secrets.yaml` und `firmware/.esphome/` löschen, sie enthalten das WLAN-Passwort.
 
 ## Entwicklung
-Beide Teile liegen in diesem Repository. Technische Doku: [Protokoll](docs/de/protocol.md), [Prüfliste](docs/de/checks.md), [Firmware](docs/de/firmware/README.md), [Tests](docs/de/tests/README.md), [Messungen](docs/de/performance.md), [Ideen](docs/de/improvements.md), [Roadmap](docs/de/ROADMAP.md). Alle Dokumente gibt es auf Deutsch und [Englisch](README.md).
+Beide Teile liegen in diesem Repository. Einstieg: [Architektur](docs/de/ARCHITECTURE.md). Technische Doku: [Protokoll](docs/de/protocol.md), [Prüfliste](docs/de/checks.md), [Firmware](docs/de/firmware/README.md), [Tests](docs/de/tests/README.md), [Messungen](docs/de/performance.md), [Ideen](docs/de/improvements.md), [Roadmap](docs/de/ROADMAP.md). Alle Dokumente gibt es auf Deutsch und [Englisch](README.md).
 
 1. Das Repository klonen und den Ordner im Coding Assistant öffnen. [START.md](START.md) als Prompt verwenden.
 2. Nach jedem abgeschlossenen Schritt kannst du den Chat leeren und im selben Ordner „weitermachen“ schreiben. Assistenten ohne automatisches AGENTS.md benötigen dessen Inhalt als dauerhafte Projektregel. Dateien einschließlich STATUS.md bei einem Rechnerwechsel mitnehmen.
