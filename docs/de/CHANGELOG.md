@@ -1,7 +1,7 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
-## Unveröffentlicht
+## 0.11.0 (Vorabversion, 2026-12-20)
 Firmware: neu flashen nicht nötig. Das Neue ist am Rechner geprüft, noch nicht am Gerät.
 - **Voice PE spricht, wenn der Player ausfällt:** Ist der Player nicht verfügbar oder kann er gerade keine Antwort abspielen, spricht der Voice PE sie selbst, auch bei bestehenden Einträgen. Bisher entfiel die Antwort. Das lässt sich in den Optionen abschalten. [Grenzen](../../README.de.md#grenzen)
 - **Entität „Ausgabe-Player“:** Wähle in den Optionen weitere Player, dann schaltest du oder eine Automation um, welcher antwortet, zum Beispiel je nach Raum.

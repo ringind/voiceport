@@ -1,7 +1,7 @@
 # Changelog
 The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
 
-## Unreleased
+## 0.11.0 (pre-release, 2026-12-20)
 Firmware: no need to flash again. What is new has been tested on a computer, not yet on the device.
 - **Voice PE speaks if the player fails:** If the player is unavailable or cannot play a response right now, the Voice PE speaks it itself, also in existing entries. Until now the response was skipped. You can turn this off in the options. [Limits](README.md#limits)
 - **Entity "Output player":** Select further players in the options, and you or an automation switch which one answers, for example by room.
