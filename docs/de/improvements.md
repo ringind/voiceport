@@ -1,5 +1,5 @@
 # Ideen für Verbesserungen
-Stand 2026-12-20, [English](../improvements.md). Nur offene Punkte. Was erledigt ist, steht im [Änderungsverlauf](CHANGELOG.md), Messungen stehen in [performance.md](performance.md). Nichts davon ist entschieden oder freigegeben. Jeder Punkt wird eine eigene Karte unter `steps/`.
+Stand 2026-12-20, [English](../improvements.md). Nur offene Punkte. Was erledigt ist, steht im [Änderungsverlauf](CHANGELOG.md), Messungen stehen in [performance.md](performance.md). Nichts davon ist entschieden oder freigegeben. Jeder Punkt wird eine eigene Karte unter `steps/`. Weitere Vorschläge (R1 bis R11) aus dem [Vergleich mit hass-tts-relay](comparison_hass_tts_relay.md).
 
 Nutzen, Aufwand und Risiko: hoch, mittel oder niedrig. Aufwand in Karten, eine Karte ist ein Durchlauf mit Test. „Wo“: Integration (I), Firmware (F), Einstellungen in Home Assistant (HA) oder Repository (R). Firmware braucht Flashen mit Daniels Ja, die Integration ein Update mit Neustart von Home Assistant durch Daniel.
 

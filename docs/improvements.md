@@ -1,5 +1,5 @@
 # Ideas for improvement
-As of 2026-12-20. Only open items. What is done is in the [changelog](../CHANGELOG.md), measurements are in [performance.md](performance.md). Nothing here is decided or approved. Each item becomes its own card under `steps/`.
+As of 2026-12-20. Only open items. What is done is in the [changelog](../CHANGELOG.md), measurements are in [performance.md](performance.md). Nothing here is decided or approved. Each item becomes its own card under `steps/`. More proposals (R1 to R11) from the [comparison with hass-tts-relay](comparison_hass_tts_relay.md).
 
 Benefit, effort and risk: high, medium or low. Effort in cards, one card is one run with a test. "Where": integration (I), firmware (F), Home Assistant settings (HA) or repository (R). Firmware needs flashing with Daniel's yes, the integration an update with a restart of Home Assistant by Daniel.
 
