@@ -67,6 +67,6 @@ def test_names_and_versions() -> None:
 def test_firmware_commands() -> None:
     """Prüf- und Baubefehl sind dieselben wie in der Firmware-Doku."""
     for command in ("config", "compile"):
-        line = f"uvx --python 3.13 --from esphome==2026.6.0 esphome {command} voiceport.yaml"
+        line = f"uvx --python 3.13 --from esphome==2026.12.1 esphome {command} voiceport.yaml"
         assert line in README
         assert line in FIRMWARE_README

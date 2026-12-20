@@ -1,17 +1,17 @@
 # Firmwarebasis
-Stand 2026-12-19, Version 0.6.0. Der Stand im Repository enthält zusätzlich den frühen Start langer Antworten (Karte 40, nach Release 0.6.0), gebaut und am 2026-12-19 auf das Gerät geflasht. Am Gerät geprüft in den Karten 36, 38 und 39 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „Gerätetest“ und folgende). Die VoicePort-Firmware steht in [voiceport.yaml](voiceport.yaml). Sie spielt Antworten nicht mehr intern ab, sondern übergibt sie an HA ([uebergabe.yaml](uebergabe.yaml)) und hält den Dialog bis zum Ende der externen Ausgabe ([dialog.yaml](dialog.yaml), seit Karte 27, [audio.md](audio.md)).
+Stand 2026-12-19, Version 0.6.0. Der Stand im Repository enthält zusätzlich den frühen Start langer Antworten (Karte 40, nach Release 0.6.0) und die Basis 26.12.0, geflasht am 2026-12-20. Am Gerät geprüft in den Karten 36, 38 und 39 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „Gerätetest“ und folgende). Die VoicePort-Firmware steht in [voiceport.yaml](voiceport.yaml). Sie spielt Antworten nicht mehr intern ab, sondern übergibt sie an HA ([uebergabe.yaml](uebergabe.yaml)) und hält den Dialog bis zum Ende der externen Ausgabe ([dialog.yaml](dialog.yaml), seit Karte 27, [audio.md](audio.md)).
 
 ## Referenz
 | Punkt | Wert | Beleg |
 | --- | --- | --- |
-| Quelle | `esphome/home-assistant-voice-pe`, Release 26.9.0 vom 2026-09-17 | [Release](https://github.com/esphome/home-assistant-voice-pe/releases/tag/26.9.0) |
-| Commit | `2644f4c794271d735d182ca7ebf899ed46164f4e` | Tag 26.9.0 |
-| ESPHome | 2026.6.0 (Python >=3.12). Damit baut das Release, zugleich `min_version` der Konfiguration | [build.yml](https://github.com/esphome/home-assistant-voice-pe/blob/26.9.0/.github/workflows/build.yml) |
-| Framework | ESP-IDF 5.5.4, aus der aufgelösten Konfiguration | `esphome config` |
+| Quelle | `esphome/home-assistant-voice-pe`, Release 26.12.0 vom 2026-12-18, Vorabversion | [Release](https://github.com/esphome/home-assistant-voice-pe/releases/tag/26.12.0) |
+| Commit | `2d48808b3a5b3be0a236998ca8b5c10830a69d0b` | Tag 26.12.0 |
+| ESPHome | 2026.12.1. Damit baut das Release, `min_version` ist 2026.12.0 | [Release](https://github.com/esphome/home-assistant-voice-pe/releases/tag/26.12.0) |
+| Framework | ESP-IDF 6.1.1 | Bauprotokoll |
 | Build-Datei | `home-assistant-voice.factory.yaml`, Ziel ESP32-S3 | build.yml |
 | XMOS-Firmware | 1.3.1, per MD5 festgelegt | `home-assistant-voice.yaml` |
 
-26.9.0 ist das neueste stabile Release. 26.11.0 und 26.12.0 sind auf GitHub als Vorabversion markiert. In Karte 23 erneut geprüft, 26.9.0 bleibt die Basis. Bei einem neueren stabilen Release Commit (dreimal in `voiceport.yaml`) und ESPHome-Version gemeinsam anheben.
+Seit Karte 40 ist die Basis die Vorabversion 26.12.0 (Entscheidung von Daniel, 2026-12-20), weil erst sie das Sprechen ohne Pause nach dem Aktivierungswort kann ([audio.md](audio.md), „Ohne Pause sprechen“). Das neueste stabile Release ist 26.9.0, die Abschnitte „Original bauen“ und „Rückweg“ beziehen sich darauf. Bei einem neueren stabilen Release Commit (dreimal in `voiceport.yaml`) und ESPHome-Version gemeinsam anheben.
 
 ## Lizenz
 - Code: [ESPHome-Lizenz](https://github.com/esphome/home-assistant-voice-pe/blob/26.9.0/LICENSE). C++ und Laufzeitcode (`.c`, `.cpp`, `.h`, `.hpp`, `.tcc`, `.ino`) unter GPLv3, Python und alles Übrige unter MIT.
@@ -24,8 +24,8 @@ Im Ordner `firmware/` ausführen, benötigt `git` und [uv](https://docs.astral.s
 
 ```sh
 cp secrets.example.yaml secrets.yaml   # danach eigene WLAN-Daten eintragen
-uvx --python 3.13 --from esphome==2026.6.0 esphome config voiceport.yaml
-uvx --python 3.13 --from esphome==2026.6.0 esphome compile voiceport.yaml
+uvx --python 3.13 --from esphome==2026.12.1 esphome config voiceport.yaml
+uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.yaml
 ```
 
 Die Beispielwerte reichen für `config` und `compile`. `secrets.yaml` und `.esphome/` stehen in `.gitignore`. Die erzeugte Firmware und `.esphome/` enthalten die WLAN-Daten, selbst gebaute Abbilder also nicht weitergeben. `esphome run` und `esphome upload` flashen und sind nur mit Freigabe von Daniel erlaubt.

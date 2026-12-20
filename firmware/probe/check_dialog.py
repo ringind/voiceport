@@ -136,7 +136,7 @@ class Ha:
             await asyncio.sleep(0.03)
         await asyncio.sleep(0.2)
 
-    async def speak(self, follow_up=False, start=True, starts=1):
+    async def speak(self, follow_up=False, start=True, starts=1, pause=0.03):
         """Dialog bis zur übergebenen Antwort."""
         if start:
             self.trace.clear()
@@ -162,7 +162,7 @@ class Ha:
             (E.VOICE_ASSISTANT_RUN_END, {}),
         ):
             self.send(kind, **data)
-            await asyncio.sleep(0.03)
+            await asyncio.sleep(pause)
         await self.until("tts", before + 1)
 
 
@@ -267,6 +267,28 @@ async def main():
         await ha.until(IDLE)
         check(f"Fehler ({end}): 1 s Fehleranzeige, dann Ruhe", 0.8 < time.monotonic() - begin < 1.4, ha.trace)
         check(f"Fehler ({end}): bereit, keine Rückfrage", ha.count("ready") == 1 and ha.count("start") == 1, ha.trace)
+
+    # HA beantwortet einfache Befehle selbst. Alles kommt, während das Mikrofon noch schließt.
+    for follow_up in (False, True):
+        await ha.speak(follow_up, pause=0)
+        await ha.status("accepted")
+        await ha.status("playing")
+        await ha.until("STOPWORD on")
+        await asyncio.sleep(0.4)
+        check("Schnelle Antwort: ein Auftrag, hält", ha.count("tts") == 1 and "ready" not in ha.trace and ha.trace[-1] != IDLE, ha.trace)
+        await ha.status("finished")
+        if follow_up:
+            await ha.until("start", 2)
+            ha.send(E.VOICE_ASSISTANT_ERROR, code="stt-no-text-recognized", message="x")
+            ha.send(E.VOICE_ASSISTANT_RUN_END)
+        await ha.until(IDLE)
+        check("Schnelle Antwort: Ende", ha.count("ready") == 1 and ha.count("start") == 1 + follow_up and ERROR not in ha.trace, ha.trace)
+    await ha.speak(pause=0)
+    ha.wake()
+    await ha.until("stop")
+    await ha.until(IDLE)
+    check("Schnelle Antwort: Stopp beim Schließen des Mikrofons", ha.count("ready") == 1 and ha.count("start") == 1, ha.trace)
+    await ha.status("stopped")
 
     for follow_up in (False, True):
         await ha.think()

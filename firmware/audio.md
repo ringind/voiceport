@@ -45,17 +45,17 @@ Aus dem Quellcode abgeleitet, für Karte 06 und 23. Punkte 1, 3 und 5 löst seit
 - **Stopp erkennen:** `voice_assistant.stop` löscht `continue_conversation_`. `hold` merkt sich den echten Wert und setzt das Feld auf wahr, `vp_watch_stop` wartet auf das Löschen.
 - **Keine Rückfrage** bei stummgeschaltetem Mikrofon oder klingelndem Timer.
 - **Stopp-Wort:** `activate_stop_word_once` der Basis wird abgebrochen. Es würde das Stopp-Wort nach 6 s ein- und gleich wieder ausschalten. Ein Timer, der während der Antwort ausgeschaltet wird, schaltet es wie im Original ab, Taste und Wake Word wirken weiter.
-- **Bei ESPHome-Updates prüfen:** dialog.h greift auf `state_`, `set_state_`, `continue_conversation_`, `tts_response_url_` und `dest_addr_` zu. Fehlen sie, scheitert der Build. Ändert sich nur ihr Ablauf, fällt es erst in der Dialogprobe auf.
+- **Bei ESPHome-Updates prüfen:** dialog.h greift auf `state_`, `desired_state_`, `set_state_after_mic_stop_`, `continue_conversation_`, `tts_response_url_` und `dest_addr_` zu. `VoiceAssistant` ist seit 2026.12 `final`, deshalb geschieht das über explizite Template-Instanziierung statt über eine abgeleitete Klasse. Fehlen sie, scheitert der Build. Ändert sich nur ihr Ablauf, fällt es erst in der Dialogprobe auf.
 - **Rückfrage:** Das Mikrofon öffnet erst nach `finished`, also nach der Wiederherstellung des Players. Läuft dort wieder Musik, hört das Gerät sie mit.
 - **Am Gerät (36):** Rückfrage funktioniert, der Abstand ist in docs/checks.md, „Gerätetest“, gemessen. Nicht gezielt geprüft: ob die Stimme aus dem externen Lautsprecher Stopp-Wort oder Wake Word auslöst (das Gerät kennt dieses Signal nicht und kann es nicht herausrechnen).
 
 Nachweis: Dialogprobe am Rechner mit dem echten `voice_assistant.cpp` und der echten dialog.yaml, ohne Fehler (zuletzt Karte 40, mit den Fällen für „Früher Start“). Nachgebildet sind Mikrofon, Tonpuffer, Stopp-Wort-Modell und die übernommenen Automationen der Basis. Im Ordner `firmware/probe/` (besser in einer Kopie von `firmware/` außerhalb des Projekts):
 
 ```sh
-uvx --python 3.13 --from esphome==2026.6.0 python prepare.py
-uvx --python 3.13 --from esphome==2026.6.0 esphome compile dialog.yaml
+uvx --python 3.13 --from esphome==2026.12.1 python prepare.py
+uvx --python 3.13 --from esphome==2026.12.1 esphome compile dialog.yaml
 .esphome/build/vpdialog/.pioenvs/vpdialog/program &
-uvx --python 3.13 --from esphome==2026.6.0 python check_dialog.py
+uvx --python 3.13 --from esphome==2026.12.1 python check_dialog.py
 kill %1
 ```
 
@@ -65,6 +65,13 @@ HA schickt `INTENT_PROGRESS` nur, wenn die Antwort länger als 60 Zeichen wird u
 - **Ende vor `on_tts_end`** (abgelehnt oder gestoppt): `vp_early_end` merkt sich die Meldung, `on_tts_end` gibt den Dialog damit frei.
 - **Stopp, während der Agent schreibt:** `INTENT_END` überschreibt `continue_conversation_`, daran ist der Stopp nicht zu erkennen. Jedes Stoppsignal löscht aber `dest_addr_`. `mark_early` setzt das Feld, das nach der Aufnahme niemand mehr braucht, `vp_watch_early` wartet auf das Löschen. Ein Fehler des Agenten stoppt die Antwort auf demselben Weg.
 - **`USE_MEDIA_PLAYER`** muss im Build gesetzt sein, sonst gibt es `tts_response_url_` nicht. Die Dialogprobe hat dafür einen stummen Player.
+
+## Ohne Pause sprechen (Karte 40, 2026-12-20)
+Die Basis 26.12.0 hält mit `wake_word_audio` die letzten 1,5 s Ton vor und schickt sie beim Start mit. HA prüft das Aktivierungswort noch einmal und schneidet es ab, der Rest geht an die Spracherkennung. Aktivierungston und 300 ms Wartezeit entfallen dann.
+- **Nur wenn HA den Ton anfordert** (`is_wake_word_audio_active()`): „Next-generation voice“ in HA Labs muss an sein und die App „Voice Support“ alle gewählten Aktivierungswörter prüfen können. Sonst verhält sich das Gerät wie früher, mit Ton und Wartezeit.
+- **`wake_words.py` ist nötig:** Ohne `ANNOUNCE` fragt HA die Aktivierungswörter nicht selbst ab und weiß dann nicht, dass es den Ton anfordern soll. VoicePort stößt die Abfrage an (`_update_satellite_config`).
+- **Schnelle Antworten:** Kommt `TTS_END`, während das Mikrofon noch schließt, steht der nächste Zustand seit 2026.12 erst in `desired_state_`. `hold`, `is_held` und `early_url` berücksichtigen das.
+- **Grenze der Dialogprobe:** Sie bildet `micro_wake_word` und den Tonpuffer nicht nach. Das Sprechen ohne Pause ist nur am Gerät prüfbar.
 
 ## Nachweis
 Im vorbereiteten Ordner `build/upstream` (README.md, Abschnitt „Original bauen“, bis einschließlich `perl`) wurde in einer Kopie der Konfiguration die Player-Zeile durch Folgendes ersetzt:

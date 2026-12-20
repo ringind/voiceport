@@ -66,9 +66,9 @@ Die URL enthält ein zufälliges Zugriffstoken und ist ohne Anmeldung abrufbar. 
 Geräteseite: [firmware/uebergabe.yaml](../firmware/uebergabe.yaml), seit Karte 25 in `voiceport.yaml` eingebunden. Firmware und Probe nutzen dieselbe Datei. Das Verhalten im Dialog (LED, Stopp-Wort, Rückfragen) steht in [audio.md](../firmware/audio.md), „Dialog“, mit eigener Probe. Die Probe läuft als ESPHome-Programm direkt auf dem Rechner, `check.py` spielt die HA-Seite über die echte ESPHome-API. Fristen sind dafür verkürzt. Im Ordner `firmware/probe/`:
 
 ```sh
-uvx --python 3.13 --from esphome==2026.6.0 esphome compile host.yaml
+uvx --python 3.13 --from esphome==2026.12.1 esphome compile host.yaml
 .esphome/build/vpprobe/.pioenvs/vpprobe/program &
-uvx --python 3.13 --from esphome==2026.6.0 python check.py
+uvx --python 3.13 --from esphome==2026.12.1 python check.py
 kill %1
 ```
 

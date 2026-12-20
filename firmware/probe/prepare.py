@@ -13,10 +13,11 @@ shutil.copytree(
 init = target / "__init__.py"
 text = init.read_text()
 assert text.count("    cv.only_on_esp32,\n") == 1
-assert text.count("async def to_code(config):\n") == 1
+assert text.count("async def to_code(config: ConfigType) -> None:\n") == 1
 text = text.replace("    cv.only_on_esp32,\n", "")
 init.write_text(
     text.replace(
-        "async def to_code(config):\n", "async def to_code(config):\n    return\n"
+        "async def to_code(config: ConfigType) -> None:\n",
+        "async def to_code(config: ConfigType) -> None:\n    return\n",
     )
 )

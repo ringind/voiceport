@@ -20,7 +20,7 @@ class RingBufferAudioSource {
   }
   const uint8_t *data() const { return nullptr; }
   size_t available() const { return 0; }
-  size_t fill(uint32_t, bool) { return 0; }
+  size_t fill(uint32_t, bool = false) { return 0; }
   void consume(size_t) {}
   void clear_buffered_data() {}
   bool has_buffered_data() const { return false; }

@@ -532,3 +532,9 @@ Vor den Änderungen: HA 2026.12.2, Assistent „EnhancedGPT“ (eigener Agent, l
 - Ab ESPHome 2026.12.0 hält `wake_word_audio` (in der Basis 26.12.0, Vorabversion: 1500 ms Puffer) den Ton rund um das Wort vor. Aktivierungston und Wartezeit entfallen dann.
 - **Nötig:** Basis 26.12.0 und ESPHome 2026.12.1 übernehmen, `dialog.h` (geschützte Felder), `wake_words.py` und die Proben prüfen, flashen.
 - **Risiko:** Vorabversion. Laut home-assistant/core, Issue 197655, wird ein echtes „Okay Nabu“ mit 26.11.0 gelegentlich abgelehnt.
+
+**Umgesetzt am 2026-12-20** (mit Daniels Ja): Basis 26.12.0, ESPHome 2026.12.1, um 08:45 geflasht.
+- **Am Rechner:** Dialogprobe 54 von 54, davon fünf neue für Antworten, die beim Schließen des Mikrofons eintreffen. Protokollprobe ohne Fehler, 479 Tests.
+- **Am Gerät:** verbunden, Aktivierungswörter, Assistenten und Empfindlichkeit erhalten. Geräteprotokoll: „Wake word audio requested“ und „Buffering wake word audio“. Sprachtest steht aus.
+- **Nebenwirkung:** Music Assistant führt den Voice PE zusätzlich als neuen Player (`media_player.wz_ha_voice_pe_2`), der bisherige besteht weiter.
+- **Zurück:** Die vorige Firmware liegt auf Daniels Mac in `firmware/build/vor-26.12/`, der Quellstand ist Commit 353db96.

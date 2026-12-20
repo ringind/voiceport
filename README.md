@@ -98,14 +98,14 @@ Lies vorher [Zurück zur Original-Firmware](#zurück-zur-original-firmware). `vo
 2. Prüfen und bauen. Das verändert das Gerät noch nicht.
 
    ```sh
-   uvx --python 3.13 --from esphome==2026.6.0 esphome config voiceport.yaml
-   uvx --python 3.13 --from esphome==2026.6.0 esphome compile voiceport.yaml
+   uvx --python 3.13 --from esphome==2026.12.1 esphome config voiceport.yaml
+   uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.yaml
    ```
 
 3. Den Voice PE per USB anschließen und flashen. **Dieser Befehl ersetzt die Original-Firmware.** Bei mehreren Anschlüssen fragt er nach dem richtigen. Kabel bis zum Ende nicht trennen.
 
    ```sh
-   uvx --python 3.13 --from esphome==2026.6.0 esphome upload voiceport.yaml --device SERIAL
+   uvx --python 3.13 --from esphome==2026.12.1 esphome upload voiceport.yaml --device SERIAL
    ```
 
 4. Warten, bis der Voice PE in Home Assistant wieder verfügbar ist. Name und Entitäten bleiben erhalten. Je nach vorheriger Firmware löscht der erste Start die Einstellungen auf dem Gerät, auch den Schlüssel von Home Assistant. Dann meldet ESPHome, das Gerät habe die Verschlüsselung deaktiviert. Direkt nach dem Flashen kannst du das bestätigen, Home Assistant setzt danach laut Quellcode wieder einen Schlüssel.
@@ -164,7 +164,7 @@ logger:
 ## Zurück zur Original-Firmware
 1. Voice PE per USB anschließen.
 2. Das [offizielle Installationsprogramm](https://esphome.github.io/home-assistant-voice-pe/) in einem Browser mit Web Serial öffnen, etwa Chrome oder Edge am Rechner.
-3. Verbinden, den Anschluss des Voice PE wählen und installieren. VoicePort basiert auf 26.9.0, diese Version steht unter „Install Specific Version“.
+3. Verbinden, den Anschluss des Voice PE wählen und installieren. 26.9.0 ist das neueste stabile Release, es steht unter „Install Specific Version“.
 4. Fragt das Programm, ob der Speicher gelöscht werden soll: Beides ist möglich. Rechne damit, das WLAN danach neu einzurichten, denn beim Wechsel zu VoicePort können die alten Einstellungen verloren gehen.
 5. Testfrage stellen. Der Voice PE antwortet wieder selbst.
 
