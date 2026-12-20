@@ -6,7 +6,7 @@ VoicePort gibt die Antworten des [Home Assistant Voice Preview Edition](https://
 - **Integration** für Home Assistant (`custom_components/voiceport/`)
 - **Firmware** für den Voice PE (`firmware/`). Sie ersetzt die Original-Firmware.
 
-> **Entwicklungsstand:** Version 0.7, noch keine stabile 1.0. Die Firmware baut auf einer Vorabversion der Original-Firmware auf (26.12.0). Geprüft mit einem Voice PE und einem Sonos One, nicht mit anderen Playern. Der Rückweg zur Original-Firmware ist noch nicht erprobt. VoicePort ist kein Projekt von Home Assistant oder Nabu Casa.
+> **Entwicklungsstand:** Version 0.8, noch keine stabile 1.0. Die Firmware baut auf einer Vorabversion der Original-Firmware auf (26.12.0). Geprüft mit einem Voice PE und einem Sonos One, nicht mit anderen Playern. Der Rückweg zur Original-Firmware ist noch nicht erprobt. VoicePort ist kein Projekt von Home Assistant oder Nabu Casa.
 
 [Änderungen am Voice PE](#was-sich-am-voice-pe-ändert) · [Player-Grenzen](#welche-player-funktionieren) · [Installation](#installation) · [Aktualisieren](#aktualisieren) · [Rechte und Datenschutz](#rechte-und-datenschutz) · [Probleme](#wenn-etwas-nicht-klappt) · [Original-Firmware](#zurück-zur-original-firmware) · [Deinstallation](#deinstallation)
 
@@ -14,7 +14,7 @@ VoicePort gibt die Antworten des [Home Assistant Voice Preview Edition](https://
 - Antworten spielt nur noch der gewählte Player. Fällt er oder Home Assistant aus, bleibt die Antwort aus. Der Voice PE springt nicht ein.
 - Signaltöne, Timer und Musik auf dem Voice PE bleiben.
 - Taste, Wake Word oder „Stop“ beenden die Antwort. Stellt der Assistent eine Rückfrage, hört der Voice PE danach ohne Wake Word zu.
-- **Ansagen und Gespräche aus Home Assistant** (`assist_satellite.announce`, `assist_satellite.start_conversation`, `assist_satellite.ask_question`) spielt ebenfalls der gewählte Player. Den Hinweiston davor spielt der Voice PE selbst, in seiner eigenen Lautstärke. `preannounce: false` schaltet ihn ab. Nach der Ansage eines Gesprächs hört der Voice PE ohne Wake Word zu. Nötig ist Firmware nach Version 0.7.0, für eigene Audiodateien (`media_id`) auch die neuere Integration. Am Gerät geprüft (mit Sonos): Textansagen mit und ohne Hinweiston, auch bei laufender Musik, und ein Gespräch mit Antwort. Eigene Audiodateien sind nur am Rechner geprüft.
+- **Ansagen und Gespräche aus Home Assistant** (`assist_satellite.announce`, `assist_satellite.start_conversation`, `assist_satellite.ask_question`) spielt ebenfalls der gewählte Player. Den Hinweiston davor spielt der Voice PE selbst, in seiner eigenen Lautstärke. `preannounce: false` schaltet ihn ab. Nach der Ansage eines Gesprächs hört der Voice PE ohne Wake Word zu. Nötig ist Firmware ab Version 0.8.0, für eigene Audiodateien (`media_id`) auch die Integration ab 0.8.0. Am Gerät geprüft (mit Sonos): Textansagen mit und ohne Hinweiston, auch bei laufender Musik, und ein Gespräch mit Antwort. Eigene Audiodateien sind nur am Rechner geprüft.
 - Kommt eine Frage nicht zustande (Stopp, Fehler am Player oder Mikrofon stumm), hört der Voice PE nicht zu. `ask_question` wartet dann weiter auf eine Antwort, setze deshalb in Automationen eine Zeitgrenze.
 - **Aktivierungswörter:** Wie bei der Original-Firmware wählst du in Home Assistant beim Voice PE bis zu zwei, in den Feldern „Aktivierungswort“ und „Aktivierungswort 2“. Das zweite startet „Assistent 2“, „keins“ schaltet ein Feld ab. Zwei Wörter gleichzeitig sind am Gerät geprüft. Noch nicht geprüft sind dort „keins“ im zweiten Feld und ob das zweite Wort wirklich „Assistent 2“ startet. VoicePort nutzt dafür eine interne Funktion von Home Assistant. Ändert ein Update sie, bleiben die zuletzt gewählten Wörter aktiv, bis VoicePort angepasst ist.
 - Lange Antworten beginnen wie im Original, während der Assistent noch schreibt. Das geht nur, wenn die Sprachausgabe Ton streamen kann. Geprüft ist es mit Home Assistant Cloud und Sonos.
@@ -27,7 +27,7 @@ Im Zweifel lässt VoicePort die laufende Wiedergabe in Ruhe und die Antwort entf
 | Player | Nichts läuft | Musik läuft | Musik ist pausiert |
 | --- | --- | --- | --- |
 | **Sonos** | Antwort | Antwort, Sonos senkt die Musik selbst ab | Antwort, Musik bleibt pausiert |
-| **Music Assistant** (nach Version 0.7.0, noch nicht am Gerät geprüft) | Antwort | Antwort, Music Assistant senkt die Musik ab oder hält sie an und setzt sie fort | Antwort, Musik bleibt pausiert |
+| **Music Assistant** (ab Version 0.8.0, noch nicht am Gerät geprüft) | Antwort | Antwort, Music Assistant senkt die Musik ab oder hält sie an und setzt sie fort | Antwort, Musik bleibt pausiert |
 | **Andere, einfaches Medium** (Webradio oder Datei per `http(s)` oder Medienquelle) | Antwort | Antwort, danach startet das Medium wieder. Dateien an der alten Stelle, Radio live | keine Antwort |
 | **Andere mit möglicher Warteschlange** (kann Titel wechseln, mischen oder einreihen, zum Beispiel viele Streaming-Player) | Antwort | keine Antwort | keine Antwort |
 | **Gruppen in Home Assistant**, Player ohne Medienwiedergabe oder mit nur angenommenem Zustand | nie | nie | nie |
@@ -127,10 +127,10 @@ Lies vorher [Zurück zur Original-Firmware](#zurück-zur-original-firmware). `vo
 6. Eine längere Frage stellen und die Antwort mit der Taste am Voice PE abbrechen.
 
 ## Aktualisieren
-Was sich ändert und ob die Firmware betroffen ist, steht beim jeweiligen [Release](https://github.com/ringind/voiceport/releases).
+Was sich ändert und ob die Firmware betroffen ist, steht im [Änderungsverlauf](CHANGELOG.md) und beim jeweiligen [Release](https://github.com/ringind/voiceport/releases).
 
 1. **Integration:** Im Marketplace VoicePort öffnen und aktualisieren, danach Home Assistant neu starten. Player, Sprachlautstärke und Optionen bleiben erhalten.
-2. **Firmware:** Nur nötig, wenn das Release es nennt. Dann mit den neuen Quellen und deiner `secrets.yaml` wie in [Schritt 4](#4-firmware-bauen-und-flashen) bauen und flashen. Für 0.7.0 ist es empfohlen: Nur mit der neuen Firmware beginnen lange Antworten früher und geht das Sprechen ohne Pause. Der erste Build dauert wieder länger, weil ESPHome 2026.12.1 neue Werkzeuge lädt.
+2. **Firmware:** Nur nötig, wenn das Release es nennt. Dann mit den neuen Quellen und deiner `secrets.yaml` wie in [Schritt 4](#4-firmware-bauen-und-flashen) bauen und flashen. Für 0.8.0 ist es nur nötig, wenn du Ansagen und Gespräche aus Home Assistant nutzen willst. Für Music Assistant genügt die neue Integration. Kommst du von einer Version vor 0.7.0, ist es empfohlen: Erst seitdem beginnen lange Antworten früher und geht das Sprechen ohne Pause. Der erste Build dauert dann wieder länger, weil ESPHome 2026.12.1 neue Werkzeuge lädt.
 
 **Von Hand installiert und jetzt zum Marketplace wechseln:** Den Ordner `custom_components/voiceport` sichern, den Eintrag unter **Geräte & Dienste** behalten und VoicePort wie in [Schritt 2](#2-integration-installieren) über den Marketplace installieren. Er ersetzt den Ordner. Danach Home Assistant neu starten.
 
