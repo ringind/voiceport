@@ -652,3 +652,11 @@ HA 2026.12.3, firmware 0.9.0, player: Music Assistant on a Sonos speaker, speech
 - **"Quieter" while music plays:** lowered from 36 to 11%, afterwards 26%. The response came as speech, presumably because a language model answered.
 - **`voiceport.stop` during a long response:** the device received `stopped` within 2 ms, but the speaker kept talking. Music Assistant cannot cancel an announcement, and the Sonos button only cancels those that Home Assistant started itself. With the Sonos entity selected, the response fell silent at once: `voiceport.stop`, the button and `stopped` within 25 ms (19:33, music paused).
 - **Limits of this test:** The language model took 3 s for "quieter", so the old volume had long been reported and the repeated command was not needed. Not tested: lowering by announcement, enabling the button through the repair message (it was already enabled), the same announcement on several devices.
+
+## Update in the Marketplace (D4, 2026-12-20)
+Sources: `components/marketplace` in HA 2026.12.2 (`base.py`, `update.py`, `repositories/integration.py`) and the texts of `home-assistant-frontend` 20261125.5, which this version pins, in both languages.
+- **Finding a new version:** Installed repositories outside the catalog are checked at the start and then every 48 hours, and only with a connected GitHub account. "Refresh information" in the three dots menu checks at once. Without this hint, an update seems to be missing for up to two days after a release.
+- **After the update:** The Marketplace creates the repair message "Restart required for VoicePort", because the loaded code keeps running until the restart.
+- **Pre-releases** are only offered after "Include pre-releases" in the same menu.
+- **On Daniel's HA:** The update to 0.9.0 ran through the Marketplace ([Published image on the device](#published-image-on-the-device-2026-12-20)). On 2026-12-20 at 20:12, 8 minutes after the release of 0.10.1, the update entity still named 0.9.0 as the latest version, while the pre-release 0.10.0 was installed. This is as expected from the code.
+- **Not checked:** the described path click by click in the interface. The update to 0.10.1 is the opportunity.

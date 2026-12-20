@@ -13,7 +13,6 @@ Nutzen, Aufwand und Risiko: hoch, mittel oder niedrig. Aufwand in Karten, eine K
 | B3 | **Status in Home Assistant:** Sensor „Letzte Antwort“ (Zeit bis zum Ton, Ergebnis, Fehlergrund) am VoicePort-Gerät | I | mittel, Fehler ohne Protokoll sichtbar | mittel, 1 Karte | niedrig |
 | B4 | **Ersatzplayer:** ein zweiter Player, falls der erste nicht verfügbar ist oder die Strategie „keine Antwort“ ergibt | I | mittel | mittel, 1 bis 2 Karten | niedrig bis mittel |
 | D3 | **Aufnahme in den Standardkatalog von HACS:** prüfen und beantragen. Externer Schritt, nur mit Daniel | R | mittel, leichter zu finden | mittel | niedrig, Prüfung durch Dritte |
-| D4 | **Update im Marketplace prüfen,** über die Oberfläche, und den Klickweg beschreiben | R | mittel | niedrig | keins |
 | D6 | **Firmware-Updates über Home Assistant:** eigene `update`-Entität, die das Manifest der Installer-Seite liest | F, R | mittel bis hoch, kein USB-Kabel nötig | mittel, 1 bis 2 Karten | mittel, ein fehlerhaftes Abbild erreicht alle Geräte |
 | T1 | **Nächtlicher Lauf gegen die Beta von Home Assistant:** `wake_words.py` nutzt eine interne Funktion, ein Bruch fiele heute erst bei Nutzern auf | R | hoch, Frühwarnung | niedrig bis mittel, 1 Karte | niedrig, darf rot werden, ohne ein Release zu blockieren |
 | T3 | **Dialogprobe in die CI,** sie läuft heute nur am Rechner | R | mittel | mittel | niedrig |

@@ -288,7 +288,10 @@ Danach geht es mit Punkt 5 von [Schritt 4](#4-firmware-installieren) weiter.
 ## Aktualisieren
 Was sich ändert und ob die Firmware betroffen ist, steht im [Änderungsverlauf](docs/de/CHANGELOG.md) und beim jeweiligen [Release](https://github.com/ringind/voiceport/releases).
 
-1. **Integration:** Im Marketplace VoicePort öffnen und aktualisieren, danach Home Assistant neu starten. Player, Sprachlautstärke und Optionen bleiben erhalten.
+1. **Integration:** Player, Sprachlautstärke und Optionen bleiben erhalten.
+   - VoicePort unter **Einstellungen > Marketplace** öffnen. Gibt es eine neue Version, steht dort **Update verfügbar**. **Aktualisieren** wählen und bestätigen.
+   - Fehlt die neue Version: Dreipunktmenü, **Informationen aktualisieren**. Von selbst prüft der Marketplace Repositorys außerhalb seines Katalogs nur alle 48 Stunden und nach einem Neustart von Home Assistant.
+   - Home Assistant neu starten, über **Home Assistant neu starten** auf derselben Seite oder den Hinweis unter **Einstellungen > System > Reparaturen**. Bis dahin läuft die alte Version weiter.
 2. **Firmware:** Nur nötig, wenn das Release es nennt. Installiere sie wie in [Schritt 4](#4-firmware-installieren). Wirst du gefragt, ob das Gerät gelöscht werden soll, lass es, dann bleiben die WLAN-Daten erhalten. Baust du selbst, nimm die neuen Quellen und deine vorhandene `secrets.yaml`.
 
 **Von Hand installiert und jetzt zum Marketplace wechseln:** Den Ordner `custom_components/voiceport` sichern, den Eintrag unter **Geräte & Dienste** behalten und VoicePort wie in [Schritt 2](#2-integration-installieren) über den Marketplace installieren. Er ersetzt den Ordner. Danach Home Assistant neu starten.

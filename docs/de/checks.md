@@ -652,3 +652,11 @@ HA 2026.12.3, Firmware 0.9.0, Player: Music Assistant auf einem Sonos-Lautsprech
 - **„Leiser“ bei laufender Musik:** von 36 auf 11 % gesenkt, danach 26 %. Die Antwort kam gesprochen, vermutlich weil ein Sprachmodell geantwortet hat.
 - **`voiceport.stop` während einer langen Antwort:** Das Gerät erhielt nach 2 ms `stopped`, der Lautsprecher sprach aber weiter. Music Assistant kann eine Ansage nicht abbrechen, und die Sonos-Taste beendet nur Ansagen, die Home Assistant selbst gestartet hat. Mit der Sonos-Entität als Player verstummte die Antwort sofort: `voiceport.stop`, die Taste und `stopped` innerhalb von 25 ms (19:33, Musik pausiert).
 - **Grenzen dieses Tests:** Das Sprachmodell brauchte für „leiser“ 3 s, die alte Lautstärke war also längst gemeldet und der wiederholte Befehl nicht nötig. Nicht geprüft: Absenken per Ansage, Aktivieren der Taste über den Reparaturhinweis (sie war schon aktiv), dieselbe Ansage auf mehreren Geräten.
+
+## Update im Marketplace (D4, 2026-12-20)
+Quellen: `components/marketplace` in HA 2026.12.2 (`base.py`, `update.py`, `repositories/integration.py`) und die Texte von `home-assistant-frontend` 20261125.5, das diese Version festlegt, in beiden Sprachen.
+- **Neue Version finden:** Installierte Repositorys außerhalb des Katalogs werden beim Start und dann alle 48 Stunden geprüft, und nur mit verbundenem GitHub-Konto. „Informationen aktualisieren“ im Dreipunktmenü prüft sofort. Ohne diesen Hinweis scheint ein Update nach einem Release bis zu zwei Tage lang zu fehlen.
+- **Nach dem Update:** Der Marketplace legt den Reparaturhinweis „Neustart für VoicePort erforderlich“ an, weil der geladene Code bis zum Neustart weiterläuft.
+- **Vorabversionen** werden nur nach „Vorabversionen einschließen“ im selben Menü angeboten.
+- **In Daniels HA:** Das Update auf 0.9.0 lief über den Marketplace ([Veröffentlichtes Abbild am Gerät](#veröffentlichtes-abbild-am-gerät-2026-12-20)). Am 2026-12-20 um 20:12, 8 Minuten nach dem Release von 0.10.1, nannte die Update-Entität noch 0.9.0 als neueste Version, installiert war die Vorabversion 0.10.0. Das entspricht dem Code.
+- **Nicht geprüft:** der beschriebene Weg Klick für Klick in der Oberfläche. Das Update auf 0.10.1 ist die Gelegenheit dafür.
