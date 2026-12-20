@@ -12,6 +12,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+
+from .strategy import MUSIC_ASSISTANT
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -55,6 +58,26 @@ def parse_command(
 
 
 @callback
+def async_is_same_speaker(hass: HomeAssistant, target: str, player: str) -> bool:
+    """Whether a command for one entity changes the volume of the other.
+
+    A speaker in Music Assistant often has a second entity from its own integration.
+    Music Assistant adopts the unique ID of it, for example with Sonos.
+    """
+    if target == player:
+        return True
+    registry = er.async_get(hass)
+    first, second = registry.async_get(target), registry.async_get(player)
+    return (
+        first is not None
+        and second is not None
+        and first.domain == second.domain
+        and first.unique_id == second.unique_id
+        and MUSIC_ASSISTANT in (first.platform, second.platform)
+    )
+
+
+@callback
 def async_listen_for_commands(
     hass: HomeAssistant, player: str, on_command: Callable[[VolumeCommand], None]
 ) -> Callable[[], None]:
@@ -85,7 +108,7 @@ def async_listen_for_commands(
         if (command := commands.pop(content["tool_call_id"], None)) is None:
             return
         targets = content["result"]["data"]["data"]["success"]
-        if any(target["id"] == player for target in targets):
+        if any(async_is_same_speaker(hass, target["id"], player) for target in targets):
             on_command(command)
 
     @callback

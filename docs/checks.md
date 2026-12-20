@@ -627,7 +627,7 @@ Daniel: implement everything from the comparison except R11 (a mode without our 
 ## Volume commands (R7, 2026-12-20)
 - **Finding:** There was a race. The state changes to `processing`, VoicePort sets the old volume, and HA carries out the command about 20 ms later. The player reports the old volume only 0.5 to 3 s later (card 38, card 40). "10% quieter" was therefore calculated from the lowered volume, or the old volume arrived after the command and overwrote it.
 - **Solution:** `async_listen_for_commands` in volume_command.py reads `HassSetVolume` and `HassSetVolumeRelative` with their result from the chat log of `conversation`, which both HA and language models fill. `PlayerDucking.async_repeat` applies the command once more, to the old volume.
-- **When:** while the volume is lowered or up to 2 s after its return (`COMMAND_WINDOW`), only for this player and once per command. Otherwise the command of HA is right.
+- **When:** while the volume is lowered or up to 2 s after its return (`COMMAND_WINDOW`), only for this player and once per command. A second entity of the same speaker also counts, if one of the two belongs to Music Assistant and both have the same unique ID (`async_is_same_speaker`). In Daniel's HA only the Sonos entity is exposed to the assistant, while Music Assistant plays. Otherwise the command of HA is right.
 - **Steps ("up", "down"):** first the old volume, then `volume_up` or `volume_down`, because only the player knows its step.
 - **Rejected:** restoring earlier from the firmware. The speech engine usually detects the end itself, so there is hardly any lead. Changing methods of the player was ruled out from the start.
 - **Evidence:** `tests/test_volume_command.py` with a late report, and the real agent, whose chat log gave all three kinds of command. Not checked: other ways to change the volume, such as scripts of the user.
@@ -645,3 +645,10 @@ Only read and tested with simulated players. The comparison asked for a test of 
 - **ESPHome:** Only with active media and `PAUSE` together with `MEDIA_ANNOUNCE`. ESPHome reports `PAUSE` for the `speaker` player only with separate pipelines for media and announcements. With a single one, the announcement would replace the media.
 - **ESPHome, limits:** no volume for a single announcement and no canceling. If the player is muted, the response is skipped. Without active media `PLAY` applies, with the speech volume.
 - **Before every announcement** the old volume must have been reported, because Squeezebox would restore the lowered one and ESPHome would speak at it.
+
+## Device test of 0.10.0 (2026-12-20, from 19:29)
+HA 2026.12.3, firmware 0.9.0, player: Music Assistant on a Sonos speaker, speech volume 20%. From the recorded actions of HA and what Daniel heard.
+- **Sound instead of a confirmation:** light switched on, `confirm.wav` played, `finished` after 0.8 s.
+- **"Quieter" while music plays:** lowered from 36 to 11%, afterwards 26%. The response came as speech, presumably because a language model answered.
+- **`voiceport.stop` during a long response:** the device received `stopped` within 2 ms, but the speaker kept talking. Music Assistant cannot cancel an announcement, and the Sonos button only cancels those that Home Assistant started itself. With the Sonos entity selected, the response fell silent at once: `voiceport.stop`, the button and `stopped` within 25 ms (19:33, music paused).
+- **Limits of this test:** The language model took 3 s for "quieter", so the old volume had long been reported and the repeated command was not needed. Not tested: lowering by announcement, enabling the button through the repair message (it was already enabled), the same announcement on several devices.

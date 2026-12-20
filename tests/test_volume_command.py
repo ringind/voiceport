@@ -7,9 +7,14 @@ from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 from custom_components.voiceport import ducking
-from custom_components.voiceport.volume_command import VolumeCommand, parse_command
+from custom_components.voiceport.volume_command import (
+    VolumeCommand,
+    async_is_same_speaker,
+    parse_command,
+)
 
 from test_ducking import (
     LOW,
@@ -171,6 +176,33 @@ async def test_other_player(player: FakePlayer, satellite: Satellite) -> None:
     _quieter(target="media_player.bad")
     await satellite.settle()
     assert player.calls == [LOW, OLD]
+
+
+@pytest.mark.parametrize(
+    ("domain", "platform", "unique_id", "same"),
+    [
+        ("media_player", "sonos", "RINCON_1", True),
+        ("media_player", "sonos", "RINCON_2", False),
+        ("sensor", "sonos", "RINCON_1", False),
+    ],
+)
+async def test_second_entity_of_speaker(
+    hass: HomeAssistant, domain: str, platform: str, unique_id: str, same: bool
+) -> None:
+    """A command for the Sonos entity also counts for the one of Music Assistant."""
+    registry = er.async_get(hass)
+    chosen = registry.async_get_or_create("media_player", "music_assistant", "RINCON_1")
+    other = registry.async_get_or_create(domain, platform, unique_id)
+    assert async_is_same_speaker(hass, other.entity_id, chosen.entity_id) is same
+    assert async_is_same_speaker(hass, chosen.entity_id, other.entity_id) is same
+
+
+async def test_same_id_without_music_assistant(hass: HomeAssistant) -> None:
+    """Other integrations can use the same ID for different devices."""
+    registry = er.async_get(hass)
+    one = registry.async_get_or_create("media_player", "dlna_dmr", "1")
+    two = registry.async_get_or_create("media_player", "sonos", "1")
+    assert not async_is_same_speaker(hass, one.entity_id, two.entity_id)
 
 
 async def test_two_entries_apply_once(

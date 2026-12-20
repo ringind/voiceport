@@ -627,7 +627,7 @@ Daniel: alles aus dem Vergleich umsetzen außer R11 (ein Modus ohne unsere Firmw
 ## Lautstärkebefehle (R7, 2026-12-20)
 - **Befund:** Es gab ein Rennen. Der Zustand wechselt auf `processing`, VoicePort setzt den alten Pegel, und HA führt den Befehl etwa 20 ms später aus. Der Player meldet den alten Pegel aber erst nach 0,5 bis 3 s (Karte 38, Karte 40). „10 % leiser“ wurde deshalb vom gesenkten Pegel aus berechnet, oder der alte Pegel kam nach dem Befehl an und überschrieb ihn.
 - **Lösung:** `async_listen_for_commands` in volume_command.py liest `HassSetVolume` und `HassSetVolumeRelative` mit ihrem Ergebnis aus dem Chatprotokoll von `conversation`, das HA und Sprachmodelle füllen. `PlayerDucking.async_repeat` wendet den Befehl noch einmal an, auf den alten Pegel.
-- **Wann:** solange der Pegel gesenkt ist oder bis 2 s nach seiner Rückkehr (`COMMAND_WINDOW`), nur für diesen Player und einmal je Befehl. Sonst stimmt der Befehl von HA.
+- **Wann:** solange der Pegel gesenkt ist oder bis 2 s nach seiner Rückkehr (`COMMAND_WINDOW`), nur für diesen Player und einmal je Befehl. Eine zweite Entität desselben Lautsprechers zählt auch, wenn eine der beiden zu Music Assistant gehört und beide dieselbe eindeutige ID haben (`async_is_same_speaker`). In Daniels HA ist nur die Sonos-Entität für den Assistenten freigegeben, während Music Assistant spielt. Sonst stimmt der Befehl von HA.
 - **Schritte („up“, „down“):** erst der alte Pegel, dann `volume_up` oder `volume_down`, denn nur der Player kennt seine Schrittweite.
 - **Verworfen:** früher aus der Firmware zurückstellen. Das Ende erkennt meist die Spracherkennung selbst, es gäbe also kaum Vorsprung. Methoden des Players zu verändern war von Anfang an ausgeschlossen.
 - **Nachweis:** `tests/test_volume_command.py` mit später Meldung, und der echte Agent, dessen Chatprotokoll alle drei Arten von Befehlen lieferte. Nicht geprüft: andere Wege zur Lautstärke, etwa eigene Skripte.
@@ -645,3 +645,10 @@ Nur gelesen und mit nachgebildeten Playern getestet. Der Vergleich verlangte vor
 - **ESPHome:** Nur bei aktivem Medium und mit `PAUSE` zusammen mit `MEDIA_ANNOUNCE`. ESPHome meldet `PAUSE` beim Player `speaker` nur mit getrennten Pipelines für Medien und Ansagen. Mit einer einzigen würde die Ansage das Medium ersetzen.
 - **ESPHome, Grenzen:** keine Lautstärke für eine einzelne Ansage und kein Abbruch. Ist der Player stumm, entfällt die Antwort. Ohne aktives Medium gilt `PLAY`, mit der Sprachlautstärke.
 - **Vor jeder Ansage** muss der alte Pegel gemeldet sein, sonst stellte Squeezebox den gesenkten wieder her und ESPHome spräche in ihm.
+
+## Gerätetest von 0.10.0 (2026-12-20, ab 19:29)
+HA 2026.12.3, Firmware 0.9.0, Player: Music Assistant auf einem Sonos-Lautsprecher, Sprachlautstärke 20 %. Aus den aufgezeichneten Aktionen von HA und dem, was Daniel gehört hat.
+- **Ton statt Bestätigung:** Licht eingeschaltet, `confirm.wav` gespielt, `finished` nach 0,8 s.
+- **„Leiser“ bei laufender Musik:** von 36 auf 11 % gesenkt, danach 26 %. Die Antwort kam gesprochen, vermutlich weil ein Sprachmodell geantwortet hat.
+- **`voiceport.stop` während einer langen Antwort:** Das Gerät erhielt nach 2 ms `stopped`, der Lautsprecher sprach aber weiter. Music Assistant kann eine Ansage nicht abbrechen, und die Sonos-Taste beendet nur Ansagen, die Home Assistant selbst gestartet hat. Mit der Sonos-Entität als Player verstummte die Antwort sofort: `voiceport.stop`, die Taste und `stopped` innerhalb von 25 ms (19:33, Musik pausiert).
+- **Grenzen dieses Tests:** Das Sprachmodell brauchte für „leiser“ 3 s, die alte Lautstärke war also längst gemeldet und der wiederholte Befehl nicht nötig. Nicht geprüft: Absenken per Ansage, Aktivieren der Taste über den Reparaturhinweis (sie war schon aktiv), dieselbe Ansage auf mehreren Geräten.

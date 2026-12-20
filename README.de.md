@@ -98,7 +98,7 @@ action: voiceport.stop
 | **Zustand des Players** | Keine Antwort, wenn der Player nicht verfügbar ist oder seinen Zustand nicht klar meldet. |
 | **Sprachlautstärke** | Keine Antwort, wenn eine gesetzt ist, Home Assistant die Lautstärke des Players aber nicht ändern oder nicht wiederherstellen kann. Bei Sonos, Music Assistant und Squeezebox auch keine bei Sprachlautstärke 0. |
 | **Sonos** | Keine Antwort auf Lautsprechern, die keine Durchsagen beherrschen (ältere Modelle). |
-| **Music Assistant** | Dessen eigene Einstellungen für Durchsagen gelten zusätzlich: Ab Werk begrenzt es die Sprachlautstärke auf 15 bis 75 %. Ein Stopp am Voice PE bricht die Durchsage nicht ab, sie spricht zu Ende. Ein ausgeschalteter Player bleibt nach der Antwort an. |
+| **Music Assistant** | Dessen eigene Einstellungen für Durchsagen gelten zusätzlich: Ab Werk begrenzt es die Sprachlautstärke auf 15 bis 75 %. Ein Stopp am Voice PE oder mit `voiceport.stop` bricht die Durchsage nicht ab, sie spricht zu Ende. Wähle für einen Sonos-Lautsprecher stattdessen den der Sonos-Integration, dort wirkt der Stopp, auch wenn Music Assistant die Musik spielt. Ein ausgeschalteter Player bleibt nach der Antwort an. |
 | **Squeezebox und ESPHome** | Nach deren Quellcode gebaut und nur mit nachgebildeten Playern geprüft. ESPHome spricht bei Musik in deren Lautstärke statt in der Sprachlautstärke und kann die Antwort nicht abbrechen. |
 | **Andere Player** | Keine Antwort, solange dort Video, eine Playlist oder ein Medium läuft, das nur die App des Anbieters starten kann (zum Beispiel `spotify:`). |
 | **Musik beim Zuhören leiser** | Geht nur, wenn Home Assistant die Lautstärke des Players kennt und ändern kann. |
