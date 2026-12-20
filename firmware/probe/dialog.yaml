@@ -16,6 +16,7 @@ packages:
   dialog: !include ../dialog.yaml
 external_components:
   - source: components
+  - source: ../components
 esphome:
   name: vpdialog
   includes: [../dialog.h, stubs/gain.h, stubs/pcm_convert.h]
@@ -41,10 +42,6 @@ switch:
 microphone:
   - platform: probe_mic
     id: mic
-# Wie in voiceport.yaml dem Sprachassistenten nicht zugeordnet
-media_player:
-  - platform: probe_player
-    name: player
 voice_assistant:
   id: va
   microphone: mic
@@ -73,6 +70,14 @@ voice_assistant:
   on_stt_vad_end:
     - lambda: id(voice_assistant_phase) = ${voice_assist_thinking_phase_id};
     - script.execute: control_leds
+  on_intent_progress:
+    - if:
+        condition:
+          lambda: 'return !x.empty();'
+        then:
+          - lambda: id(voice_assistant_phase) = ${voice_assist_replying_phase_id};
+          - script.execute: control_leds
+          - script.execute: activate_stop_word_once
   on_tts_start:
     - if:
         condition:
@@ -96,9 +101,11 @@ script:
   - id: control_leds
     then:
       - lambda: ESP_LOGI("probe", "LED %d", id(voice_assistant_phase));
-  - id: vp_duck
+  - id: vp_chime
+    parameters:
+      url: string
     then:
-      - lambda: ESP_LOGI("probe", "DUCK");
+      - lambda: ESP_LOGI("probe", "CHIME %s", url.c_str());
   - id: vp_stop_word_on
     then:
       - lambda: ESP_LOGI("probe", "STOPWORD on");

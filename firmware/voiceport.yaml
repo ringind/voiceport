@@ -40,6 +40,8 @@ external_components:
       ref: 2d48808b3a5b3be0a236998ca8b5c10830a69d0b
     components: [voice_kit]
     refresh: never
+  - source: components
+    components: [voiceport_relay]
 
 esphome:
   includes: [dialog.h]
@@ -61,22 +63,20 @@ micro_wake_word:
     - id: !extend hey_mycroft
       model: ${wake_word_raw}/models/v2/hey_mycroft.json
 
-# Antworten gibt nur der externe Player aus, siehe dialog.yaml.
+# Antworten und Ansagen gehen an vp_relay statt an den internen Player, siehe dialog.yaml.
 voice_assistant:
-  media_player: !remove
   # HA beantwortet die Frage auch ohne Prüfergebnis, aber erst nach bis zu 4 s (Verbindung 1 s, Start 1 s,
   # Prüfung 2 s). Mit den 2 s der Basis bricht das Gerät vorher ab und die Frage geht verloren (audio.md).
   wake_word_audio:
     timeout: 5s
 
 script:
-  # Wie on_start der Basis
-  - id: vp_duck
+  # Hinweiston vor Ansagen, am Voice PE selbst (audio.md, „Ansagen“)
+  - id: vp_chime
+    parameters:
+      url: string
     then:
-      - mixer_speaker.apply_ducking:
-          id: media_mixing_input
-          decibel_reduction: 20
-          duration: 0.0s
+      - lambda: id(external_media_player).make_call().set_media_url(url).set_announcement(true).perform();
   - id: vp_stop_word_on
     then:
       - micro_wake_word.enable_model: stop

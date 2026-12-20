@@ -16,7 +16,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.voiceport import playback, status, strategy
+from custom_components.voiceport import playback, speech, status, strategy
 from custom_components.voiceport.const import EVENT_STOP, EVENT_TTS
 from custom_components.voiceport.satellite import async_get_node_name
 
@@ -374,3 +374,35 @@ async def test_node_name(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) 
     status.StatusReporter(hass, device_id, ID)(status.Status.ERROR)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert _own_logs(caplog) == [f"Cannot report {ID}: Voice PE not found"]
+
+
+@pytest.mark.parametrize("known", [True, False])
+async def test_announcement_media_is_measured_first(
+    hass: HomeAssistant,
+    player: FakePlayer,
+    device: Device,
+    monkeypatch: pytest.MonkeyPatch,
+    known: bool,
+) -> None:
+    """HA wandelt Medien je Abruf neu um, Messung und Player dürfen sich nicht stören."""
+    order: list[str] = []
+
+    async def _measure(*args: Any) -> float | None:
+        try:
+            await asyncio.sleep(0.01 if known else 60)
+            return 0.01
+        finally:
+            order.append("gemessen")
+
+    async def _play(*args: Any) -> playback.Outcome:
+        order.append("gespielt")
+        assert args[-1].done()
+        assert args[-1].result() == (0.01 if known else None)
+        return playback.Outcome.FINISHED
+
+    monkeypatch.setattr(speech, "async_measure_duration", _measure)
+    monkeypatch.setattr(speech, "async_play_and_restore", _play)
+    monkeypatch.setattr(speech, "MEDIA_TIMEOUT", 0.05)
+    device.send(url=f"{INTERNAL}/api/esphome/ffmpeg_proxy/{device.device_id}/x.mp3")
+    await device.until("finished")
+    assert order == ["gemessen", "gespielt"]

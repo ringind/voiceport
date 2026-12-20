@@ -1,6 +1,6 @@
 # Übergabe der Antwort an HA nach docs/protocol.md: Hinweg, Rückkanal, Stopp, Zeitgrenzen.
 # Eingebunden von dialog.yaml und von der Probe (probe/host.yaml).
-# Die einbindende Datei stellt das Skript vp_release_satellite(status) bereit.
+# Die einbindende Datei stellt die Skripte vp_player_started und vp_release_satellite(status) bereit.
 substitutions:
   vp_accept_ms: "5000"
   vp_start_ms: "90000"
@@ -101,6 +101,11 @@ api:
                           lambda: return !id(vp_stopping);
                         then:
                           - lambda: id(vp_playing) = status == "playing";
+                          - if:
+                              condition:
+                                lambda: return id(vp_playing);
+                              then:
+                                - script.execute: vp_player_started
                           - script.execute:
                               id: vp_watchdog
                               limit_ms: !lambda "return status == \"playing\" ? ${vp_play_ms} : ${vp_start_ms};"

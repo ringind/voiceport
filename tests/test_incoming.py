@@ -185,3 +185,24 @@ async def test_local_ip_accepted(hass: HomeAssistant) -> None:
         await hass.async_block_till_done()
     assert rejected == [REQUEST_ID]
     assert [r.url for r in speech] == [f"http://192.0.2.5:8123{PATH}"]
+
+
+MEDIA_PATH = f"/api/esphome/ffmpeg_proxy/{{}}/{TOKEN}.mp3"
+
+
+async def test_announcement_media(hass: HomeAssistant) -> None:
+    """Medien einer Ansage gelten nur für das eigene Gerät."""
+    _, speech, _, rejected = _listen(hass)
+    data = {"device_id": "eigenes"}
+    own = INTERNAL + MEDIA_PATH.format("eigenes")
+    other = INTERNAL + MEDIA_PATH.format("fremd")
+    hass.bus.async_fire(EVENT_TTS, {**data, "id": "0" * 16, "url": own})
+    hass.bus.async_fire(EVENT_TTS, {**data, "id": "1" * 16, "url": INTERNAL + PATH})
+    hass.bus.async_fire(EVENT_TTS, {**data, "id": "2" * 16, "url": other})
+    hass.bus.async_fire(EVENT_TTS, {**data, "id": "3" * 16, "url": own + "?x=1"})
+    await hass.async_block_till_done()
+    assert [(r.request_id, r.is_media) for r in speech] == [
+        ("0" * 16, True),
+        ("1" * 16, False),
+    ]
+    assert rejected == ["2" * 16, "3" * 16]

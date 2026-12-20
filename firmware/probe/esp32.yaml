@@ -29,6 +29,9 @@ voice_assistant:
         id: vp_send
         url: !lambda return x;
 script:
+  - id: vp_player_started
+    then:
+      - logger.log: "started"
   - id: vp_release_satellite
     parameters:
       status: string

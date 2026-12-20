@@ -23,7 +23,7 @@ Zeilen in [voice_assistant.cpp](https://github.com/esphome/esphome/blob/2026.6.0
 In [assist_satellite.py](https://github.com/home-assistant/core/blob/2026.12.2/homeassistant/components/esphome/assist_satellite.py) endet die Pipeline immer mit der TTS-Stufe (615), und `TTS_END` enthält die URL ohne Prüfung auf einen Player (448 bis 453). Die URL kennt HA schon bei `RUN_START` (485 bis 490).
 
 ## Folgen ohne Player
-Aus dem Quellcode abgeleitet, für Karte 06 und 23. Punkte 1, 3 und 5 löst seit Karte 27 der Abschnitt „Dialog“, Punkt 4 seit Karte 40 „Früher Start“, Punkt 2 gilt weiter:
+Aus dem Quellcode abgeleitet, für Karte 06 und 23. Alle Punkte sind gelöst: 1, 3 und 5 in „Dialog“, 4 in „Früher Start“, 2 seit Karte 41 in „Ansagen“:
 
 1. **Keine Fertigmeldung.** `VoiceAssistantAnnounceFinished` sendet das Gerät nur über den Player-Pfad (478, 754). HA setzt den Satelliten erst damit von „antwortet“ auf „bereit“ (`handle_announcement_finished`, 774). Ohne Ersatz bleibt er bis zum nächsten Durchlauf auf „antwortet“.
 2. **Keine Ansagen und keine Gespräche aus HA.** Die Funktionsmerkmale `ANNOUNCE` und `START_CONVERSATION` entfallen (`voice_assistant.h`, 168). HA fragt dann beim Verbinden auch die Wake-Word-Konfiguration nicht ab (357 bis 366). Lösung seit Karte 39: „Aktivierungswörter“.
@@ -31,8 +31,8 @@ Aus dem Quellcode abgeleitet, für Karte 06 und 23. Punkte 1, 3 und 5 löst seit
 4. **Kein früher Start.** Die URL kommt erst mit `TTS_END`, bei langen Antworten also später als im Original.
 5. **Stopp wirkt nicht.** Nach `TTS_END` ist das Gerät `IDLE`. `voice_assistant.stop` tut dann nichts, und das Stopp-Wort wird nicht scharf geschaltet, weil `activate_stop_word_once` auf den internen Player wartet. Der externe Player braucht einen eigenen Stopp-Weg.
 
-## Dialog (Karte 27, 2026-12-19)
-[dialog.h](dialog.h) hält `voice_assistant` ab `on_tts_end` im Zustand `STREAMING_RESPONSE`, bis VoicePort das Ende meldet. Das ist der Zustand, in dem das Original während der internen Ausgabe steht. `voice_assistant.is_running` bleibt wahr, deshalb arbeiten LED, Ducking, Taste, Wake Word und `on_end` der Basis ohne kopierten Code weiter. Die Automationen stehen in [dialog.yaml](dialog.yaml).
+## Dialog (Karte 27, neu gefasst in Karte 41)
+`voice_assistant` hat wieder einen Player, aber einen stummen: `vp_relay` aus [components/voiceport_relay](components/voiceport_relay/relay.h). Er gibt jede Adresse an VoicePort weiter und ist in HA nicht sichtbar. ESPHome durchläuft dadurch denselben Weg wie im Original. LED, Ducking, Taste, Wake Word, Rückfrage, Fertigmeldung an HA und `on_end` der Basis laufen ohne kopierten Code. [dialog.h](dialog.h) meldet ESPHome nur, wann der externe Player spielt und endet. Die Automationen stehen in [dialog.yaml](dialog.yaml).
 
 | Ereignis | LED | Satellit in HA | Danach |
 | --- | --- | --- | --- |
@@ -42,14 +42,15 @@ Aus dem Quellcode abgeleitet, für Karte 06 und 23. Punkte 1, 3 und 5 löst seit
 | `stopped` vom Player | Ruhe | bereit | keine Rückfrage |
 | `error` oder Frist abgelaufen | 1 s Fehler, dann Ruhe | bereit | keine Rückfrage, denn die Frage war nicht zu hören. Gilt auch, wenn VoicePort die Antwort auslässt (`SKIP`) |
 
-- **Stopp erkennen:** `voice_assistant.stop` löscht `continue_conversation_`. `hold` merkt sich den echten Wert und setzt das Feld auf wahr, `vp_watch_stop` wartet auf das Löschen.
+- **Stopp erkennen:** ESPHome ruft beim Player STOP auf, `on_cancel` sendet `voiceport_stop` und beendet den Dialog sofort.
 - **Keine Rückfrage** bei stummgeschaltetem Mikrofon oder klingelndem Timer.
 - **Stopp-Wort:** `activate_stop_word_once` der Basis wird abgebrochen. Es würde das Stopp-Wort nach 6 s ein- und gleich wieder ausschalten. Ein Timer, der während der Antwort ausgeschaltet wird, schaltet es wie im Original ab, Taste und Wake Word wirken weiter.
-- **Bei ESPHome-Updates prüfen:** dialog.h greift auf `state_`, `desired_state_`, `set_state_after_mic_stop_`, `continue_conversation_`, `tts_response_url_` und `dest_addr_` zu. `VoiceAssistant` ist seit 2026.12 `final`, deshalb geschieht das über explizite Template-Instanziierung statt über eine abgeleitete Klasse. Fehlen sie, scheitert der Build. Ändert sich nur ihr Ablauf, fällt es erst in der Dialogprobe auf.
+- **Zeitgrenze von ESPHome:** `tts_playback_start_timeout` steht auf 100 s, über der Summe der VoicePort-Grenzen bis zum Start (95 s). Nach einem Fehler von HA oder einem Verbindungsabbruch löscht ESPHome die Grenze nicht, sie würde einen späteren Dialog abbrechen. `abandon` sorgt dafür.
+- **Bei ESPHome-Updates prüfen:** dialog.h greift auf `state_`, `desired_state_`, `set_state_after_mic_stop_`, `continue_conversation_`, `run_active_` und `media_player_response_state_` zu. `VoiceAssistant` ist seit 2026.12 `final`, deshalb geschieht das über explizite Template-Instanziierung statt über eine abgeleitete Klasse. Fehlen sie, scheitert der Build. Ändert sich nur ihr Ablauf, fällt es erst in der Dialogprobe auf.
 - **Rückfrage:** Das Mikrofon öffnet erst nach `finished`, also nach der Wiederherstellung des Players. Läuft dort wieder Musik, hört das Gerät sie mit.
-- **Am Gerät (36):** Rückfrage funktioniert, der Abstand ist in docs/checks.md, „Gerätetest“, gemessen. Nicht gezielt geprüft: ob die Stimme aus dem externen Lautsprecher Stopp-Wort oder Wake Word auslöst (das Gerät kennt dieses Signal nicht und kann es nicht herausrechnen).
+- **Am Gerät (36, alte Fassung):** Rückfrage funktioniert, der Abstand ist in docs/checks.md, „Gerätetest“, gemessen. Nicht gezielt geprüft: ob die Stimme aus dem externen Lautsprecher Stopp-Wort oder Wake Word auslöst (das Gerät kennt dieses Signal nicht und kann es nicht herausrechnen). Die Fassung aus Karte 41 ist am Gerät noch nicht geprüft.
 
-Nachweis: Dialogprobe am Rechner mit dem echten `voice_assistant.cpp` und der echten dialog.yaml, ohne Fehler (zuletzt Karte 40, mit den Fällen für „Früher Start“). Nachgebildet sind Mikrofon, Tonpuffer, Stopp-Wort-Modell und die übernommenen Automationen der Basis. Im Ordner `firmware/probe/` (besser in einer Kopie von `firmware/` außerhalb des Projekts):
+Nachweis: Dialogprobe am Rechner mit dem echten `voice_assistant.cpp` und der echten dialog.yaml, ohne Fehler (zuletzt Karte 41, 70 Prüfungen). Nachgebildet sind Mikrofon, Tonpuffer, Stopp-Wort-Modell und die übernommenen Automationen der Basis. Im Ordner `firmware/probe/` (besser in einer Kopie von `firmware/` außerhalb des Projekts):
 
 ```sh
 uvx --python 3.13 --from esphome==2026.12.1 python prepare.py
@@ -62,16 +63,25 @@ kill %1
 ## Früher Start (Karte 40, 2026-12-19)
 HA schickt `INTENT_PROGRESS` nur, wenn die Antwort länger als 60 Zeichen wird und die TTS streamen kann. Dann liefert die URL aus `RUN_START` schon Ton, während der Agent noch schreibt. `on_intent_progress` übergibt sie sofort, `on_tts_end` übergibt dann nicht noch einmal.
 - **Kurze Antworten** laufen wie bisher über `on_tts_end`.
-- **Ende vor `on_tts_end`** (abgelehnt oder gestoppt): `vp_early_end` merkt sich die Meldung, `on_tts_end` gibt den Dialog damit frei.
-- **Stopp, während der Agent schreibt:** `INTENT_END` überschreibt `continue_conversation_`, daran ist der Stopp nicht zu erkennen. Jedes Stoppsignal löscht aber `dest_addr_`. `mark_early` setzt das Feld, das nach der Aufnahme niemand mehr braucht, `vp_watch_early` wartet auf das Löschen. Ein Fehler des Agenten stoppt die Antwort auf demselben Weg.
-- **`USE_MEDIA_PLAYER`** muss im Build gesetzt sein, sonst gibt es `tts_response_url_` nicht. Die Dialogprobe hat dafür einen stummen Player.
+- **Ende vor `on_tts_end`** (zum Beispiel abgelehnt): `vp_early_end` merkt sich die Meldung, `on_tts_end` gibt den Dialog damit frei.
+- **Stopp, während der Agent schreibt:** wie bei jeder Antwort sofort. ESPHome bricht dabei auch den Lauf in HA ab. Kommt `TTS_END` trotzdem noch, beendet `on_tts_end` den Dialog gleich wieder und HA erhält eine zweite, folgenlose Fertigmeldung.
+- **Fehler des Agenten:** `vp_watch_early` stoppt die Antwort.
+
+## Ansagen (Karte 41, 2026-12-20)
+Der zugeordnete stumme Player genügt, damit ESPHome `ANNOUNCE` und `START_CONVERSATION` meldet. `on_announce` gibt ihm dann nacheinander Hinweiston und Ansage, `on_speech` schickt die Ansage über `voiceport_tts` wie eine Antwort. HA wartet, bis `finished` kommt. Bei `start_conversation` und `ask_question` hört das Gerät danach zu.
+- **Hinweiston:** spielt der Voice PE selbst (`vp_chime`), nur die Sprache kommt von der Box. Zwei Aufträge nacheinander würden an der Box eine Pause erzeugen. Bei einem sehr schnellen Player können sich beide überlagern.
+- **Eigene Medien (`media_id`)** leitet HA über den Umwandler von ESPHome (`/api/esphome/ffmpeg_proxy/`). Das nimmt die Integration erst seit Karte 41 an, ältere lehnen mit `error` ab. Ansagen mit Text gehen auch mit 0.7.0.
+- **Ansage während einer Antwort** löst sie ab, wie im Original.
+- **Aktivierungswörter** liest HA wieder selbst. `wake_words.py` bleibt für Geräte mit Firmware bis 0.7.0.
+- **Grenze:** Hört das Gerät nach `ask_question` nicht zu (Stopp, Fehler, stumm), wartet HA ohne Zeitgrenze auf die Antwort. Nach einem Stopp ist das auch im Original so.
+- **Nach dem Flashen** muss der ESPHome-Eintrag in HA einmal neu geladen werden, falls die neuen Merkmale nicht erscheinen (aus dem Quellcode abgeleitet, nicht geprüft).
 
 ## Ohne Pause sprechen (Karte 40, 2026-12-20)
 Die Basis 26.12.0 hält mit `wake_word_audio` die letzten 1,5 s Ton vor und schickt sie beim Start mit. HA prüft das Aktivierungswort noch einmal und schneidet es ab, der Rest geht an die Spracherkennung. Aktivierungston und 300 ms Wartezeit entfallen dann.
 - **Nur wenn HA den Ton anfordert** (`is_wake_word_audio_active()`): „Next-generation voice“ in HA Labs muss an sein und die App „Voice Support“ alle gewählten Aktivierungswörter prüfen können. Sonst verhält sich das Gerät wie früher, mit Ton und Wartezeit.
-- **`wake_words.py` ist nötig:** Ohne `ANNOUNCE` fragt HA die Aktivierungswörter nicht selbst ab und weiß dann nicht, dass es den Ton anfordern soll. VoicePort stößt die Abfrage an (`_update_satellite_config`).
+- **`wake_words.py` ist mit Firmware bis 0.7.0 nötig:** Ohne `ANNOUNCE` fragt HA die Aktivierungswörter nicht selbst ab und weiß dann nicht, dass es den Ton anfordern soll. VoicePort stößt die Abfrage an (`_update_satellite_config`).
 - **Wartezeit 5 s statt 2 s:** Gerät (Basis) und HA warten beide 2 s auf die Prüfung durch „Voice Support“. Das Gerät bricht dabei zuerst ab (`wake-word-verification-timeout`), und die Frage geht verloren. HA dagegen macht nach seiner Frist ohne Ergebnis weiter. Deshalb setzt voiceport.yaml `wake_word_audio: timeout: 5s`, mehr als HAs höchstens 4 s (Verbindung 1 s, Start 1 s, Prüfung 2 s).
-- **Schnelle Antworten:** Kommt `TTS_END`, während das Mikrofon noch schließt, steht der nächste Zustand seit 2026.12 erst in `desired_state_`. `hold`, `is_held` und `early_url` berücksichtigen das.
+- **Schnelle Antworten:** Kommt `TTS_END`, während das Mikrofon noch schließt, steht der nächste Zustand seit 2026.12 erst in `desired_state_`. `is_held` berücksichtigt das.
 - **Grenze der Dialogprobe:** Sie bildet `micro_wake_word` und den Tonpuffer nicht nach. Das Sprechen ohne Pause ist nur am Gerät prüfbar.
 
 ## Nachweis
@@ -87,6 +97,8 @@ Im vorbereiteten Ordner `build/upstream` (README.md, Abschnitt „Original bauen
 `esphome compile --only-generate` mit ESPHome 2026.6.0 lief erfolgreich. In der erzeugten `main.cpp` hängt die Aktion an `va->get_tts_end_trigger()`, und `va->set_media_player(...)` fehlt. Gegenprobe mit der Originalkonfiguration: Der Aufruf ist dort vorhanden. Es wurde kein Firmware-Abbild gebaut und nichts geflasht. Die Logzeile nur zum Testen verwenden, denn die URL enthält ein Zugriffstoken.
 
 ## Aktivierungswörter (Karte 39, 2026-12-19)
+Gilt für Firmware bis 0.7.0. Seit Karte 41 meldet das Gerät `ANNOUNCE` und HA fragt selbst.
+
 Die ESPHome-Integration legt „Aktivierungswort“ und „Aktivierungswort 2“ immer an, füllt sie aber nur bei `ANNOUNCE` (`async_added_to_hass` in `esphome/assist_satellite.py`, HA 2026.12.2). Die Firmware beantwortet die Abfrage auch ohne `ANNOUNCE` und speichert die aktiven Wörter selbst (`WakeWordModel::enable`).
 - **Lösung:** `custom_components/voiceport/wake_words.py` stößt die Abfrage nach jeder Verbindung an (`_update_satellite_config`). Alles Weitere macht ESPHome wie im Original: Auswahl, „keins“, zweites Wort startet „Assistent 2“. Die Firmware bleibt unverändert.
 - **Verworfen:** eigene Auswahlfelder in der Firmware. HA ordnet das gesprochene Wort nur über die eigenen Felder einem Assistenten zu, das zweite Wort hätte immer „Assistent 1“ gestartet. `ANNOUNCE` zu melden würde Ansagen erlauben, die das Gerät nicht ausführt.

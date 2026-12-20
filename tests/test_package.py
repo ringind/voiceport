@@ -91,11 +91,21 @@ def test_firmware_archive(archives: tuple[Path, Path]) -> None:
                 assert path.resolve().relative_to(ROOT).as_posix() in names | {"LICENSE"}, (name, link)
 
 
+def test_firmware_archive_has_whole_component() -> None:
+    """Keine Datei der eigenen ESPHome-Komponente fehlt im Archiv."""
+    files = {
+        path.relative_to(ROOT).as_posix()
+        for path in (ROOT / "firmware" / "components").rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
+    }
+    assert files and files <= set(package.FIRMWARE_FILES)
+
+
 def test_separate(archives: tuple[Path, Path]) -> None:
     """Kein Teil enthält Dateien des anderen."""
     integration, firmware = map(_names, archives)
     assert not any("firmware" in name for name in integration)
-    assert not any(name.endswith(".py") for name in firmware)
+    assert not any("custom_components" in name for name in firmware)
 
 
 def test_integration_imports_without_firmware(

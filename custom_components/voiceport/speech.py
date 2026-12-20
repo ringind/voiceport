@@ -17,6 +17,10 @@ from .strategy import SkipReason, Strategy, check_player
 
 _LOGGER = logging.getLogger(__name__)
 
+# Seconds to measure the media of an announcement before it is played. Longer media
+# is played without a known length.
+MEDIA_TIMEOUT = 10
+
 
 async def async_play_speech(
     hass: HomeAssistant,
@@ -61,11 +65,19 @@ async def async_play_speech(
         audio_since = hass.loop.time()
 
     # In parallel, so that measuring does not delay the response.
-    duration = hass.async_create_background_task(
+    duration: asyncio.Future[float | None] = hass.async_create_background_task(
         async_measure_duration(hass, request.url, _async_audio),
         f"voiceport length {request.request_id}",
     )
     try:
+        if request.is_media:
+            # Not in parallel, see SpeechRequest.
+            await asyncio.wait([duration], timeout=MEDIA_TIMEOUT)
+            if not duration.done():
+                duration.cancel()
+                await asyncio.wait([duration])
+                duration = hass.loop.create_future()
+                duration.set_result(None)
         if strategy is Strategy.ANNOUNCE:
             outcome = await async_play_announcement(
                 _announce, duration, lambda: audio_since

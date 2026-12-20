@@ -4,9 +4,11 @@ import asyncio
 import re
 import time
 
-from aioesphomeapi import APIClient, VoiceAssistantEventType as E
+from aioesphomeapi import APIClient, MediaPlayerInfo, VoiceAssistantEventType as E, VoiceAssistantFeature as F
 
 URL = "http://ha.test/api/tts_proxy/probe.mp3"
+MEDIA = "http://ha.test/api/esphome/ffmpeg_proxy/geraet/medium.mp3"
+CHIME = "http://ha.test/api/esphome/ffmpeg_proxy/geraet/ton.mp3"
 IDLE, WAIT, LISTEN, THINK, REPLY, ERROR = 1, 2, 3, 4, 5, 11
 failed = 0
 
@@ -23,11 +25,13 @@ class Ha:
     def __init__(self):
         self.trace = []
         self.ids = []
+        self.urls = []
 
     async def connect(self):
         self.client = client = APIClient("127.0.0.1", 16054, None)
         await client.connect(login=True)
         entities, [self.action] = await client.list_entities_services()
+        self.players = [e for e in entities if isinstance(e, MediaPlayerInfo)]
         self.keys = {e.name: e.key for e in entities}
         client.subscribe_service_calls(self._event)
         client.subscribe_logs(self._log, log_level=5)
@@ -58,6 +62,7 @@ class Ha:
         kind = call.service.removeprefix("esphome.voiceport_")
         if kind == "tts":
             self.ids.append(call.data["id"])
+            self.urls.append(call.data["url"])
         self.trace.append(kind)
 
     def _log(self, message):
@@ -69,6 +74,8 @@ class Ha:
                 self.trace.append(led)
         elif match := re.search(r"(BASIS STOPWORD|STOPWORD \w+)", text):
             self.trace.append(match[1])
+        elif "CHIME" in text:
+            self.trace.append("chime")
 
     async def until(self, item, count=1, timeout=8):
         end = time.monotonic() + timeout
@@ -82,6 +89,15 @@ class Ha:
 
     def leds(self):
         return [x for x in self.trace if isinstance(x, int)]
+
+    def announce(self, url=URL, chime=CHIME, conversation=False):
+        """Wie HA: wartet auf die Fertigmeldung des Geräts."""
+        self.trace.clear()
+        return asyncio.create_task(
+            self.client.send_voice_assistant_announcement_await_response(
+                url, 20, "Ansage", start_conversation=conversation, preannounce_media_id=chime
+            )
+        )
 
     def wake(self):
         self.client.button_command(self.keys["wake"])
@@ -325,7 +341,8 @@ async def main():
     await ha.until("abort")
     await ha.written()
     await ha.until(IDLE)
-    check("Stopp knapp vor dem Ende des Agenten: bereit", ha.count("stop") == 1 and ha.count("ready") == 1, ha.trace)
+    # TTS_END nach dem Stopp hält das Gerät noch einmal kurz, die zweite Fertigmeldung ist für HA folgenlos.
+    check("Stopp knapp vor dem Ende des Agenten: bereit", ha.count("stop") == 1 and ha.count("ready") in (1, 2), ha.trace)
     await ha.status("stopped")
 
     await ha.think()
@@ -342,6 +359,72 @@ async def main():
     await ha.until(IDLE)
     check("Agent scheitert nach dem Start: Antwort gestoppt, Fehleranzeige", ERROR in ha.trace, ha.trace)
     await ha.status("stopped")
+
+    flags = (await ha.client.device_info()).voice_assistant_feature_flags
+    check("Gerät meldet Ansagen und Gespräche", flags & F.ANNOUNCE and flags & F.START_CONVERSATION, flags)
+    check("Stummer Player ist in HA nicht sichtbar", not ha.players, ha.players)
+
+    for url, chime in ((URL, CHIME), (MEDIA, "")):
+        task = ha.announce(url, chime)
+        await ha.until("tts")
+        check("Ansage: Adresse übergeben, Hinweiston am Gerät", ha.urls[-1] == url and ha.count("chime") == bool(chime), ha.trace)
+        await ha.status("accepted")
+        await ha.status("playing")
+        await ha.until("STOPWORD on")
+        await asyncio.sleep(0.3)
+        check("Ansage: HA wartet, LED antwortet", not task.done() and ha.leds() == [REPLY], ha.trace)
+        await ha.status("finished")
+        await asyncio.wait_for(task, 2)
+        await ha.until(IDLE)
+        await asyncio.sleep(0.2)
+        check("Ansage: Ende ohne Zuhören", ha.count("start") == 0 and ha.count("tts") == 1 and ha.count("stop") == 0 and "STOPWORD off" in ha.trace, ha.trace)
+
+    task = ha.announce(conversation=True)
+    await ha.until("tts")
+    await ha.status("playing")
+    await asyncio.sleep(0.3)
+    check("Gespräch: hört erst nach der Ansage zu", ha.count("start") == 0, ha.trace)
+    await ha.status("finished")
+    await asyncio.wait_for(task, 2)
+    await ha.speak(start=False)
+    check("Gespräch: Antwort des Agenten übergeben", ha.count("tts") == 2, ha.trace)
+    await ha.status("finished")
+    await ha.until(IDLE)
+
+    for status in ("wake", "error", "timeout"):
+        task = ha.announce(conversation=True)
+        await ha.until("tts")
+        if status == "wake":
+            await ha.status("playing")
+            ha.wake()
+            await ha.until("stop")
+        elif status == "error":
+            await ha.status("error")
+        await asyncio.wait_for(task, 4)
+        await ha.until(IDLE)
+        await asyncio.sleep(0.2)
+        check(f"Gespräch, {status}: HA frei, kein Zuhören", ha.count("start") == 0 and (ERROR in ha.trace) == (status != "wake"), ha.trace)
+
+    await ha.speak()
+    await ha.status("playing")
+    task = ha.announce(chime="")
+    await ha.until("tts")
+    check("Ansage während einer Antwort löst sie ab", ha.count("stop") == 1 and not await ha.status("stopped", -2), ha.trace)
+    await ha.status("playing")
+    await asyncio.sleep(0.3)
+    check("Ansage während einer Antwort: hält", not task.done() and IDLE not in ha.trace, ha.trace)
+    await ha.status("finished")
+    await asyncio.wait_for(task, 2)
+    await ha.until(IDLE)
+
+    ha.switch("mute", True)
+    task = ha.announce(conversation=True)
+    await ha.until("tts")
+    await ha.status("finished")
+    await asyncio.wait_for(task, 2)
+    await ha.until(IDLE)
+    check("Gespräch bei stummem Mikrofon: nur die Ansage", ha.count("start") == 0, ha.trace)
+    ha.switch("mute", False)
 
     await ha.speak()
     check("Danach wieder normaler Ablauf", ha.count("tts") == 1, ha.trace)
@@ -391,5 +474,5 @@ async def main():
     print("Fehlgeschlagen:", failed)
 
 
-asyncio.run(asyncio.wait_for(main(), 90))
+asyncio.run(asyncio.wait_for(main(), 150))
 raise SystemExit(bool(failed))

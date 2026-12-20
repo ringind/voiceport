@@ -25,15 +25,24 @@ ID_PATTERN = re.compile(r"[0-9a-f]{16}")
 # Home Assistant names the stream "<random token>.<file extension>".
 TTS_PATH_PATTERN = re.compile(r"/api/tts_proxy/[A-Za-z0-9_-]+\.[A-Za-z0-9]+")
 
+# Media of an announcement, converted by ESPHome for one device. The device ID comes
+# before the random token.
+MEDIA_PATH_PATTERN = re.compile(
+    r"/api/esphome/ffmpeg_proxy/([A-Za-z0-9_-]+)/[A-Za-z0-9_-]+\.[A-Za-z0-9]+"
+)
+
 
 @dataclass(frozen=True, slots=True)
 class SpeechRequest:
-    """One validated response to play."""
+    """One validated response or announcement to play."""
 
     device_id: str
     request_id: str
     # Not in repr, so that logging a request cannot leak the token.
     url: str = field(repr=False)
+    # Media instead of speech. Home Assistant converts it anew for every request and
+    # ends a conversion that is still running, so it must not be loaded twice at once.
+    is_media: bool = False
 
 
 class InvalidEventError(Exception):
@@ -49,8 +58,10 @@ def parse_request_id(data: dict[str, Any]) -> str:
 
 
 @callback
-def async_parse_tts_url(hass: HomeAssistant, data: dict[str, Any]) -> str:
-    """Return the validated TTS URL of an event."""
+def async_parse_url(
+    hass: HomeAssistant, data: dict[str, Any], device_id: str
+) -> tuple[str, bool]:
+    """Return the validated URL of an event and whether it is media, not speech."""
     value = data.get("url")
     if not isinstance(value, str) or not value:
         raise InvalidEventError("missing URL")
@@ -65,13 +76,15 @@ def async_parse_tts_url(hass: HomeAssistant, data: dict[str, Any]) -> str:
             "URL does not belong to this Home Assistant, check the internal and"
             " external URL in its network settings"
         )
+    media = MEDIA_PATH_PATTERN.fullmatch(url.raw_path)
+    is_media = media is not None and media[1] == device_id
     if (
-        not TTS_PATH_PATTERN.fullmatch(url.raw_path)
+        not (is_media or TTS_PATH_PATTERN.fullmatch(url.raw_path))
         or url.raw_query_string
         or url.raw_fragment
     ):
-        raise InvalidEventError("URL is not a TTS stream")
-    return str(url)
+        raise InvalidEventError("URL is not a TTS stream or announcement")
+    return str(url), is_media
 
 
 @callback
@@ -98,13 +111,17 @@ def async_listen(
         request_id: str | None = None
         try:
             request_id = parse_request_id(event.data)
-            url = async_parse_tts_url(hass, event.data)
+            url, is_media = async_parse_url(hass, event.data, device_id)
         except InvalidEventError as err:
             _LOGGER.warning("Rejected response of %s: %s", entry.title, err)
             if request_id is not None:
                 on_reject(request_id)
             return
-        on_speech(SpeechRequest(device_id=device_id, request_id=request_id, url=url))
+        on_speech(
+            SpeechRequest(
+                device_id=device_id, request_id=request_id, url=url, is_media=is_media
+            )
+        )
 
     @callback
     def _async_stop(event: Event) -> None:

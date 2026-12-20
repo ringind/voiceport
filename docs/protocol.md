@@ -13,15 +13,15 @@ Das Gerät übergibt, nicht HA. Hinweg ist ein ESPHome-Ereignis, Rückkanal eine
 Seit Karte 40 starten lange Antworten (über 60 Zeichen) wie im Original schon, während der Agent noch schreibt ([audio.md](../firmware/audio.md), „Früher Start“).
 
 ## Hinweg: `esphome.voiceport_tts`
-Ausgelöst in `on_tts_end`, bei langen Antworten schon in `on_intent_progress`, genau einmal je Antwort.
+Ausgelöst, sobald ESPHome die Antwort abspielen will (`TTS_END`, bei langen Antworten schon `INTENT_PROGRESS`), und seit Karte 41 bei Ansagen aus HA. Genau einmal je Antwort oder Ansage.
 
 | Feld | Inhalt |
 | --- | --- |
 | `device_id` | Von HA ergänzt, bestimmt den Satelliten. Das Gerät darf das Feld nicht selbst senden, es würde den Wert überschreiben |
 | `id` | 16 Hexzeichen, vom Gerät je Antwort zufällig erzeugt. Eindeutig zusammen mit `device_id` |
-| `url` | Vollständige TTS-URL aus `TTS_END`, beim frühen Start dieselbe aus `RUN_START` |
+| `url` | Vollständige TTS-URL aus `TTS_END`, beim frühen Start dieselbe aus `RUN_START`. Bei Ansagen mit eigenen Medien die Adresse des Umwandlers von ESPHome |
 
-Die Integration nimmt nur Ereignisse des eingerichteten Geräts an, verlangt nicht leere Felder und eine URL dieser HA-Instanz unter `/api/tts_proxy/`. Bereits bekannte IDs ignoriert sie.
+Die Integration nimmt nur Ereignisse des eingerichteten Geräts an, verlangt nicht leere Felder und eine URL dieser HA-Instanz unter `/api/tts_proxy/` oder, seit Karte 41, unter `/api/esphome/ffmpeg_proxy/<eigene device_id>/`. Der Umwandler beendet bei jedem Abruf den vorigen. Die Integration misst die Dauer solcher Medien deshalb vor der Wiedergabe statt gleichzeitig, höchstens 10 s. Bereits bekannte IDs ignoriert sie.
 
 ## Rückkanal: Aktion `voiceport_status`
 In HA heißt sie `esphome.<gerätename>_voiceport_status`, Bindestriche im Namen werden zu Unterstrichen. Parameter `id` und `status`, beide Text.
@@ -36,7 +36,7 @@ In HA heißt sie `esphome.<gerätename>_voiceport_status`, Bindestriche im Namen
 
 Je ID genau eine Endmeldung, und zwar erst nach der Wiederherstellung des Players. Ursachen stehen nur im HA-Protokoll, ohne URL und Text. Das Gerät quittiert jeden Aufruf (`api.respond`). Bei `unknown_id` oder `unknown_status` wirft die HA-Aktion `HomeAssistantError`. Das gilt als veraltet, nicht wiederholen.
 
-Nach jedem Ende, auch bei Zeitüberschreitung, und sofort beim Stopp am Gerät sendet das Gerät selbst genau einmal `VoiceAssistantAnnounceFinished`. Damit wechselt der Satellit in HA von „antwortet“ auf „bereit“ ([assist_satellite.py](https://github.com/home-assistant/core/blob/2026.12.2/homeassistant/components/esphome/assist_satellite.py), 774 bis 778).
+Nach jedem Ende, auch bei Zeitüberschreitung, und sofort beim Stopp am Gerät sendet das Gerät selbst `VoiceAssistantAnnounceFinished`. Damit wechselt der Satellit in HA von „antwortet“ auf „bereit“ ([assist_satellite.py](https://github.com/home-assistant/core/blob/2026.12.2/homeassistant/components/esphome/assist_satellite.py), 774 bis 778).
 
 ## Stopp: `esphome.voiceport_stop`
 Taste, Stopp-Wort oder Wake Word während eines offenen Auftrags senden dieses Ereignis einmal mit derselben `id`. Das Gerät ist danach sofort bereit und wartet nur noch für das Protokoll auf die Endmeldung. Die Integration bricht ab oder entfernt den Auftrag aus der Warteschlange, stellt den Player wieder her und meldet `stopped`. Kommt eine neue Antwort, während ein Auftrag offen ist, sendet das Gerät zuerst den Stopp für den alten. Unbekannte IDs ignoriert die Integration.

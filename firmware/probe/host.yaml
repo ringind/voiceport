@@ -13,6 +13,9 @@ logger:
 api:
   port: 16053
 script:
+  - id: vp_player_started
+    then:
+      - logger.log: "started"
   - id: vp_release_satellite
     parameters:
       status: string
