@@ -1,4 +1,7 @@
-"""Play a response as a native announcement, see docs/checks.md "Native Ansage"."""
+"""Play a response as a native announcement, see docs/checks.md "Native Ansage".
+
+For Music Assistant see docs/music_assistant.md.
+"""
 
 import logging
 from typing import Any
@@ -17,9 +20,15 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
+from .strategy import MUSIC_ASSISTANT
+
 _LOGGER = logging.getLogger(__name__)
 
 CANCEL_BUTTON = "cancel_announcement"
+
+# Action of the Music Assistant integration. Its code cannot be imported, because its
+# requirements are only installed if it is set up.
+SERVICE_PLAY_ANNOUNCEMENT = "play_announcement"
 
 
 async def async_announce_sonos(
@@ -85,4 +94,29 @@ async def async_cancel_sonos(hass: HomeAssistant, entity_id: str) -> None:
         "The response on %s plays to its end, because its button to cancel"
         " announcements is disabled",
         entity_id,
+    )
+
+
+async def async_announce_music_assistant(
+    hass: HomeAssistant, entity_id: str, url: str, speech_volume: int | None
+) -> None:
+    """Let Music Assistant play the response and continue its queue afterwards.
+
+    Returns when the response has ended and the player is restored. Cancelling this
+    does not silence the player, Music Assistant has no command for that. Errors can
+    contain the URL with its token and must not be logged.
+    """
+    if speech_volume == 0:
+        # Music Assistant would raise it to the minimum of the player.
+        raise ValueError("Music Assistant cannot announce at volume 0")
+    data: dict[str, Any] = {
+        ATTR_ENTITY_ID: entity_id,
+        "url": url,
+        # By default, Music Assistant plays a chime before speech.
+        "use_pre_announce": False,
+    }
+    if speech_volume is not None:
+        data["announce_volume"] = speech_volume
+    await hass.services.async_call(
+        MUSIC_ASSISTANT, SERVICE_PLAY_ANNOUNCEMENT, data, blocking=True
     )

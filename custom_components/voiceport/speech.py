@@ -6,14 +6,23 @@ from collections.abc import Callable
 
 from homeassistant.core import HomeAssistant, callback
 
-from .announce import async_announce_sonos, async_cancel_sonos
+from .announce import (
+    async_announce_music_assistant,
+    async_announce_sonos,
+    async_cancel_sonos,
+)
 from .duration import async_measure_duration
 from .incoming import SpeechRequest
-from .playback import START_TIMEOUT, Outcome, async_play_announcement
+from .playback import (
+    START_TIMEOUT,
+    Outcome,
+    async_play_announcement,
+    async_play_reported_announcement,
+)
 from .player_state import async_capture_player
 from .restore import async_play_and_restore
 from .status import Status
-from .strategy import SkipReason, Strategy, check_player
+from .strategy import MUSIC_ASSISTANT, SkipReason, Strategy, check_player
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -57,12 +66,17 @@ async def async_play_speech(
         announced = True
         _async_started()
 
+    async def _announce_music_assistant() -> None:
+        await async_announce_music_assistant(hass, player, request.url, speech_volume)
+
+    audio = asyncio.Event()
     audio_since: float | None = None
 
     @callback
     def _async_audio() -> None:
         nonlocal audio_since
         audio_since = hass.loop.time()
+        audio.set()
 
     # In parallel, so that measuring does not delay the response.
     duration: asyncio.Future[float | None] = hass.async_create_background_task(
@@ -78,7 +92,11 @@ async def async_play_speech(
                 await asyncio.wait([duration])
                 duration = hass.loop.create_future()
                 duration.set_result(None)
-        if strategy is Strategy.ANNOUNCE:
+        if strategy is Strategy.ANNOUNCE and before.platform == MUSIC_ASSISTANT:
+            outcome = await async_play_reported_announcement(
+                _announce_music_assistant, duration, audio, _async_started
+            )
+        elif strategy is Strategy.ANNOUNCE:
             outcome = await async_play_announcement(
                 _announce, duration, lambda: audio_since
             )
@@ -95,6 +113,12 @@ async def async_play_speech(
     except asyncio.CancelledError:
         if announced:
             await async_cancel_sonos(hass, player)
+        elif started and before.platform == MUSIC_ASSISTANT:
+            _LOGGER.info(
+                "The response on %s plays to its end, because Music Assistant cannot"
+                " cancel announcements",
+                player,
+            )
         raise
     finally:
         duration.cancel()

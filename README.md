@@ -27,17 +27,21 @@ Im Zweifel lässt VoicePort die laufende Wiedergabe in Ruhe und die Antwort entf
 | Player | Nichts läuft | Musik läuft | Musik ist pausiert |
 | --- | --- | --- | --- |
 | **Sonos** | Antwort | Antwort, Sonos senkt die Musik selbst ab | Antwort, Musik bleibt pausiert |
+| **Music Assistant** (nach Version 0.7.0, noch nicht am Gerät geprüft) | Antwort | Antwort, Music Assistant senkt die Musik ab oder hält sie an und setzt sie fort | Antwort, Musik bleibt pausiert |
 | **Andere, einfaches Medium** (Webradio oder Datei per `http(s)` oder Medienquelle) | Antwort | Antwort, danach startet das Medium wieder. Dateien an der alten Stelle, Radio live | keine Antwort |
-| **Andere mit möglicher Warteschlange** (kann Titel wechseln, mischen oder einreihen, zum Beispiel viele Streaming-Player und Music Assistant) | Antwort | keine Antwort | keine Antwort |
+| **Andere mit möglicher Warteschlange** (kann Titel wechseln, mischen oder einreihen, zum Beispiel viele Streaming-Player) | Antwort | keine Antwort | keine Antwort |
 | **Gruppen in Home Assistant**, Player ohne Medienwiedergabe oder mit nur angenommenem Zustand | nie | nie | nie |
 
 Außerdem entfällt die Antwort,
 - wenn der Player nicht verfügbar ist oder seinen Zustand nicht klar meldet,
 - wenn eine Sprachlautstärke gesetzt ist, Home Assistant die Lautstärke des Players aber nicht ändern oder nicht wiederherstellen kann,
-- bei Sonos, wenn die Sprachlautstärke 0 ist oder der Lautsprecher keine Durchsagen beherrscht (ältere Modelle),
+- bei Sonos und Music Assistant, wenn die Sprachlautstärke 0 ist,
+- bei Sonos, wenn der Lautsprecher keine Durchsagen beherrscht (ältere Modelle),
 - wenn auf anderen Playern Video, eine Playlist oder ein Medium läuft, das nur die App des Anbieters starten kann (zum Beispiel `spotify:`).
 
 Ohne gesetzte Sprachlautstärke bleibt der Pegel des Players unverändert, Sonos wählt ihn dann selbst. Änderst du während einer Antwort die Lautstärke, gilt deine Wahl.
+
+**Bei Music Assistant** gelten zusätzlich dessen Einstellungen für Durchsagen am jeweiligen Player: Es begrenzt die Sprachlautstärke ab Werk auf 15 bis 75 %. Ohne gesetzte Sprachlautstärke bestimmt es sie selbst. Ein Stopp am Voice PE bricht die Durchsage dort nicht ab, sie spricht zu Ende. Ein ausgeschalteter Player bleibt nach der Antwort an.
 
 VoicePort senkt laufende Musik auf 30 % ihrer Lautstärke, solange der Voice PE zuhört. Das lässt sich in den Optionen abschalten. Vor 0.7.0 eingerichtete Einträge behalten ihre Einstellung. So versteht er dich besser. Vor der Antwort gilt wieder die alte Lautstärke. Das geht nur, wenn Home Assistant die Lautstärke des Players kennt und ändern kann.
 

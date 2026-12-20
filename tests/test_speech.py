@@ -406,3 +406,87 @@ async def test_announcement_media_is_measured_first(
     device.send(url=f"{INTERNAL}/api/esphome/ffmpeg_proxy/{device.device_id}/x.mp3")
     await device.until("finished")
     assert order == ["gemessen", "gespielt"]
+
+
+class MusicAssistant:
+    """Die Aktion von Music Assistant, die erst am Ende der Durchsage zurückkehrt."""
+
+    def __init__(self, hass: HomeAssistant, player: FakePlayer) -> None:
+        self.calls: list[dict[str, Any]] = []
+        self.volumes: list[float] = []
+        self.end = asyncio.Event()
+        self.error: Exception | None = None
+        self.hass = hass
+        hass.states.async_remove(PLAYER)
+        er.async_get(hass).async_get_or_create(
+            "media_player", "music_assistant", "ma_1", suggested_object_id="kueche"
+        )
+        player.change(
+            supported_features=player.supported_features
+            | Feature.MEDIA_ANNOUNCE
+            | Feature.NEXT_TRACK
+        )
+        hass.services.async_register(
+            "music_assistant", "play_announcement", self._announce
+        )
+
+    async def _announce(self, call: ServiceCall) -> None:
+        self.calls.append(dict(call.data))
+        self.volumes.append(self.hass.states.get(PLAYER).attributes["volume_level"])
+        if self.error is not None:
+            raise self.error
+        await self.end.wait()
+
+
+async def test_music_assistant(
+    hass: HomeAssistant, player: FakePlayer, device: Device
+) -> None:
+    """Karte 42: Antwort bei laufender Musik, „finished“ erst mit deren Ende."""
+    mass = MusicAssistant(hass, player)
+    device.send()
+    await device.until("playing")
+    assert mass.calls == [
+        {
+            "entity_id": PLAYER,
+            "url": SPEECH,
+            "use_pre_announce": False,
+            "announce_volume": 45,
+        }
+    ]
+    await asyncio.sleep(0.02)
+    assert device.statuses[-1] == (ID, "playing")
+    mass.end.set()
+    assert await device.settled() == ["accepted", "playing", "finished"]
+    assert player.calls == []
+
+
+async def test_music_assistant_error(
+    hass: HomeAssistant,
+    player: FakePlayer,
+    device: Device,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG, logger=LOGGER)
+    mass = MusicAssistant(hass, player)
+    mass.error = HomeAssistantError(SPEECH)
+    device.send()
+    assert (await device.settled())[-1] == "error"
+    assert player.calls == []
+    assert all(TOKEN not in m for m in _own_logs(caplog))
+
+
+async def test_music_assistant_stop(
+    hass: HomeAssistant,
+    player: FakePlayer,
+    device: Device,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Music Assistant kann nicht abbrechen. Die Musik darf nicht gestoppt werden."""
+    caplog.set_level(logging.INFO, logger=LOGGER)
+    MusicAssistant(hass, player)
+    device.send()
+    await device.until("playing")
+    device.stop()
+    assert await device.settled() == ["accepted", "playing", "stopped"]
+    assert player.calls == []
+    assert any("plays to its end" in m for m in _own_logs(caplog))

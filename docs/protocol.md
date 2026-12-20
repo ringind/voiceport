@@ -30,7 +30,7 @@ In HA heißt sie `esphome.<gerätename>_voiceport_status`, Bindestriche im Namen
 | --- | --- | --- |
 | `accepted` | Auftrag geprüft und eingereiht, sofort senden | nein |
 | `playing` | Wiedergabe läuft, Stopp-Wort darf aktiv werden | nein |
-| `finished` | vollständig abgespielt, bei Sonos angenommen und Dauer abgelaufen | ja |
+| `finished` | vollständig abgespielt, bei Sonos angenommen und Dauer abgelaufen, bei Music Assistant dessen Durchsage beendet | ja |
 | `stopped` | auf Wunsch abgebrochen, am Gerät oder am Player | ja |
 | `error` | abgelehnt, Player nicht verfügbar oder Zeit überschritten | ja |
 

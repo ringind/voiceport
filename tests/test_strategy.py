@@ -15,6 +15,14 @@ from custom_components.voiceport.strategy import Strategy, choose_strategy
 BASIC = Feature.PLAY_MEDIA | Feature.VOLUME_SET
 SEEKABLE = BASIC | Feature.SEEK | Feature.PAUSE
 NATIVE = {"platform": "sonos", "supported_features": BASIC | Feature.MEDIA_ANNOUNCE}
+# Music Assistant kann immer eine Warteschlange haben (Karte 42).
+MASS = {
+    "platform": "music_assistant",
+    "supported_features": SEEKABLE
+    | Feature.MEDIA_ANNOUNCE
+    | Feature.NEXT_TRACK
+    | Feature.MEDIA_ENQUEUE,
+}
 
 
 def _snapshot(**changes: Any) -> PlayerSnapshot:
@@ -37,21 +45,25 @@ def _snapshot(**changes: Any) -> PlayerSnapshot:
     return PlayerSnapshot(**values | changes)
 
 
-@pytest.mark.parametrize("state", ["playing", "paused", "idle", "on"])
+@pytest.mark.parametrize("native", [NATIVE, MASS])
+@pytest.mark.parametrize("state", ["playing", "paused", "idle", "on", "off"])
 @pytest.mark.parametrize("speech_volume", [None, 1, 45])
-def test_native_preferred(state: str, speech_volume: int | None) -> None:
+def test_native_preferred(
+    native: dict[str, Any], state: str, speech_volume: int | None
+) -> None:
     """Auch bei Medien, die sich nicht wiederherstellen ließen."""
-    snapshot = _snapshot(**NATIVE, state=state, media_content_id=None)
+    snapshot = _snapshot(**native, state=state, media_content_id=None)
     assert choose_strategy(snapshot, speech_volume) is Strategy.ANNOUNCE
 
 
+@pytest.mark.parametrize("native", [NATIVE, MASS])
 @pytest.mark.parametrize("state", ["playing", "idle"])
-def test_native_volume_zero(state: str) -> None:
-    """Sonos übergeht Pegel 0 und würde hörbar sprechen."""
-    assert choose_strategy(_snapshot(**NATIVE, state=state), 0) is Strategy.SKIP
+def test_native_volume_zero(native: dict[str, Any], state: str) -> None:
+    """Sonos übergeht Pegel 0, Music Assistant hebt ihn an. Beides wäre hörbar."""
+    assert choose_strategy(_snapshot(**native, state=state), 0) is Strategy.SKIP
 
 
-@pytest.mark.parametrize("platform", ["esphome", "group", "music_assistant", None])
+@pytest.mark.parametrize("platform", ["esphome", "group", None])
 def test_announce_flag_is_not_enough(platform: str | None) -> None:
     """Ohne eigenen Adapter gibt es keine native Ansage."""
     snapshot = _snapshot(

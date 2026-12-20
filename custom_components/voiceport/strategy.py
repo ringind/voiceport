@@ -11,9 +11,11 @@ from homeassistant.components.media_player import (
 
 from .player_state import PlayerSnapshot
 
-# Integrations with an adapter in announce.py. They mix an announcement into the
-# running media at its own volume, which MEDIA_ANNOUNCE alone does not prove.
-ANNOUNCE_PLATFORMS = frozenset({"sonos"})
+MUSIC_ASSISTANT = "music_assistant"
+
+# Integrations with an adapter in announce.py. They play an announcement at its own
+# volume and continue the media themselves, which MEDIA_ANNOUNCE alone does not prove.
+ANNOUNCE_PLATFORMS = frozenset({"sonos", MUSIC_ASSISTANT})
 
 IDLE_STATES = frozenset({MediaPlayerState.IDLE, MediaPlayerState.OFF})
 RUNNING_STATES = frozenset({MediaPlayerState.PLAYING, MediaPlayerState.BUFFERING})
@@ -99,7 +101,7 @@ def check_player(
     if Feature.PLAY_MEDIA not in features:
         return SkipReason.OFF if is_off else SkipReason.NO_PLAY_MEDIA
     if Feature.MEDIA_ANNOUNCE in features and snapshot.platform in ANNOUNCE_PLATFORMS:
-        # Sonos ignores volume 0 and would be audible.
+        # Sonos ignores volume 0, Music Assistant raises it. Both would be audible.
         return SkipReason.ANNOUNCE_AT_ZERO if speech_volume == 0 else Strategy.ANNOUNCE
     # The state of a group hides its members, and setting its volume would
     # overwrite their different volumes.

@@ -11,6 +11,7 @@ from homeassistant.components.media_player import (
 )
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_state_change_event
 
 from .player_state import PlayerSnapshot
@@ -75,6 +76,55 @@ async def async_play_announcement(
     remaining = max(0, started_at + seconds - loop.time())
     await asyncio.sleep(remaining + ANNOUNCE_MARGIN)
     return Outcome.UNCONFIRMED
+
+
+async def async_play_reported_announcement(
+    play: Callable[[], Awaitable[None]],
+    duration: asyncio.Future[float | None],
+    audio: asyncio.Event,
+    on_start: Callable[[], None],
+) -> Outcome:
+    """Play on Music Assistant, whose action returns at the end of the response.
+
+    It does not report the start. The response counts as started when its first speech
+    is available, which the event tells, or at the latest after the start timeout.
+    """
+    loop = asyncio.get_running_loop()
+    called_at = loop.time()
+    call = asyncio.ensure_future(play())
+    heard = asyncio.ensure_future(audio.wait())
+
+    def _raise_error() -> None:
+        if call.cancelled():
+            # Music Assistant cancels its open commands if the connection is lost.
+            # Passed on, that would look as if this response had been stopped.
+            raise HomeAssistantError("Connection to Music Assistant lost")
+        call.result()
+
+    try:
+        await asyncio.wait(
+            [call, heard, duration],
+            timeout=START_TIMEOUT,
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+        if call.done():
+            _raise_error()
+        on_start()
+        await asyncio.wait([call], timeout=MAX_PLAYBACK)
+        if not call.done():
+            return Outcome.TIMEOUT
+        _raise_error()
+        ended_at = loop.time()
+        # Usually known long before the end.
+        await asyncio.wait([duration], timeout=STOP_TOLERANCE)
+        seconds = duration.result() if duration.done() else None
+        if seconds is not None and ended_at < called_at + seconds - STOP_TOLERANCE:
+            # Dismissed on the speaker, or the player became unavailable.
+            return Outcome.STOPPED
+        return Outcome.FINISHED
+    finally:
+        heard.cancel()
+        call.cancel()
 
 
 async def async_play_media(

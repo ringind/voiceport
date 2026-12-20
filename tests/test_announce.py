@@ -1,5 +1,6 @@
-"""Prüft die native Ansage auf Sonos (Karte 17)."""
+"""Prüft die native Ansage auf Sonos (Karte 17) und Music Assistant (Karte 42)."""
 
+import asyncio
 from typing import Any
 
 import pytest
@@ -8,12 +9,15 @@ from homeassistant.components.media_player import (
     MediaPlayerEntityFeature as Feature,
     MediaPlayerState,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import setup_test_component_platform
 
-from custom_components.voiceport.announce import async_announce_sonos
+from custom_components.voiceport.announce import (
+    async_announce_music_assistant,
+    async_announce_sonos,
+)
 
 PLAYER = "media_player.wohnzimmer"
 URL = "http://ha.local:8123/api/tts_proxy/abc.mp3"
@@ -105,3 +109,36 @@ async def test_error_is_passed_on(hass: HomeAssistant, player: FakeSonos) -> Non
         await async_announce_sonos(hass, PLAYER, URL, 45)
     assert len(player.played) == 1
     assert player.volumes == []
+
+
+@pytest.mark.parametrize(
+    ("speech_volume", "extra"), [(45, {"announce_volume": 45}), (None, {})]
+)
+async def test_music_assistant(
+    hass: HomeAssistant, speech_volume: int | None, extra: dict[str, int]
+) -> None:
+    """Ohne eigenen Ton von Music Assistant, und erst mit dem Ende zurück."""
+    calls: list[dict[str, Any]] = []
+    end = asyncio.Event()
+
+    async def _announce(call: ServiceCall) -> None:
+        calls.append(dict(call.data))
+        await end.wait()
+
+    hass.services.async_register("music_assistant", "play_announcement", _announce)
+    task = hass.async_create_task(
+        async_announce_music_assistant(hass, PLAYER, URL, speech_volume)
+    )
+    await asyncio.sleep(0.01)
+    assert calls == [
+        {"entity_id": PLAYER, "url": URL, "use_pre_announce": False, **extra}
+    ]
+    assert not task.done()
+    end.set()
+    await task
+
+
+async def test_music_assistant_volume_zero(hass: HomeAssistant) -> None:
+    """Music Assistant würde 0 auf den Mindestpegel des Players anheben."""
+    with pytest.raises(ValueError):
+        await async_announce_music_assistant(hass, PLAYER, URL, 0)

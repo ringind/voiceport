@@ -27,7 +27,7 @@ from test_restore import (
     player as player,  # noqa: PLC0414
     short_limits as short_limits,  # noqa: PLC0414
 )
-from test_speech import SPEECH, Device
+from test_speech import SPEECH, Device, MusicAssistant
 
 LOW = ("volume", 0.07)
 OLD = ("volume", 0.22)
@@ -361,6 +361,30 @@ async def test_announcement_does_not_wait_for_report(
     await device.until("finished")
     await satellite.settle()
     assert _volume(hass) == 0.22
+
+
+async def test_music_assistant_waits_for_report(
+    hass: HomeAssistant, player: FakePlayer, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Karte 42: Music Assistant stellt sonst den gesenkten Pegel wieder her."""
+    mass = MusicAssistant(hass, player)
+    satellite = await _add(hass, speech_volume=45)
+    device = await _respond(hass, satellite, aioclient_mock)
+    await satellite.settle("listening")
+    assert _volume(hass) == 0.07
+
+    async def _late(volume: float) -> None:
+        await player._record("volume", volume)
+        hass.loop.call_later(0.05, lambda: player.change(volume_level=volume))
+
+    player.async_set_volume_level = _late  # type: ignore[method-assign]
+    satellite.to("processing")
+    device.send()
+    await device.until("playing")
+    assert mass.volumes == [0.22]
+    assert player.calls == [LOW, OLD]
+    mass.end.set()
+    await device.until("finished")
 
 
 async def test_response_while_other_listens(

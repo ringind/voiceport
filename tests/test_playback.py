@@ -13,6 +13,7 @@ from custom_components.voiceport.playback import (
     Outcome,
     async_play_announcement,
     async_play_media,
+    async_play_reported_announcement,
 )
 from custom_components.voiceport.player_state import async_capture_player
 
@@ -372,3 +373,95 @@ async def test_short_pause(run: Run, monkeypatch: pytest.MonkeyPatch) -> None:
     await asyncio.sleep(0.08)
     run.report("idle")
     assert await task is Outcome.STOPPED
+
+
+class Reported:
+    """Ansage auf Music Assistant: Die Aktion kehrt erst am Ende zurück (Karte 42)."""
+
+    def __init__(self, duration: asyncio.Future[float | None]) -> None:
+        self.starts = 0
+        self.audio = asyncio.Event()
+        self.action: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+        self.task = asyncio.ensure_future(
+            async_play_reported_announcement(
+                self._play, duration, self.audio, self._on_start
+            )
+        )
+
+    async def _play(self) -> None:
+        await self.action
+
+    def _on_start(self) -> None:
+        self.starts += 1
+
+
+@pytest.mark.parametrize(
+    ("seconds", "outcome"),
+    [(1, Outcome.FINISHED), (None, Outcome.FINISHED), (60, Outcome.STOPPED)],
+)
+async def test_reported_end(seconds: float | None, outcome: Outcome) -> None:
+    """Das Ende meldet die Aktion. Deutlich zu früh heißt gestoppt."""
+    duration = asyncio.get_running_loop().create_future()
+    run = Reported(duration)
+    await settle()
+    assert run.starts == 0
+    run.audio.set()
+    await settle()
+    assert run.starts == 1
+    duration.set_result(seconds)
+    await settle()
+    assert not run.task.done()
+    run.action.set_result(None)
+    assert await run.task is outcome
+    assert run.starts == 1
+
+
+async def test_reported_start_without_audio(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ist die Antwort nicht messbar, wartet der Start nicht ewig."""
+    monkeypatch.setattr(playback, "STOP_TOLERANCE", 0.01)
+    run = Reported(length(None))
+    await settle()
+    assert run.starts == 1
+    run.action.set_result(None)
+    assert await run.task is Outcome.FINISHED
+
+    monkeypatch.setattr(playback, "START_TIMEOUT", 0.02)
+    run = Reported(asyncio.get_running_loop().create_future())
+    await asyncio.sleep(0.04)
+    assert run.starts == 1
+    run.action.set_result(None)
+    assert await run.task is Outcome.FINISHED
+
+
+@pytest.mark.usefixtures("short_limits")
+async def test_reported_end_missing() -> None:
+    run = Reported(length(1))
+    assert await run.task is Outcome.TIMEOUT
+    assert run.action.cancelled()
+
+
+@pytest.mark.parametrize("started", [False, True])
+@pytest.mark.parametrize("lost", [False, True])
+async def test_reported_errors(started: bool, lost: bool) -> None:
+    """Eine verlorene Verbindung ist ein Fehler und kein Stopp am Gerät."""
+    run = Reported(asyncio.get_running_loop().create_future())
+    if started:
+        run.audio.set()
+    await settle()
+    if lost:
+        run.action.cancel()
+    else:
+        run.action.set_exception(HomeAssistantError("abgelehnt"))
+    with pytest.raises(HomeAssistantError):
+        await run.task
+    assert run.starts == started
+
+
+async def test_reported_cancelled() -> None:
+    run = Reported(length(1))
+    await settle()
+    run.task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await run.task
+    await settle()
+    assert run.action.cancelled()

@@ -24,7 +24,7 @@ from .queue import async_get_queue
 from .satellite import async_find_satellite
 from .speech import async_play_speech
 from .status import Status, StatusReporter
-from .strategy import Strategy, check_player
+from .strategy import MUSIC_ASSISTANT, Strategy, check_player
 from .target import async_check_support, async_watch_target
 from .wake_words import async_offer_wake_words
 
@@ -101,12 +101,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
             # First, so the lowered volume is not taken for the one to restore.
             # Another entry can have lowered it, so do not check the option.
             # An announcement has its own volume and leaves that of the music alone.
-            strategy = check_player(
-                async_capture_player(hass, media_player),
-                entry.options.get(CONF_SPEECH_VOLUME),
-            )
+            # Music Assistant can change the volume for it and restores the one it
+            # knows, so there the old volume must have arrived.
+            before = async_capture_player(hass, media_player)
+            strategy = check_player(before, entry.options.get(CONF_SPEECH_VOLUME))
             await async_get_ducking(hass, media_player).async_release(
                 wait_for_report=strategy is not Strategy.ANNOUNCE
+                or (before is not None and before.platform == MUSIC_ASSISTANT)
             )
             # Read late, because the volume can change while the response waits.
             speech_volume = entry.options.get(CONF_SPEECH_VOLUME)
