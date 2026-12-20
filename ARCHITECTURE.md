@@ -74,6 +74,7 @@ A static page on GitHub Pages with ESP Web Tools. It flashes the published image
 | Workflow | Runs on | Task |
 | --- | --- | --- |
 | `tests.yml` | Push, pull request, daily | `pytest` with pinned packages. Also checks the docs, translations and workflows |
+| `beta.yml` | Daily | `pytest` with the newest Home Assistant, betas included. Blocks nothing, only warns early |
 | `hassfest.yml`, `hacs.yml` | Push, pull request, daily | Rules of HA and HACS |
 | `firmware.yml` | Changes to `firmware/`, `web/`, `tools/` or the workflow itself, weekly | Builds both variants of the firmware from scratch |
 | `release.yml` | A release is published | Builds the image, attaches it with its sources and licenses, then publishes the installer (not for pre-releases) |

@@ -16,3 +16,14 @@ HA-Version wechseln: Zahl in `requirements.in` ändern, dann neu sperren und Umg
 ```sh
 uv pip compile --universal --python-version 3.14.2 --generate-hashes tests/requirements.in -o tests/requirements.txt
 ```
+
+## Neuestes Home Assistant
+Jede Nacht führt die CI (`.github/workflows/beta.yml`) die Tests mit der neuesten Version von HA aus, Betas eingeschlossen, ohne festgelegte Pakete. Dasselbe am Rechner, die normale Umgebung bleibt unberührt:
+
+```sh
+uv venv --python 3.14 .venv-beta
+uv pip install --python .venv-beta "pytest-homeassistant>=0b0" "homeassistant>=0b0" pytest-cov
+.venv-beta/bin/python -m pytest --deselect tests/test_environment.py::test_pinned_version
+```
+
+Schlägt `test_ha_internals.py` oder `test_method_of_home_assistant` fehl, hat HA etwas Internes geändert, das VoicePort nutzt.

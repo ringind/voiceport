@@ -79,6 +79,16 @@ def test_tests_run_like_local() -> None:
     assert run == {"run": local}
 
 
+def test_beta_runs_like_local() -> None:
+    """Nightly and by hand, as in both READMEs. Never on a push, so it blocks nothing (T1)."""
+    workflow = _load(WORKFLOWS / "beta.yml")
+    assert set(workflow["on"]) == {"schedule", "workflow_dispatch"}
+    block = f"```sh\n{workflow['jobs']['beta']['steps'][-1]['run']}```\n"
+    root = WORKFLOWS.parents[1]
+    for readme in ("tests/README.md", "docs/de/tests/README.md"):
+        assert block in (root / readme).read_text(encoding="utf-8")
+
+
 def test_firmware_is_compiled() -> None:
     """CI compiles both variants with the command from the firmware docs (T2)."""
     workflow = _load(WORKFLOWS / "firmware.yml")

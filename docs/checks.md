@@ -331,7 +331,7 @@ Sources: A and V, checked again, unchanged.
 Source: [astral-sh/setup-uv](https://github.com/astral-sh/setup-uv) v10.4.2, 2026-12-03.
 - **Location:** `.github/workflows/tests.yml`, daily at 04:53 UTC, otherwise triggers and permissions as hassfest.
 - **Same command:** The workflow runs the first command block from `tests/README.md` word for word. `test_tests_run_like_local` fails as soon as they differ. So always change commands in both places.
-- **HA version:** Only 2026.12.2, locked with hashes in `tests/requirements.txt`. This is also the minimum version in `hacs.json`. CI does not check new HA versions by itself, for changing see `tests/README.md`.
+- **HA version:** Only 2026.12.2, locked with hashes in `tests/requirements.txt`. This is also the minimum version in `hacs.json`. New HA versions are only checked by "CI: beta of Home Assistant", for changing see `tests/README.md`.
 - **uv:** Fixed to 0.10.4, the locally checked version. No cache, so that every run starts empty.
 - **Checked locally:** The three commands in a clean copy without `.venv` (macOS) and all three workflows against the JSON schema of GitHub.
 - **Not checked:** Run on Linux. Docker was not running locally, and the folder is not a Git repository. Missing system packages would only show on GitHub.
@@ -681,3 +681,10 @@ Sources: [Include default repositories](https://www.hacs.xyz/docs/publish/includ
 - **Waiting time:** HACS speaks of months. 682 pull requests were open and ready for review, the oldest from 2026-10-02. Some from 2026-12-13 were merged after five days.
 - **SHA-256 as the Git format** is no obstacle in the code: the catalog uses the release tag, and the commit is only shown in short form. No other case is known, so this is not proven.
 - **Nothing submitted.** The pull request is public and needs Daniel's yes.
+
+## CI: beta of Home Assistant (T1, 2026-12-20)
+- **Location:** `.github/workflows/beta.yml`, daily at 05:23 UTC and by hand, commands as in `tests/README.md`. Runs on GitHub only once it is on the main branch.
+- **Version:** The newest one on PyPI. `>=0b0` allows pre-releases for these two packages only. Checked with the state of PyPI shortly before 2026.12.0 (`--exclude-newer`): 2026.12.0b7 is chosen, all other packages are stable. Between the betas, the newest stable version runs.
+- **Blocks nothing:** no run on a push, pull request or release. If it fails, GitHub sends an email.
+- **Internals:** The tests for `rules.py` and `volume_command.py` use fakes and would not notice a change in HA. `tests/test_ha_internals.py` therefore looks for the names they read in the source of HA, as `test_method_of_home_assistant` already does for `wake_words.py`. It notices renamed or removed names, not a changed meaning.
+- **Evidence:** On 2026-12-20 all tests pass on the computer with 2026.12.3, apart from the one for the pinned version, which is left out. Not yet run on GitHub.

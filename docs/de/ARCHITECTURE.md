@@ -74,6 +74,7 @@ Eine statische Seite auf GitHub Pages mit ESP Web Tools. Sie flasht das veröffe
 | Workflow | Läuft bei | Aufgabe |
 | --- | --- | --- |
 | `tests.yml` | Push, Pull Request, täglich | `pytest` mit festgelegten Paketen. Prüft auch Dokumente, Übersetzungen und Workflows |
+| `beta.yml` | Täglich | `pytest` mit dem neuesten Home Assistant, Betas eingeschlossen. Blockiert nichts, warnt nur früh |
 | `hassfest.yml`, `hacs.yml` | Push, Pull Request, täglich | Regeln von HA und HACS |
 | `firmware.yml` | Änderungen an `firmware/`, `web/`, `tools/` oder am Workflow selbst, wöchentlich | Baut beide Varianten der Firmware von Grund auf |
 | `release.yml` | Ein Release wird veröffentlicht | Baut das Abbild, hängt es mit Quellen und Lizenzen an und veröffentlicht danach den Installer (nicht bei Vorabversionen) |
