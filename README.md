@@ -6,7 +6,7 @@ VoicePort gibt die Antworten des [Home Assistant Voice Preview Edition](https://
 - **Integration** für Home Assistant (`custom_components/voiceport/`)
 - **Firmware** für den Voice PE (`firmware/`). Sie ersetzt die Original-Firmware.
 
-> **Entwicklungsstand:** Version 0.6, noch keine stabile 1.0. Geprüft mit einem Voice PE und einem Sonos One, nicht mit anderen Playern. Der Rückweg zur Original-Firmware ist noch nicht erprobt. VoicePort ist kein Projekt von Home Assistant oder Nabu Casa.
+> **Entwicklungsstand:** Version 0.7, noch keine stabile 1.0. Die Firmware baut auf einer Vorabversion der Original-Firmware auf (26.12.0). Geprüft mit einem Voice PE und einem Sonos One, nicht mit anderen Playern. Der Rückweg zur Original-Firmware ist noch nicht erprobt. VoicePort ist kein Projekt von Home Assistant oder Nabu Casa.
 
 [Änderungen am Voice PE](#was-sich-am-voice-pe-ändert) · [Player-Grenzen](#welche-player-funktionieren) · [Installation](#installation) · [Aktualisieren](#aktualisieren) · [Rechte und Datenschutz](#rechte-und-datenschutz) · [Probleme](#wenn-etwas-nicht-klappt) · [Original-Firmware](#zurück-zur-original-firmware) · [Deinstallation](#deinstallation)
 
@@ -16,8 +16,9 @@ VoicePort gibt die Antworten des [Home Assistant Voice Preview Edition](https://
 - Taste, Wake Word oder „Stop“ beenden die Antwort. Stellt der Assistent eine Rückfrage, hört der Voice PE danach ohne Wake Word zu.
 - **Ansagen und Gespräche, die Home Assistant startet, entfallen** (`assist_satellite.announce`, `assist_satellite.start_conversation`). Nutze für Ansagen `tts.speak` direkt auf dem Player.
 - **Aktivierungswörter:** Wie bei der Original-Firmware wählst du in Home Assistant beim Voice PE bis zu zwei, in den Feldern „Aktivierungswort“ und „Aktivierungswort 2“. Das zweite startet „Assistent 2“, „keins“ schaltet ein Feld ab. Zwei Wörter gleichzeitig sind am Gerät geprüft. Noch nicht geprüft sind dort „keins“ im zweiten Feld und ob das zweite Wort wirklich „Assistent 2“ startet. VoicePort nutzt dafür eine interne Funktion von Home Assistant. Ändert ein Update sie, bleiben die zuletzt gewählten Wörter aktiv, bis VoicePort angepasst ist.
-- Lange Antworten können später beginnen als im Original.
+- Lange Antworten beginnen wie im Original, während der Assistent noch schreibt. Das geht nur, wenn die Sprachausgabe Ton streamen kann. Geprüft ist es mit Home Assistant Cloud und Sonos.
 - Updates der Original-Firmware bietet der Voice PE nicht mehr an. Neue VoicePort-Versionen baust und flashst du selbst.
+- **Aktivierungswort und Frage ohne Pause:** Geht ab Version 0.7, wenn in Home Assistant „Next-generation voice“ an ist ([Schritt 5](#5-aktivierungswörter-wählen-und-antwort-testen)). Der Aktivierungston entfällt dann, nur das Licht zeigt, dass der Voice PE zuhört.
 
 ## Welche Player funktionieren
 Im Zweifel lässt VoicePort die laufende Wiedergabe in Ruhe und die Antwort entfällt. Der LED-Ring leuchtet dann etwa 1 Sekunde rot.
@@ -114,16 +115,17 @@ Lies vorher [Zurück zur Original-Firmware](#zurück-zur-original-firmware). `vo
 
 ### 5. Aktivierungswörter wählen und Antwort testen
 1. Auf der Geräteseite des Voice PE **Aktivierungswort** und, wenn gewünscht, **Aktivierungswort 2** wählen. Nach dem ersten Flashen gilt „Okay Nabu“.
-2. Ohne Musik: Wake Word sagen und „Wie spät ist es?“ fragen. Die Antwort kommt nur aus dem gewählten Player.
-3. Sprachlautstärke anpassen und wiederholen.
-4. Mit Musik, sofern dein Player das laut [Tabelle](#welche-player-funktionieren) kann: Musik bei 22 %, Sprache bei 45 %. Nach dem letzten Wort spielt dasselbe Medium bei 22 % weiter.
-5. Eine längere Frage stellen und die Antwort mit der Taste am Voice PE abbrechen.
+2. Auf Wunsch das Sprechen ohne Pause einschalten: **Einstellungen > System > Labs**, **Next-generation voice**. Mit Home Assistant OS wird die App „Voice Support“ dabei von selbst installiert, bei einem Container musst du sie selbst betreiben ([Anleitung](https://www.home-assistant.io/integrations/voice_support/)). Sie lädt zuerst etwa 174 MB und prüft „Okay Nabu“, „Hey Jarvis“ und „Hey Mycroft“. Ist ein anderes Wort aktiv, bleibt es beim Aktivierungston und der kurzen Pause.
+3. Ohne Musik: Wake Word sagen und „Wie spät ist es?“ fragen. Ohne Schritt 2 erst nach dem Ton sprechen. Die Antwort kommt nur aus dem gewählten Player.
+4. Sprachlautstärke anpassen und wiederholen.
+5. Mit Musik, sofern dein Player das laut [Tabelle](#welche-player-funktionieren) kann: Musik bei 22 %, Sprache bei 45 %. Nach dem letzten Wort spielt dasselbe Medium bei 22 % weiter.
+6. Eine längere Frage stellen und die Antwort mit der Taste am Voice PE abbrechen.
 
 ## Aktualisieren
 Was sich ändert und ob die Firmware betroffen ist, steht beim jeweiligen [Release](https://github.com/ringind/voiceport/releases).
 
 1. **Integration:** Im Marketplace VoicePort öffnen und aktualisieren, danach Home Assistant neu starten. Player, Sprachlautstärke und Optionen bleiben erhalten.
-2. **Firmware:** Nur nötig, wenn das Release es nennt. Dann mit den neuen Quellen und deiner `secrets.yaml` wie in [Schritt 4](#4-firmware-bauen-und-flashen) bauen und flashen. Von 0.5.0 auf 0.6.0 ist das nicht nötig.
+2. **Firmware:** Nur nötig, wenn das Release es nennt. Dann mit den neuen Quellen und deiner `secrets.yaml` wie in [Schritt 4](#4-firmware-bauen-und-flashen) bauen und flashen. Für 0.7.0 ist es empfohlen: Nur mit der neuen Firmware beginnen lange Antworten früher und geht das Sprechen ohne Pause. Der erste Build dauert wieder länger, weil ESPHome 2026.12.1 neue Werkzeuge lädt.
 
 **Von Hand installiert und jetzt zum Marketplace wechseln:** Den Ordner `custom_components/voiceport` sichern, den Eintrag unter **Geräte & Dienste** behalten und VoicePort wie in [Schritt 2](#2-integration-installieren) über den Marketplace installieren. Er ersetzt den Ordner. Danach Home Assistant neu starten.
 
@@ -149,6 +151,8 @@ recorder:
 | LED-Ring etwa 1 Sekunde rot, keine Antwort | Ist in den Optionen ein Player gewählt? Passt er zur [Tabelle](#welche-player-funktionieren)? |
 | Keine Antwort, rot erst nach etwa 5 Sekunden | Die Integration fehlt, ist deaktiviert oder Home Assistant ist nicht erreichbar. |
 | Keine Antwort, rot erst nach etwa 20 Sekunden | Der Player erreicht Home Assistant nicht. Testansage aus Schritt 1 wiederholen. |
+| Der Anfang der Frage fehlt | Ohne „Next-generation voice“ erst nach dem Aktivierungston sprechen, siehe [Schritt 5](#5-aktivierungswörter-wählen-und-antwort-testen). |
+| Trotz „Next-generation voice“ kommt der Aktivierungston | Läuft die App „Voice Support“? Kann sie alle gewählten Aktivierungswörter prüfen? |
 | Hinweis unter **Einstellungen > System > Reparaturen** | Der Player fehlt oder wird nicht unterstützt. Der Hinweis nennt den nächsten Schritt. |
 
 **Diagnosedaten:** **Einstellungen > Geräte & Dienste > VoicePort**, Dreipunktmenü des Eintrags, **Diagnosedaten herunterladen**. `next_response` zeigt, wie eine Antwort jetzt gespielt würde oder warum nicht, zum Beispiel `queue` (mögliche Warteschlange) oder `paused`. Enthalten ist die Entitäts-ID des Players, aber keine Titel, Adressen oder MAC.

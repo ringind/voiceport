@@ -543,3 +543,9 @@ Vor den Änderungen: HA 2026.12.2, Assistent „EnhancedGPT“ (eigener Agent, l
 - **Ursache:** Bei den ersten beiden Versuchen lag nach 3,0 und 2,0 s noch kein Prüfergebnis von „Voice Support“ vor, das Gerät brach ab (`satellite_aborted`). Es waren die ersten Prüfungen überhaupt, vorher meldete die App immer „not checked“. Danach dauerte die Prüfung 0,69 bis 1,31 s. Vermutlich braucht die App beim ersten Mal länger, belegt ist das nicht. Zum dritten Versuch (08:47:42) gibt es keine Ereignisse, seine Ursache ist offen. Abgelehnt wurde kein Aktivierungswort.
 - **Gemessen:** fünf Dialoge, alle Fragen richtig erkannt. Uhrzeit: Text erkannt bis `play_media` 0,04 bis 0,07 s, mit „Okay Nabu“ zur leisen Musik 0,80 s. Stopp der Geschichte per Aktivierungswort funktioniert.
 - **Behoben:** Das Gerät wartet jetzt 5 s statt 2 s, HA antwortet dann auch ohne Prüfergebnis. Gebaut und am selben Tag geflasht. Der Fall einer langsamen Prüfung ist mit der neuen Firmware noch nicht vorgekommen.
+
+## Release 0.7.0 (2026-12-20)
+Von Daniel beauftragt, nach dem Sprachtest der Karte 40.
+- **Inhalt:** früher Start langer Antworten, Sprechen ohne Pause (Basis 26.12.0, Vorabversion), zwei Änderungen der Integration (`async_release`, `audio_since`). Neu flashen ist empfohlen, aber nicht Pflicht.
+- **Vorher geprüft:** Tests lokal, Firmware aus dem Archiv mit Beispielwerten: „Configuration is valid!“. Der geflashte Stand ist bis auf die Versionsnummer gleich (das Gerät meldet 0.6.0).
+- **Nicht geprüft:** die neue Integration in HA (wirkt erst nach Update und Neustart), die neue Integration mit der Firmware 0.6.0, HA 2026.12.3.

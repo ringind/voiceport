@@ -1,5 +1,5 @@
 # Firmwarebasis
-Stand 2026-12-19, Version 0.6.0. Der Stand im Repository enthält zusätzlich den frühen Start langer Antworten (Karte 40, nach Release 0.6.0) und die Basis 26.12.0, geflasht am 2026-12-20. Am Gerät geprüft in den Karten 36, 38 und 39 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „Gerätetest“ und folgende). Die VoicePort-Firmware steht in [voiceport.yaml](voiceport.yaml). Sie spielt Antworten nicht mehr intern ab, sondern übergibt sie an HA ([uebergabe.yaml](uebergabe.yaml)) und hält den Dialog bis zum Ende der externen Ausgabe ([dialog.yaml](dialog.yaml), seit Karte 27, [audio.md](audio.md)).
+Stand 2026-12-20, Version 0.7.0. Neu sind der frühe Start langer Antworten und die Basis 26.12.0 (Karte 40). Am Gerät geprüft in den Karten 36 und 38 bis 40 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „Gerätetest“ und folgende). Die VoicePort-Firmware steht in [voiceport.yaml](voiceport.yaml). Sie spielt Antworten nicht mehr intern ab, sondern übergibt sie an HA ([uebergabe.yaml](uebergabe.yaml)) und hält den Dialog bis zum Ende der externen Ausgabe ([dialog.yaml](dialog.yaml), seit Karte 27, [audio.md](audio.md)).
 
 ## Referenz
 | Punkt | Wert | Beleg |
@@ -14,8 +14,8 @@ Stand 2026-12-19, Version 0.6.0. Der Stand im Repository enthält zusätzlich de
 Seit Karte 40 ist die Basis die Vorabversion 26.12.0 (Entscheidung von Daniel, 2026-12-20), weil erst sie das Sprechen ohne Pause nach dem Aktivierungswort kann ([audio.md](audio.md), „Ohne Pause sprechen“). Das neueste stabile Release ist 26.9.0, die Abschnitte „Original bauen“ und „Rückweg“ beziehen sich darauf. Bei einem neueren stabilen Release Commit (dreimal in `voiceport.yaml`) und ESPHome-Version gemeinsam anheben.
 
 ## Lizenz
-- Code: [ESPHome-Lizenz](https://github.com/esphome/home-assistant-voice-pe/blob/26.9.0/LICENSE). C++ und Laufzeitcode (`.c`, `.cpp`, `.h`, `.hpp`, `.tcc`, `.ino`) unter GPLv3, Python und alles Übrige unter MIT.
-- Töne in `sounds/`: [CC BY 4.0](https://github.com/esphome/home-assistant-voice-pe/blob/26.9.0/sounds/LICENSE.md), © 2024 Clayton Charles Tapp. Namensnennung nötig.
+- Code: [ESPHome-Lizenz](https://github.com/esphome/home-assistant-voice-pe/blob/26.12.0/LICENSE). C++ und Laufzeitcode (`.c`, `.cpp`, `.h`, `.hpp`, `.tcc`, `.ino`) unter GPLv3, Python und alles Übrige unter MIT.
+- Töne in `sounds/`: [CC BY 4.0](https://github.com/esphome/home-assistant-voice-pe/blob/26.12.0/sounds/LICENSE.md), © 2024 Clayton Charles Tapp. Namensnennung nötig.
 - VoicePort selbst steht unter der [MIT-Lizenz](../LICENSE). Sie ist mit GPLv3 und MIT verträglich. Dieses Projekt enthält keinen Code der Basis, sondern lädt ihn beim Bauen.
 - Fertige Firmware ist mit dem ESPHome-Laufzeitcode verbunden. Wer sie weitergibt, muss die Pflichten der GPLv3 einhalten (Quellcode anbieten) und die Töne nennen. VoicePort veröffentlicht deshalb und wegen der WLAN-Daten nur Quellen.
 
@@ -38,8 +38,12 @@ Entscheidungen:
 - **Keine interne Sprache (Karte 24):** `media_player` unter `voice_assistant` ist entfernt. Alle Stellen, an denen `voice_assistant.cpp` Antworten oder Ansagen abspielt (720, 817, 886, 1061, 1064), hängen an dieser Zuordnung. Ein `speaker:` ist dort nicht gesetzt. Folgen: [audio.md](audio.md), „Folgen ohne Player“.
 - **Töne, Timer und Musik bleiben.** Sie nutzen `external_media_player` direkt. Dazu gehört der Hinweis `error_cloud_expired` (8 s, bei `cloud-auth-failed`, also abgelaufener Cloud-Anmeldung). Laut Kommentar der Basis leitet er den Nutzer an, ist also vermutlich gesprochen (nicht angehört). Er ist eine Fehlermeldung des Geräts, keine Antwort, und bleibt deshalb.
 - **Ansageformat MP3 statt FLAC:** HA erzeugt die Antwort im gemeldeten Ansageformat, auch ohne Zuordnung zum Player (`_update_tts_format` in `assist_satellite.py`). Sonos nimmt nur MP3 und WAV, MP3 ist kleiner. Eingebaute Töne spielen weiter, weil jede Datei ihren eigenen Typ trägt. Beide Decoder bleiben eingebaut.
+- **Ohne Aktivierungston (Karte 40):** Fordert HA den Ton rund um das Aktivierungswort an, entfallen Aktivierungston und Wartezeit, sonst bleibt beides. Die Wartezeit auf die Prüfung ist von 2 s auf 5 s erhöht: [audio.md](audio.md), „Ohne Pause sprechen“.
+- **Neuer Schalter „Timer ringing“:** Ihn bringt die Basis 26.12.0 mit.
 - **Aktivierungswörter (Karte 39):** Die Firmware braucht dafür nichts Eigenes, die Auswahl läuft über die Felder der ESPHome-Integration. Erklärung: [audio.md](audio.md), „Aktivierungswörter“.
 - **Übergabe (Karte 25):** `on_tts_end` ruft `vp_send` auf, das je Antwort eine neue ID vergibt und `esphome.voiceport_tts` sendet. Ablauf, Rückkanal und Fristen: [protocol.md](../docs/protocol.md). `vp_release_satellite` steht seit Karte 27 in `dialog.yaml`, weil es `va` braucht und die Protokollprobe keinen Sprachassistenten hat.
+
+Nachweis Karte 40 (2026-12-20): Vollständiger Build mit ESPHome 2026.12.1 erfolgreich, Flash 35,5 %, RAM 43,4 %. Geflasht und mit Sprache geprüft (checks.md, „Performance“).
 
 Die folgenden Nachweise geben den Stand der jeweiligen Karte wieder, also vor dem ersten Flashen in Karte 36.
 

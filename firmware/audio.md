@@ -1,5 +1,5 @@
 # Audiopfad
-Stand 2026-12-19 (Karte 05). Gelesen im ESPHome-Quellcode 2026.6.0 (Commit `e2157a3d26`) und in der Voice-PE-Konfiguration 26.9.0 ([README.md](README.md)). Die HA-Gegenseite stammt aus Core 2026.12.2.
+Stand 2026-12-19 (Karte 05). Gelesen im ESPHome-Quellcode 2026.6.0 (Commit `e2157a3d26`) und in der Voice-PE-Konfiguration 26.9.0 ([README.md](README.md)). Die HA-Gegenseite stammt aus Core 2026.12.2. Zeilennummern gelten für diesen Stand. Seit Karte 40 ist die Basis 26.12.0 mit ESPHome 2026.12.1, die Änderungen stehen unter „Dialog“ und „Ohne Pause sprechen“.
 
 ## Ergebnis
 **Ja, die TTS-URL ist ohne lokalen Player verfügbar.** Ohne `media_player:` unter `voice_assistant:` löst `on_tts_end` weiterhin aus und übergibt die URL als `x`. Das Gerät spielt die Antwort dann nicht ab. Belegt durch Quellcode und generierten Code, seit Karte 36 auch am Gerät bestätigt.

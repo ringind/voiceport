@@ -1,5 +1,5 @@
 # Protokoll zwischen Voice PE und Integration
-Stand 2026-12-19 (Karte 06). Grundlage: [firmware/audio.md](../firmware/audio.md), ESPHome 2026.6.0, HA Core 2026.12.2.
+Stand 2026-12-19 (Karte 06). Grundlage: [firmware/audio.md](../firmware/audio.md), ESPHome 2026.6.0, HA Core 2026.12.2. Seit Karte 40 läuft die Firmware mit ESPHome 2026.12.1, die Protokollprobe ist damit ohne Fehler wiederholt.
 
 ## Entscheidung
 Das Gerät übergibt, nicht HA. Hinweg ist ein ESPHome-Ereignis, Rückkanal eine ESPHome-Aktion. Beides läuft über die bestehende, verschlüsselte API-Verbindung.
