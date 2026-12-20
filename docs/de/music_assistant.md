@@ -1,5 +1,5 @@
 # Music Assistant (Karte 42, 2026-12-20)
-Quellen: Code `music_assistant` in HA Core 2026.12.2, [music-assistant/server](https://github.com/music-assistant/server) 2.11.1 (`controllers/players/announcements.py`, `providers/sonos/player.py`), [music-assistant/client](https://github.com/music-assistant/client) 1.8.1. Nur gelesen und mit nachgebildeter Aktion getestet, noch an keinem echten Player geprüft. Bei Updates von Music Assistant erneut prüfen.
+Quellen: Code `music_assistant` in HA Core 2026.12.2, [music-assistant/server](https://github.com/music-assistant/server) 2.11.1 (`controllers/players/announcements.py`, `providers/sonos/player.py`), [music-assistant/client](https://github.com/music-assistant/client) 1.8.1. Gelesen, mit nachgebildeter Aktion getestet und an einem Sonos-Lautsprecher geprüft, siehe Ende. Bei Updates von Music Assistant erneut prüfen.
 
 - **Ort:** `async_announce_music_assistant` in announce.py, `async_play_reported_announcement` in playback.py. Die Strategie ist `ANNOUNCE` wie bei Sonos, speech.py unterscheidet nach `platform`.
 - **Aktion:** `music_assistant.play_announcement` mit `url`, `announce_volume` und `use_pre_announce: false`. Ohne das letzte Feld spielt Music Assistant bei TTS-URLs von sich aus einen Hinweiston.
@@ -13,5 +13,10 @@ Quellen: Code `music_assistant` in HA Core 2026.12.2, [music-assistant/server](h
 - **Ausgeschalteter Player:** Music Assistant schaltet ihn für die Durchsage ein und lässt ihn an.
 - **Nichts läuft:** Auch dann Durchsage statt `play_media`, weil sie die Warteschlange nicht ersetzt.
 
-## Offen: Abnahme am Gerät
-Player aus Music Assistant wählen, dann: Antwort ohne Musik, Antwort mit Musik aus Music Assistant, Lautstärke der Sprache, Musik läuft danach im alten Pegel weiter, Rückfrage, Stopp.
+## Abnahme am Gerät (2026-12-20, 14:30 bis 14:34)
+HA 2026.12.3, ein Sonos-Lautsprecher über Music Assistant, Sprachlautstärke 20 %. Daniel: alles passt. Aus dem HA-Verlauf und den aufgezeichneten Aktionen:
+- **Ohne Musik (14:30):** `finished` 4,0 s nach der Aktion.
+- **Mit Musik (14:33, Radio bei 36 %):** beim Zuhören auf 11 % gesenkt, vor der Durchsage wieder 36 %. Der Player meldete durchgehend `playing` bei 36 %, Music Assistant mischte die Sprache also in die Musik.
+- **Rückfrage:** `finished`, 0,5 s später wurde die Musik zum Zuhören wieder gesenkt. Die Verzögerung von mindestens 2 s betrifft nur den zweiten Weg.
+- **Stopp:** `stopped` 2 s nach `playing`, die Musik lief bei 36 % weiter.
+- **Nicht geprüft:** Player ohne eigene Durchsagen (zweiter Weg), Gruppen, ausgeschaltete Player, Verlust der Verbindung zu Music Assistant.

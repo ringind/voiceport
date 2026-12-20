@@ -70,11 +70,11 @@ HA schickt `INTENT_PROGRESS` nur, wenn die Antwort länger als 60 Zeichen wird u
 ## Ansagen (Karte 41, 2026-12-20)
 Der zugeordnete stumme Player genügt, damit ESPHome `ANNOUNCE` und `START_CONVERSATION` meldet. `on_announce` gibt ihm dann nacheinander Hinweiston und Ansage, `on_speech` schickt die Ansage über `voiceport_tts` wie eine Antwort. HA wartet, bis `finished` kommt. Bei `start_conversation` und `ask_question` hört das Gerät danach zu.
 - **Hinweiston:** spielt der Voice PE selbst (`vp_chime`), nur die Sprache kommt von der Box. Zwei Aufträge nacheinander würden an der Box eine Pause erzeugen. Bei einem sehr schnellen Player können sich beide überlagern.
-- **Eigene Medien (`media_id`)** leitet HA über den Umwandler von ESPHome (`/api/esphome/ffmpeg_proxy/`). Das nimmt die Integration erst seit Karte 41 an, ältere lehnen mit `error` ab. Ansagen mit Text gehen auch mit 0.7.0.
+- **Eigene Medien (`media_id`)** leitet HA über den Umwandler von ESPHome (`/api/esphome/ffmpeg_proxy/`).
 - **Ansage während einer Antwort** löst sie ab, wie im Original.
-- **Aktivierungswörter** liest HA wieder selbst. `wake_words.py` bleibt für Geräte mit Firmware bis 0.7.0.
+- **Aktivierungswörter** liest HA wieder selbst. `wake_words.py` bleibt für Geräte, deren Firmware `ANNOUNCE` nicht meldet.
 - **Grenze:** Hört das Gerät nach `ask_question` nicht zu (Stopp, Fehler, stumm), wartet HA ohne Zeitgrenze auf die Antwort. Nach einem Stopp ist das auch im Original so.
-- **Am Gerät (2026-12-20):** HA zeigte die neuen Merkmale nach dem Flashen ohne Neuladen. Eine Textansage lief mit Integration 0.6.0 und Sonos durch, der Satellit wechselte auf „antwortet“ und nach `finished` auf „bereit“. Sonos nahm sie erst nach 7,3 s an, insgesamt dauerte sie 19,6 s. Der HA-Server war dabei zu 99 % ausgelastet, das ist die vermutete Ursache. Bei freiem Server wiederholen.
+- **Am Gerät (2026-12-20):** HA zeigte die neuen Merkmale nach dem Flashen ohne Neuladen. Eine Textansage lief mit Sonos durch, der Satellit wechselte auf „antwortet“ und nach `finished` auf „bereit“. Sonos nahm sie erst nach 7,3 s an, insgesamt dauerte sie 19,6 s. Der HA-Server war dabei zu 99 % ausgelastet, das ist die vermutete Ursache. Bei freiem Server wiederholen.
 - **Gespräch am Gerät (2026-12-20, 13:51 und 13:52):** Beide Male spielte Sonos die Frage sofort, 0,2 bis 0,5 s nach `finished` hörte das Gerät ohne Wake Word zu. Beim ersten Mal erkannte HA 8 s lang keine Sprache und brach mit `stt-stream-failed` ab. Daniel hatte schon etwas gesagt, vermutlich vor dem Zuhören, nicht nachgewiesen. Beim zweiten Mal kam die Antwort an, wurde verarbeitet und die Rückmeldung lief bis `finished`.
 - **Antworten sind Befehle:** HA gibt die Antwort bei `start_conversation` an den Assistenten. „Grün“ auf die Testfrage schaltete vier Lampen grün ein. Für Tests eine Frage wählen, deren Antwort nichts schaltet.
 - **Weitere Läufe am Gerät (2026-12-20):** Ansage ohne Hinweiston 11,0 s (13:55). Ansage bei laufender Musik 8,2 s (13:57), Sonos meldete durchgehend `playing` mit gleichem Pegel. Danach eine normale Frage mit Rückfrage bei Musik: 0,1 s nach der Rückfrage hörte das Gerät ohne Wake Word zu, gleiche Gesprächs-ID, die Antwort kam an. Die Musik wurde nur beim Zuhören leiser (5 % auf 1 %) und danach wieder lauter.
@@ -82,8 +82,8 @@ Der zugeordnete stumme Player genügt, damit ESPHome `ANNOUNCE` und `START_CONVE
 ## Ohne Pause sprechen (Karte 40, 2026-12-20)
 Die Basis 26.12.0 hält mit `wake_word_audio` die letzten 1,5 s Ton vor und schickt sie beim Start mit. HA prüft das Aktivierungswort noch einmal und schneidet es ab, der Rest geht an die Spracherkennung. Aktivierungston und 300 ms Wartezeit entfallen dann.
 - **Nur wenn HA den Ton anfordert** (`is_wake_word_audio_active()`): „Next-generation voice“ in HA Labs muss an sein und die App „Voice Support“ alle gewählten Aktivierungswörter prüfen können. Sonst verhält sich das Gerät wie früher, mit Ton und Wartezeit.
-- **`wake_words.py` ist mit Firmware bis 0.7.0 nötig:** Ohne `ANNOUNCE` fragt HA die Aktivierungswörter nicht selbst ab und weiß dann nicht, dass es den Ton anfordern soll. VoicePort stößt die Abfrage an (`_update_satellite_config`).
-- **Wartezeit 5 s statt 2 s:** Gerät (Basis) und HA warten beide 2 s auf die Prüfung durch „Voice Support“. Das Gerät bricht dabei zuerst ab (`wake-word-verification-timeout`), und die Frage geht verloren. HA dagegen macht nach seiner Frist ohne Ergebnis weiter. Deshalb setzt voiceport.yaml `wake_word_audio: timeout: 5s`, mehr als HAs höchstens 4 s (Verbindung 1 s, Start 1 s, Prüfung 2 s).
+- **`wake_words.py` ist nur mit Firmware nötig, die `ANNOUNCE` nicht meldet:** Ohne `ANNOUNCE` fragt HA die Aktivierungswörter nicht selbst ab und weiß dann nicht, dass es den Ton anfordern soll. VoicePort stößt die Abfrage an (`_update_satellite_config`).
+- **Wartezeit 5 s statt 2 s:** Gerät (Basis) und HA warten beide 2 s auf die Prüfung durch „Voice Support“. Das Gerät bricht dabei zuerst ab (`wake-word-verification-timeout`), und die Frage geht verloren. HA dagegen macht nach seiner Frist ohne Ergebnis weiter. Deshalb setzt core.yaml `wake_word_audio: timeout: 5s`, mehr als HAs höchstens 4 s (Verbindung 1 s, Start 1 s, Prüfung 2 s).
 - **Schnelle Antworten:** Kommt `TTS_END`, während das Mikrofon noch schließt, steht der nächste Zustand seit 2026.12 erst in `desired_state_`. `is_held` berücksichtigt das.
 - **Grenze der Dialogprobe:** Sie bildet `micro_wake_word` und den Tonpuffer nicht nach. Das Sprechen ohne Pause ist nur am Gerät prüfbar.
 
@@ -100,7 +100,7 @@ Im vorbereiteten Ordner `build/upstream` (README.md, Abschnitt „Original bauen
 `esphome compile --only-generate` mit ESPHome 2026.6.0 lief erfolgreich. In der erzeugten `main.cpp` hängt die Aktion an `va->get_tts_end_trigger()`, und `va->set_media_player(...)` fehlt. Gegenprobe mit der Originalkonfiguration: Der Aufruf ist dort vorhanden. Es wurde kein Firmware-Abbild gebaut und nichts geflasht. Die Logzeile nur zum Testen verwenden, denn die URL enthält ein Zugriffstoken.
 
 ## Aktivierungswörter (Karte 39, 2026-12-19)
-Gilt für Firmware bis 0.7.0. Seit Karte 41 meldet das Gerät `ANNOUNCE` und HA fragt selbst.
+Das Gerät meldet `ANNOUNCE`, HA liest die Wörter also selbst. Das Folgende gilt nur für Firmware ohne diese Meldung.
 
 Die ESPHome-Integration legt „Aktivierungswort“ und „Aktivierungswort 2“ immer an, füllt sie aber nur bei `ANNOUNCE` (`async_added_to_hass` in `esphome/assist_satellite.py`, HA 2026.12.2). Die Firmware beantwortet die Abfrage auch ohne `ANNOUNCE` und speichert die aktiven Wörter selbst (`WakeWordModel::enable`).
 - **Lösung:** `custom_components/voiceport/wake_words.py` stößt die Abfrage nach jeder Verbindung an (`_update_satellite_config`). Alles Weitere macht ESPHome wie im Original: Auswahl, „keins“, zweites Wort startet „Assistent 2“. Die Firmware bleibt unverändert.

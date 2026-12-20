@@ -23,7 +23,7 @@ File `custom_components/voiceport/manifest.json`.
 | `domain` | Same as the folder name, unique, cannot be changed later | `voiceport` (not present in Core 2026.12.2) | M, H | `tests/test_manifest.py` |
 | `name` | Text, product name without the suffix "Local" | `VoicePort` | M, H | `tests/test_manifest.py` |
 | `version` | Required for custom integrations, valid for AwesomeVersion (e.g. SemVer). Without a valid version HA does not load the integration | SemVer, scheme see "Packages" | M, H, L | `tests/test_manifest.py` |
-| `documentation` | https URL, not under www.home-assistant.io/integrations | `https://github.com/ringind/voiceport` | H | set, repo public since 0.5.0 |
+| `documentation` | https URL, not under www.home-assistant.io/integrations | `https://github.com/ringind/voiceport` | H | set, repo public |
 | `codeowners` | List, present according to hassfest. Own GitHub name recommended | `["@ringind"]` | M, H | `tests/test_manifest.py` |
 | `iot_class` | One of the six values from M, if missing hassfest reports an error | `local_push`, see below | M, H | `tests/test_manifest.py` |
 
@@ -85,7 +85,7 @@ The goal is a custom HACS repository of type `integration` that also contains `f
 | `manifest.json` | `domain`, `documentation`, `issue_tracker`, `codeowners`, `name`, `version`. `documentation` and `issue_tracker` must be valid URLs | P, V | `tests/test_manifest.py`. The URLs are valid, the repo has been public since 0.5.0 |
 | `README.md` in the root | With instructions for use | G, V | fulfilled, `tests/test_readme.py` |
 | Branding | At least `custom_components/voiceport/brand/icon.png`. The validation code alternatively accepts an entry in home-assistant/brands (no `voiceport` there) | P, V | `tests/test_hacs.py` |
-| `categories` in the manifest | 1 to 3 known values without duplicates, for the Marketplace. Known values: `integration_category` in `homeassistant/strings.json` | V, H | set since 0.5.0, `tests/test_manifest.py` |
+| `categories` in the manifest | 1 to 3 known values without duplicates, for the Marketplace. Known values: `integration_category` in `homeassistant/strings.json` | V, H | set, `tests/test_manifest.py` |
 
 ## HACS: recommended
 | Item | Note | Source |
@@ -106,11 +106,11 @@ Cannot be fulfilled by files in the project. Evidence through GitHub in each cas
 | Repo public on GitHub. HACS cannot use a private one and the HACS Action aborts immediately | Required | G | fulfilled 2026-12-19 |
 | Description and topics set | Required | G, V | fulfilled 2026-12-19 |
 | Issues enabled, repo not archived | Required for a passing HACS Action | D, V | fulfilled 2026-12-19 |
-| License chosen, recognized by GitHub and OSI-approved. The owner makes the choice | Required for a passing HACS Action | D, V | fulfilled 2026-12-19: MIT, see "Release 0.5.0" |
-| hassfest green on GitHub (`.github/workflows/hassfest.yml`) | Evidence | F | [green 2026-12-19, 0.6.0](https://github.com/ringind/voiceport/actions/runs/50511529986) |
-| Tests green on GitHub (`.github/workflows/tests.yml`) | Evidence | own rule | [green 2026-12-19, 0.6.0](https://github.com/ringind/voiceport/actions/runs/50511529981), 475 tests on Linux |
-| HACS Action green on GitHub | Evidence | A | [green 2026-12-19, 0.6.0](https://github.com/ringind/voiceport/actions/runs/50511530024), all checks without `ignore` |
-| Installation through HACS in a clean HA | Evidence according to HA.md | own rule | installed in Daniel's HA, see "Release 0.6.0". Open in an empty HA |
+| License chosen, recognized by GitHub and OSI-approved. The owner makes the choice | Required for a passing HACS Action | D, V | fulfilled 2026-12-19: MIT, see "Releases" |
+| hassfest green on GitHub (`.github/workflows/hassfest.yml`) | Evidence | F | [latest runs](https://github.com/ringind/voiceport/actions/workflows/hassfest.yml) |
+| Tests green on GitHub (`.github/workflows/tests.yml`) | Evidence | own rule | [latest runs](https://github.com/ringind/voiceport/actions/workflows/tests.yml) |
+| HACS Action green on GitHub | Evidence | A | [latest runs](https://github.com/ringind/voiceport/actions/workflows/hacs.yml), all checks without `ignore` |
+| Installation through HACS in a clean HA | Evidence according to HA.md | own rule | installed in Daniel's HA through the Marketplace. Open in an empty HA |
 
 Additionally, only for the default catalog (D): both actions without errors and without `ignore`, then a full GitHub release, domain not in HA Core (nor in the next release), PR to `hacs/default` by the owner or a main contributor, sorted alphabetically, from an own branch and not from an organization account. According to HACS the review takes months. As of 2026-12-19, `voiceport` is taken neither in HA Core (dev) nor in home-assistant/brands. Inclusion in Core is independent of this.
 
@@ -237,7 +237,7 @@ Sources: `sonos/media_player.py` in Core 2026.12.2, [sonos-websocket](https://gi
   - HA does not report the end. It only keeps the ID of the announcement (`last_announce_id`) for the cancel button, there is no event, state or attribute for it.
   - The connection of HA cannot be shared: `send_command` takes the next message as the answer to its command. Subscribed events would be mistaken for answers and break announcements and cancellation.
   - An own second connection could receive `audioClipStatus`. It would need the address of the speaker, the fixed API key from the library and the ID of the announcement from HA internals, plus handling of lost connections. Too much for at most about 1 s, so not built.
-  - It stays at `audio_since` plus `ANNOUNCE_MARGIN`. How close this comes to the real end has not been measured since 0.7.0. Through Music Assistant the problem does not exist, its action only returns at the end ([music_assistant.md](music_assistant.md)).
+  - It stays at `audio_since` plus `ANNOUNCE_MARGIN`. How close this comes to the real end has not been measured. Through Music Assistant the problem does not exist, its action only returns at the end ([music_assistant.md](music_assistant.md)).
   - Reconsider if HA passes on `audioClipStatus`, or if follow-up questions on a directly connected Sonos open too early.
 - **Other players, `async_play_media(hass, before, play, on_start)`:** Listens even before the action so that short audio is not missed. `before` is the state before the response, `play` may pause the music itself.
 - **Start:** `playing`. If music was active before, also a different media ID, because late reports of the music otherwise look the same. `buffering` does not count. `on_start` runs at most once.
@@ -344,7 +344,7 @@ Sources: [ESP Web Tools](https://esphome.github.io/esp-web-tools/) 10.5.2, workf
 - **Permissions:** Only `release.yml` may write: `contents: write` for the attachments, `pages: write` and `id-token: write` for the installer, each in its own job without a checkout. `tests/test_workflows.py` checks this list.
 - **Once before the first release with an image (Daniel's yes):** turn on GitHub Pages with the source "GitHub Actions", and allow tags `*.*.*` in the environment `github-pages`, because a release runs on its tag and by default only the main branch may publish.
 - **Consequence:** Publishing a release also publishes the image and the installer. Daniel's yes to a release must therefore cover both.
-- **Not checked:** Both workflows have never run on GitHub (not pushed). The image has not been flashed, and neither Improv nor the installer has been tried with a device.
+- **Not checked:** The image has not been flashed, and neither Improv nor the installer has been tried with a device.
 
 ## Installation guide (card 33, 2026-12-19)
 Sources: [Marketplace in HA](https://www.home-assistant.io/integrations/marketplace/), [HA 2026.11](https://www.home-assistant.io/blog/2026/11/04/release-202611/), [HACS](https://www.hacs.xyz/docs/use/repositories/dashboard/), ESPHome 2026.6.0 (source code), retrieved 2026-12-19.
@@ -361,9 +361,9 @@ Source: Marketplace code in HA 2026.12.2 (`homeassistant/components/marketplace`
 - **No additional package rules found:** The Marketplace reads the same keys from `hacs.json` and requires the file in the root. After unpacking it checks `manifest.json` (domain, loadable version). Both are fulfilled.
 - **Build:** `python tools/package.py` writes to `dist/` (in `.gitignore`). Publishes nothing. The same content and the same Python environment give the same bytes.
 - **`voiceport.zip`:** Content of `custom_components/voiceport/` without a parent folder, as `zip_release` expects it. Unpack by hand to `custom_components/voiceport/`.
-- **`voiceport-firmware.zip`:** Only sources and docs, named individually in `FIRMWARE_FILES`. Add new firmware files there. The finished image is a separate attachment since 0.9.0 ("CI: firmware").
+- **`voiceport-firmware.zip`:** Only sources and docs, named individually in `FIRMWARE_FILES`. Add new firmware files there. The finished image is a separate attachment ("CI: firmware").
 - **`zip_release` stays off:** The Marketplace then loads the repository archive and only takes `custom_components/voiceport/`. So the installation does not depend on a release attachment that could be missing.
-- **Release scheme:** One GitHub release per version for both parts, tag same as the version in the manifest (`0.1.0`, without `v`), both archives attached. `version` in the manifest and `voiceport_version` must be equal, otherwise the build aborts. Publishing only by Daniel (37).
+- **Release scheme:** One GitHub release per version for both parts, tag same as the version in the manifest (without `v`), both archives attached. `version` in the manifest and `voiceport_version` must be equal, otherwise the build aborts. Publishing only by Daniel (37).
 - **Secrets:** Unexpected file types in the integration and hits of the pattern search (`SECRETS`) abort the build. The search only detects known patterns.
 - **License:** The `LICENSE` in the root is automatically included in both archives.
 - **Evidence:** `tests/test_package.py`: content, separation, import of all modules from the unpacked archive in an own process, extraction with the Marketplace code from a simulated repository archive. With example values and `esphome config` (2026.6.0) the unpacked firmware archive gives "Configuration is valid!", not compiled and not flashed.
@@ -397,14 +397,11 @@ Real HA Core 2026.12.2 (Python 3.14.3, macOS) in an own environment with an empt
 - **German README corrected:** "Einstellungen > Werkzeuge > Aktionen" instead of "Entwicklerwerkzeuge", "Über Link hinzufügen", "Diagnosedaten herunterladen". No change to the code was needed.
 - **Not checked:** Installation through the Marketplace (only menu and warning seen), real player, sound, Sonos, HA OS.
 
-## Release 0.5.0 (2026-12-19)
-Requested by Daniel, brought forward from card 37. At the release, card 38 (device test) and following were still open.
+## Releases
+What changed in which version is in the [changelog](../CHANGELOG.md).
 - **MIT license:** Daniel left the choice open. Compatible with HA (Apache 2.0) and both ESPHome parts (GPLv3, MIT), recognized by GitHub and OSI-approved. VoicePort contains no code from these projects (visual check). Obligations for built firmware: firmware/README.md, "License".
-- **Content:** One release for both parts, tag `0.5.0`, attachments `voiceport.zip` and `voiceport-firmware.zip`. Firmware only as sources (Wi-Fi credentials, GPLv3).
-- **Card 38 is included:** Code finished and tested, off by default, not yet checked on the device at the release. Stated so in the release text and in the README of 0.5.0. Since the device test (see "Music while listening") the note is removed from the README on `main`.
 - **SHA-256:** The GitHub repository uses SHA-256 as its Git format. Cloning with a current Git works without further steps, a new local repo needs `git init --object-format=sha256`. The Marketplace only recognizes 40-digit commit IDs as a commit (`utils/url.py`, `GIT_SHA`). Installation by release tag is not affected, selecting a single commit probably is.
-- **Next release:** Raise the version in manifest.json and firmware/core.yaml, push, wait for CI (including "Firmware"), `python tools/package.py`, `gh release create <version> dist/voiceport.zip dist/voiceport-firmware.zip`. Release texts are in English.
-- **Not checked:** Installation through the Marketplace UI.
+- **Next release:** Raise the version in manifest.json and firmware/core.yaml, push, wait for CI (including "Firmware"), `python tools/package.py`, `gh release create <version> dist/voiceport.zip dist/voiceport-firmware.zip`. The release workflow then adds image, sources and licenses. Release texts are in English.
 
 ## Device test (card 36, 2026-12-19)
 Voice PE with VoicePort 0.1.0 (ESPHome 2026.6.0), HA 2026.12.2, Sonos One ("C Büro 2"), speech volume 20%, HA Cloud for STT and TTS. Daniel listened, times from the HA log and pipeline runs.
@@ -428,7 +425,7 @@ Voice PE with VoicePort 0.1.0 (ESPHome 2026.6.0), HA 2026.12.2, Sonos One ("C B�
 ## Music while listening (card 38, 2026-12-19)
 Checked in a test HA with a simulated player and on the device with Daniel (measurement at the end of the section).
 - **Location:** ducking.py. `async_duck_while_listening` observes the satellite entity, `PlayerDucking` changes the volume. One instance per player in `hass.data[DATA_DUCKING]`, shared by all entries: otherwise a second satellite would take the lowered volume for the old one.
-- **Switch:** `entry.options["duck_music"]` (`CONF_DUCK_MUSIC`), on for new entries since 0.7.0 (Daniel's request, 2026-12-20). Entries with a selected player keep their value, without a value it is off. Changing it reloads the entry.
+- **Switch:** `entry.options["duck_music"]` (`CONF_DUCK_MUSIC`), on for new entries (Daniel's request, 2026-12-20). Entries with a selected player keep their value, without a value it is off. Changing it reloads the entry.
 - **Trigger:** State `listening` of the satellite, reported by HA from the start of speech recognition until processing. Any other state restores, including cancellation, errors and `unavailable`. Follow-up questions are a new `listening`. The volume returns after 60 s at the latest (`MAX_LISTENING`).
 - **Volume:** 30% of the old value (`DUCK_FACTOR`), at least 1%. Example: 22% becomes 7%. With Sonos too through `volume_set`.
 - **Untouched:** The player is not playing, is muted, reports no volume or is already at 1%, cannot do `VOLUME_SET`, is an HA group or has an assumed state.
@@ -458,14 +455,6 @@ Both fields of the ESPHome integration through `wake_words.py`, explanation in f
 - **Finding:** If the fields had never been available before, the first one showed "No wake word" although "Hey Jarvis" was active. In this case `wake_words.py` now asks a second time, then ESPHome adopts the active word. Only tested automatically, loaded in Daniel's HA from the next restart.
 - **Speech test (17:27 to 17:28):** After the restart of the device both words responded according to Daniel. HA shows two answered requests on the Voice PE for this. Cloud recognition misunderstood the first question ("This is"), the second correctly. In between, the device opened the microphone because of the assistant's follow-up question, this run ended after 2 s.
 - **Not checked on the device:** "No wake word" in the second field and whether the second word starts "Assistant 2". With Daniel both are currently the same assistant (EnhancedGPT, "Preferred"), and HA does not log the spoken word.
-
-## Release 0.6.0 (2026-12-19)
-Requested by Daniel, after the passed checks of cards 38 and 39.
-- **Content:** Two wake words (card 39), guides up to date, new README section on updating. The firmware only differs from 0.5.0 in the version number, flashing again is not necessary.
-- **Checked before:** 475 tests locally and on GitHub, hassfest and HACS Action green (links under "HACS: external steps"), firmware from the archive with example values: "Configuration is valid!" (not compiled). HA 2026.12.2, Voice PE base 26.9.0 and the pinned versions of the actions are still current. New in the HACS docs is a page about moving to the Marketplace (commit 4f06a5bd11), not reviewed for new rules.
-- **Marketplace:** Repository added as an integration in Daniel's HA (2026.12.2, HA OS) and 0.6.0 installed, controlled through the API instead of the UI. The automatic detection names "integration" and "plugin" for the repo, integration is selected. The Marketplace replaced the folder copied by hand (manifest 0.1.0), the content is the same as this repo.
-- **After the restart (17:43):** 0.6.0 is loaded, the Marketplace reports it as installed. Entry, player, speech volume 20%, "Lower music while listening" and both wake words are unchanged, the Voice PE is connected (firmware 0.5.0). The log contains no message from VoicePort itself.
-- **Not checked:** Voice request after the restart, click path in the UI, installation in an empty HA, update from one Marketplace version to the next.
 
 ## Performance (card 40, 2026-12-19)
 Before the changes: HA 2026.12.2, assistant "EnhancedGPT" (own agent, forwards to OpenAI), HA Cloud for STT and TTS, Sonos One. Times from HA history and logged actions, 12 answered requests from 14:11 to 17:28.
@@ -577,9 +566,3 @@ Home Assistant only, no firmware. Measured without speech with `conversation.pro
   - Attempt 3: canceled after 3.8 s, the start alone took 3.6 s.
   - Comparison: In the morning the verification took 0.69 to 1.31 s. Start of the sound on the speaker not measured.
 - **Open:** Speech test with a free server.
-
-## Release 0.7.0 (2026-12-20)
-Requested by Daniel, after the speech test of card 40.
-- **Content:** early start of long responses, speaking without a pause (base 26.12.0, pre-release), two changes of the integration (`async_release`, `audio_since`), "Lower music while listening" on by default for new entries. Flashing again is recommended but not required.
-- **Checked before:** Tests locally, firmware from the archive with example values: "Configuration is valid!". The flashed state is the same except for the version number (the device reports 0.6.0).
-- **Not checked:** the new integration in HA (only takes effect after update and restart), the new integration with firmware 0.6.0, HA 2026.12.3.

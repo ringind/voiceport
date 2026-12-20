@@ -1,7 +1,7 @@
 # Firmwarebasis
 Maßgeblich ist die [englische Fassung](../../../firmware/README.md).
 
-Stand 2026-12-20, Version 0.7.0. Neu sind der frühe Start langer Antworten und die Basis 26.12.0 (Karte 40). Am Gerät geprüft in den Karten 36 und 38 bis 40 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „Gerätetest“ und folgende). Die VoicePort-Firmware steht in [core.yaml](../../../firmware/core.yaml). [voiceport.yaml](../../../firmware/voiceport.yaml) ergänzt die eigenen WLAN-Daten, [voiceport.factory.yaml](../../../firmware/voiceport.factory.yaml) die WLAN-Einrichtung nach dem Flashen für das veröffentlichte Abbild. Sie spielt Antworten nicht mehr intern ab, sondern übergibt sie an HA ([uebergabe.yaml](../../../firmware/uebergabe.yaml)) und hält den Dialog bis zum Ende der externen Ausgabe ([dialog.yaml](../../../firmware/dialog.yaml), seit Karte 27, [audio.md](audio.md)).
+Stand 2026-12-20, Version 0.9.0. Am Gerät geprüft in den Karten 36 und 38 bis 41 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „Device test“ und folgende). Die VoicePort-Firmware steht in [core.yaml](../../../firmware/core.yaml). [voiceport.yaml](../../../firmware/voiceport.yaml) ergänzt die eigenen WLAN-Daten, [voiceport.factory.yaml](../../../firmware/voiceport.factory.yaml) die WLAN-Einrichtung nach dem Flashen für das veröffentlichte Abbild. Sie spielt Antworten nicht mehr intern ab, sondern übergibt sie an HA ([uebergabe.yaml](../../../firmware/uebergabe.yaml)) und hält den Dialog bis zum Ende der externen Ausgabe ([dialog.yaml](../../../firmware/dialog.yaml), seit Karte 27, [audio.md](audio.md)).
 
 ## Referenz
 | Punkt | Wert | Beleg |
@@ -38,30 +38,18 @@ Entscheidungen:
 - **Festgelegt auf Commits** sind Basis, Töne, `voice_kit` und die Modelle `hey_jarvis`, `hey_mycroft` und `vad`. `okay_nabu` hat eine Versionsangabe im Link. Nicht festgelegt bleiben das Modell `stop` (Link ohne Version) und transitive Python-Pakete.
 - **`dev` wird noch geladen, aber nicht benutzt.** Den Eintrag der Basis für `voice_kit` kann ESPHome nicht ersetzen, nur ergänzen. Der spätere Eintrag hat Vorrang. Fehlt `voice_kit` einmal auf `dev`, schlägt `config` fehl.
 - **`project.name` bleibt** wie im Original, daran erkennt die Integration das Gerät. `project.version` ist die VoicePort-Version. Gerätename und API-Schlüssel (von HA gesetzt) sind unverändert aus der Basis.
-- **Keine interne Sprache (Karten 24 und 41):** `voice_assistant` nutzt statt `external_media_player` den stummen `vp_relay` ([components/voiceport_relay](../../../firmware/components/voiceport_relay/media_player.py)). Alle Stellen, an denen `voice_assistant.cpp` Antworten oder Ansagen abspielt, landen dort und gehen an VoicePort. Ein `speaker:` ist nicht gesetzt. Bis 0.7.0 war gar kein Player zugeordnet, Ansagen entfielen deshalb: [audio.md](audio.md), „Ansagen“.
+- **Keine interne Sprache (Karten 24 und 41):** `voice_assistant` nutzt statt `external_media_player` den stummen `vp_relay` ([components/voiceport_relay](../../../firmware/components/voiceport_relay/media_player.py)). Alle Stellen, an denen `voice_assistant.cpp` Antworten oder Ansagen abspielt, landen dort und gehen an VoicePort. Ein `speaker:` ist nicht gesetzt. Einzelheiten: [audio.md](audio.md), „Ansagen“.
 - **Töne, Timer und Musik bleiben.** Sie nutzen `external_media_player` direkt. Dazu gehört der Hinweis `error_cloud_expired` (8 s, bei `cloud-auth-failed`, also abgelaufener Cloud-Anmeldung). Laut Kommentar der Basis leitet er den Nutzer an, ist also vermutlich gesprochen (nicht angehört). Er ist eine Fehlermeldung des Geräts, keine Antwort, und bleibt deshalb.
 - **Ansageformat MP3 statt FLAC:** HA erzeugt die Antwort im gemeldeten Ansageformat, auch ohne Zuordnung zum Player (`_update_tts_format` in `assist_satellite.py`). Sonos nimmt nur MP3 und WAV, MP3 ist kleiner. Eingebaute Töne spielen weiter, weil jede Datei ihren eigenen Typ trägt. Beide Decoder bleiben eingebaut.
 - **Ohne Aktivierungston (Karte 40):** Fordert HA den Ton rund um das Aktivierungswort an, entfallen Aktivierungston und Wartezeit, sonst bleibt beides. Die Wartezeit auf die Prüfung ist von 2 s auf 5 s erhöht: [audio.md](audio.md), „Ohne Pause sprechen“.
 - **Neuer Schalter „Timer ringing“:** Ihn bringt die Basis 26.12.0 mit.
 - **Aktivierungswörter:** Die Auswahl läuft über die Felder der ESPHome-Integration: [audio.md](audio.md), „Aktivierungswörter“.
-- **Übergabe (Karte 25):** `on_speech` des stummen Players (bis 0.7.0 `on_tts_end`) ruft `vp_send` auf, das je Antwort eine neue ID vergibt und `esphome.voiceport_tts` sendet. Ablauf, Rückkanal und Fristen: [protocol.md](../protocol.md). `vp_release_satellite` steht seit Karte 27 in `dialog.yaml`, weil es `va` braucht und die Protokollprobe keinen Sprachassistenten hat.
+- **Übergabe (Karte 25):** `on_speech` des stummen Players ruft `vp_send` auf, das je Antwort eine neue ID vergibt und `esphome.voiceport_tts` sendet. Ablauf, Rückkanal und Fristen: [protocol.md](../protocol.md). `vp_release_satellite` steht seit Karte 27 in `dialog.yaml`, weil es `va` braucht und die Protokollprobe keinen Sprachassistenten hat.
 
 Nachweis Karte 41 (2026-12-20): Vollständiger Build erfolgreich, Flash 35,5 %, RAM 43,4 %. Protokoll- und Dialogprobe am Rechner ohne Fehler. Geflasht am selben Tag.
 
-Nachweis Karte 40 (2026-12-20): Vollständiger Build mit ESPHome 2026.12.1 erfolgreich, Flash 35,5 %, RAM 43,4 %. Geflasht und mit Sprache geprüft (checks.md, „Performance“).
-
-Die folgenden Nachweise geben den Stand der jeweiligen Karte wieder, also vor dem ersten Flashen in Karte 36.
-
-Nachweis Karte 27 (2026-12-19): Vollständiger Build der endgültigen Fassung mit `dialog.yaml` und `dialog.h` erfolgreich, `firmware.factory.bin` 2.922.912 Bytes, Flash 35,2 %, RAM 22,0 %. Dialogfolgen: audio.md, „Dialog“. Nicht geflasht, nicht am Gerät geprüft.
-
-Nachweis Karte 25 (2026-12-19): Erster vollständiger Build, `compile` erfolgreich nach 940 s. `firmware.factory.bin` 2.920.672 Bytes, Flash 35,1 %, RAM 21,7 %. Genau eine Übergabe je Antwort: ESPHome löst `on_tts_end` je `TTS_END` einmal aus (`voice_assistant.cpp`, 869 bis 892), in der erzeugten `main.cpp` hängt genau eine Automation daran, und die Probe am Rechner (protocol.md, 22 von 22) sieht je Auftrag ein Ereignis. Nicht geflasht, nicht am Gerät geprüft.
-
-Nachweis Karte 24 (2026-12-19): `config` gültig. Aufgelöste Konfiguration und erzeugte `main.cpp` vorher und nachher verglichen: Inhaltlich entfallen nur `va->set_media_player(...)` und, beim Wechsel von `flac` auf `mp3`, die Angabe `sample_bytes`. Alle Tondateien und Timer-Auslöser sind unverändert. Nicht kompiliert, nicht am Gerät gehört.
-
-Nachweis Karte 23 (2026-12-19) mit Beispielwerten in einem leeren Ordner: `config` meldet „Configuration is valid!“, in der aufgelösten Konfiguration verweist nur noch der unbenutzte `voice_kit`-Eintrag auf `dev`. ESPHome lädt `voice_kit` aus dem festgelegten Commit (Modulpfad geprüft). `compile --only-generate` erzeugt den Quellcode mit dem richtigen `project.name`. Nicht vollständig kompiliert (siehe Karte 25). Nichts geflasht.
-
 ## Veröffentlichtes Abbild
-Ab Version 0.9.0 baut GitHub das Abbild, sobald ein Release veröffentlicht wird, hängt es an und legt es in den [Web-Installer](https://ringind.github.io/voiceport/). Ablauf und Einstellungen: [checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „CI: firmware“ (englisch).
+GitHub baut das Abbild, sobald ein Release veröffentlicht wird, hängt es an und legt es in den [Web-Installer](https://ringind.github.io/voiceport/). Ablauf und Einstellungen: [checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „CI: firmware“ (englisch).
 
 - **Keine WLAN-Daten:** `voiceport.factory.yaml` und die eingebundenen Dateien enthalten kein `!secret`, und im CI-Lauf gibt es keine `secrets.yaml`. `tools/release_firmware.py` prüft die Konfiguration und sucht danach im fertigen Abbild nach den Werten aus `secrets.example.yaml` und, falls vorhanden, `secrets.yaml`.
 - **WLAN-Einrichtung** wie beim Original: nach dem Flashen im Browser (Improv per USB) oder mit der Home Assistant App (Improv per Bluetooth, mit der mittleren Taste bestätigt). Bluetooth ist aus, solange WLAN verbunden ist.

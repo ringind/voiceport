@@ -1,7 +1,7 @@
 # VoicePort
 "continue" or "weitermachen" (also with a trailing apostrophe) starts exactly one unit of work. The goal is external Assist output without internal speech, with a selectable player, an own HA speech volume and resuming at the old volume. Protect existing sessions.
 
-**Language:** English is the main language since 2026-12-20 (Daniel's decision). Write docs, code comments, commit messages, pull requests and release texts in English. Maintain German translations only of README.md (README.de.md), CHANGELOG.md and firmware/README.md (both in docs/de/), in the same change. The other files in docs/de/ are the state of 0.8.0 and are not updated. UI texts: `translations/en.json` first, then `de.json`. Messages to Daniel stay in German.
+**Language:** English is the main language since 2026-12-20 (Daniel's decision). Write docs, code comments, commit messages, pull requests and release texts in English. Maintain the German translation of every document in the same change (Daniel's decision, 2026-12-20): README.de.md, everything else under the same name in docs/de/. Only AGENTS.md, START.md and STATUS.md have none. Do not mention older versions in guides, that belongs in the changelog. UI texts: `translations/en.json` first, then `de.json`. Messages to Daniel stay in German.
 
 1. Run python next.py in the project root, or read STATUS.md and only the card named there under steps/. Stop at END. Check and preserve existing changes.
 2. Load only relevant symbols, short excerpts and targeted tests. Do not read the complete roadmap, chat history, build logs or upstream trees. Guideline per round: 3000 input tokens of project context, 1 change plus test. If the scope is larger, do the smallest testable part and record the rest under the same ID.

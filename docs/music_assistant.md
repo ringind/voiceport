@@ -14,7 +14,7 @@ Sources: code of `music_assistant` in HA Core 2026.12.2, [music-assistant/server
 - **Nothing playing:** An announcement instead of `play_media` in this case too, because it does not replace the queue.
 
 ## Acceptance on the device (2026-12-20, 14:30 to 14:34)
-Integration 0.8.0, HA 2026.12.3, a Sonos speaker through Music Assistant, speech volume 20%. Daniel: everything fits. From the HA history and the recorded actions:
+HA 2026.12.3, a Sonos speaker through Music Assistant, speech volume 20%. Daniel: everything fits. From the HA history and the recorded actions:
 - **Without music (14:30):** `finished` 4.0 s after the action.
 - **With music (14:33, radio at 36%):** lowered to 11% while listening, back at 36% before the announcement. The player kept reporting `playing` at 36%, so Music Assistant mixed the speech into the music.
 - **Follow-up question:** `finished`, then the music was lowered for listening again 0.5 s later. The delay of at least 2 s only concerns the second way.

@@ -1,5 +1,5 @@
 # Performance: measurement and measures (P1 to P5)
-As of 2026-12-20, 15:20. P1 to P5 are closed. Home Assistant 2026.12.3, VoicePort 0.8.0, Sonos speaker, since the afternoon through Music Assistant. The host was at 36 to 37% load. Earlier measurements: [checks.md](checks.md), "Performance". Details of the changes in HA are in the local change log.
+As of 2026-12-20, 15:20. P1 to P5 are closed. Home Assistant 2026.12.3, Sonos speaker, since the afternoon through Music Assistant. The host was at 36 to 37% load. Earlier measurements: [checks.md](checks.md), "Performance". Details of the changes in HA are in the local change log.
 
 ## Measurement script (P5)
 [tools/messung.py](../tools/messung.py) reads the debug events of the pipeline and the logged actions and prints a table. It changes nothing and prints no tokens. `--hide-questions` leaves out what was said.

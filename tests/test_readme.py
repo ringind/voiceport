@@ -47,7 +47,9 @@ def test_links(doc: Path) -> None:
     "title",
     [
         "In short",
+        "What makes VoicePort special",
         "Limits",
+        "Questions and answers",
         "Installation",
         "Permissions and privacy",
         "Which players work",
@@ -133,3 +135,21 @@ def test_firmware_commands(folder: str) -> None:
         line = f"uvx --python 3.13 --from esphome==2026.12.1 esphome {command} voiceport.yaml"
         assert line in README
         assert line in firmware
+
+
+def test_every_doc_in_both_languages() -> None:
+    """Every English document has a German version with the same sections (Daniel, 2026-12-20)."""
+    english = [
+        path
+        for folder in ("docs", "steps", "firmware", "tests")
+        for path in (ROOT / folder).glob("*.md")
+    ]
+    for path in [*english, ROOT / "CHANGELOG.md", ROOT / "ROADMAP.md"]:
+        name = path.relative_to(ROOT / "docs" if path.parent.name == "docs" else ROOT)
+        german = ROOT / "docs" / "de" / name
+        assert german.is_file(), name
+        count = [
+            len(re.findall(r"^##+ ", p.read_text(encoding="utf-8"), re.MULTILINE))
+            for p in (path, german)
+        ]
+        assert count[0] == count[1], name

@@ -1,5 +1,5 @@
 # Firmware base
-As of 2026-12-20, version 0.7.0. New are the early start of long responses and the base 26.12.0 (card 40). Checked on the device in cards 36 and 38 to 40 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), "Device test" and following). The VoicePort firmware is in [core.yaml](core.yaml). [voiceport.yaml](voiceport.yaml) adds your own Wi-Fi credentials, [voiceport.factory.yaml](voiceport.factory.yaml) the Wi-Fi setup after flashing for the published image. It no longer plays responses internally but hands them over to HA ([uebergabe.yaml](uebergabe.yaml)) and holds the dialog until the external output has ended ([dialog.yaml](dialog.yaml), since card 27, [audio.md](audio.md)). [Deutsch](https://github.com/ringind/voiceport/blob/main/docs/de/firmware/README.md)
+As of 2026-12-20, version 0.9.0. Checked on the device in cards 36 and 38 to 41 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), "Device test" and following). The VoicePort firmware is in [core.yaml](core.yaml). [voiceport.yaml](voiceport.yaml) adds your own Wi-Fi credentials, [voiceport.factory.yaml](voiceport.factory.yaml) the Wi-Fi setup after flashing for the published image. It no longer plays responses internally but hands them over to HA ([uebergabe.yaml](uebergabe.yaml)) and holds the dialog until the external output has ended ([dialog.yaml](dialog.yaml), since card 27, [audio.md](audio.md)). [Deutsch](https://github.com/ringind/voiceport/blob/main/docs/de/firmware/README.md)
 
 ## Reference
 | Item | Value | Evidence |
@@ -36,30 +36,18 @@ Decisions:
 - **Pinned to commits** are the base, sounds, `voice_kit` and the models `hey_jarvis`, `hey_mycroft` and `vad`. `okay_nabu` has a version in its link. Not pinned are the model `stop` (link without a version) and transitive Python packages.
 - **`dev` is still downloaded but not used.** ESPHome cannot replace the base's entry for `voice_kit`, only add to it. The later entry takes precedence. If `voice_kit` is ever missing on `dev`, `config` fails.
 - **`project.name` stays** as in the original, the integration recognizes the device by it. `project.version` is the VoicePort version. The device name and API key (set by HA) are unchanged from the base.
-- **No internal speech (cards 24 and 41):** Instead of `external_media_player`, `voice_assistant` uses the silent `vp_relay` ([components/voiceport_relay](components/voiceport_relay/media_player.py)). All places where `voice_assistant.cpp` plays responses or announcements end up there and go to VoicePort. No `speaker:` is set. Until 0.7.0 no player was assigned at all, so there were no announcements: [audio.md](audio.md), "Announcements".
+- **No internal speech (cards 24 and 41):** Instead of `external_media_player`, `voice_assistant` uses the silent `vp_relay` ([components/voiceport_relay](components/voiceport_relay/media_player.py)). All places where `voice_assistant.cpp` plays responses or announcements end up there and go to VoicePort. No `speaker:` is set. Details: [audio.md](audio.md), "Announcements".
 - **Sounds, timers and music stay.** They use `external_media_player` directly. This includes the notice `error_cloud_expired` (8 s, on `cloud-auth-failed`, so an expired cloud login). According to a comment in the base it guides the user, so it is probably spoken (not listened to). It is an error message of the device, not a response, and therefore stays.
 - **Announcement format MP3 instead of FLAC:** HA generates the response in the reported announcement format, even without an assignment to the player (`_update_tts_format` in `assist_satellite.py`). Sonos only accepts MP3 and WAV, and MP3 is smaller. Built-in sounds keep playing because every file carries its own type. Both decoders stay included.
 - **No wake sound (card 40):** If HA requests the audio around the wake word, the wake sound and the waiting time are dropped, otherwise both stay. The waiting time for the verification is raised from 2 s to 5 s: [audio.md](audio.md), "Speaking without a pause".
 - **New switch "Timer ringing":** It comes with the base 26.12.0.
 - **Wake words:** They are selected through the fields of the ESPHome integration: [audio.md](audio.md), "Wake words".
-- **Handover (card 25):** `on_speech` of the silent player (until 0.7.0 `on_tts_end`) calls `vp_send`, which assigns a new ID per response and sends `esphome.voiceport_tts`. Sequence, return channel and time limits: [protocol.md](../docs/protocol.md). `vp_release_satellite` has been in `dialog.yaml` since card 27, because it needs `va` and the protocol probe has no voice assistant.
+- **Handover (card 25):** `on_speech` of the silent player calls `vp_send`, which assigns a new ID per response and sends `esphome.voiceport_tts`. Sequence, return channel and time limits: [protocol.md](../docs/protocol.md). `vp_release_satellite` has been in `dialog.yaml` since card 27, because it needs `va` and the protocol probe has no voice assistant.
 
 Evidence card 41 (2026-12-20): Complete build successful, flash 35.5%, RAM 43.4%. Protocol and dialog probe on the computer without errors. Flashed on the same day.
 
-Evidence card 40 (2026-12-20): Complete build with ESPHome 2026.12.1 successful, flash 35.5%, RAM 43.4%. Flashed and checked with speech (checks.md, "Performance").
-
-The following evidence reflects the state of the respective card, so before the first flash in card 36.
-
-Evidence card 27 (2026-12-19): Complete build of the final version with `dialog.yaml` and `dialog.h` successful, `firmware.factory.bin` 2,922,912 bytes, flash 35.2%, RAM 22.0%. Dialog sequences: audio.md, "Dialog". Not flashed, not checked on the device.
-
-Evidence card 25 (2026-12-19): First complete build, `compile` successful after 940 s. `firmware.factory.bin` 2,920,672 bytes, flash 35.1%, RAM 21.7%. Exactly one handover per response: ESPHome triggers `on_tts_end` once per `TTS_END` (`voice_assistant.cpp`, 869 to 892), exactly one automation is attached to it in the generated `main.cpp`, and the probe on the computer (protocol.md, 22 of 22) sees one event per job. Not flashed, not checked on the device.
-
-Evidence card 24 (2026-12-19): `config` valid. Resolved configuration and generated `main.cpp` compared before and after: in substance only `va->set_media_player(...)` and, when changing from `flac` to `mp3`, the `sample_bytes` value are gone. All sound files and timer triggers are unchanged. Not compiled, not listened to on the device.
-
-Evidence card 23 (2026-12-19) with example values in an empty folder: `config` reports "Configuration is valid!", in the resolved configuration only the unused `voice_kit` entry still refers to `dev`. ESPHome loads `voice_kit` from the pinned commit (module path checked). `compile --only-generate` generates the source code with the correct `project.name`. Not fully compiled (see card 25). Nothing flashed.
-
 ## Published image
-From version 0.9.0, GitHub builds the image when a release is published, attaches it and puts it into the [web installer](https://ringind.github.io/voiceport/). Sequence and settings: [checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), "CI: firmware".
+GitHub builds the image when a release is published, attaches it and puts it into the [web installer](https://ringind.github.io/voiceport/). Sequence and settings: [checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), "CI: firmware".
 
 - **No Wi-Fi credentials:** `voiceport.factory.yaml` and the files it includes contain no `!secret`, and the CI job has no `secrets.yaml`. `tools/release_firmware.py` checks the configuration and then searches the finished image for the values from `secrets.example.yaml` and, if present, `secrets.yaml`.
 - **Wi-Fi setup** as with the original: in the browser after flashing (Improv through USB) or with the Home Assistant app (Improv through Bluetooth, confirmed with the center button). Bluetooth is off as long as Wi-Fi is connected.
