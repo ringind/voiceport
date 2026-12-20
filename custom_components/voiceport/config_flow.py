@@ -127,8 +127,11 @@ class VoicePortOptionsFlow(OptionsFlowWithReload):
                         exclude_entities=self._async_own_media_players(),
                     )
                 ),
+                # On for new entries. Without the option, an entry that already has
+                # a player does not lower music, so show it as off.
                 probatio.Required(
-                    CONF_DUCK_MUSIC, default=False
+                    CONF_DUCK_MUSIC,
+                    default=CONF_MEDIA_PLAYER not in self.config_entry.options,
                 ): selector.BooleanSelector(),
             }
         )

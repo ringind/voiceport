@@ -59,7 +59,7 @@ async def test_selection_survives_reload(hass: HomeAssistant) -> None:
     assert first.options == {
         "spaeter": 1,
         "media_player": player,
-        "duck_music": False,
+        "duck_music": True,
     }
     assert first.runtime_data.media_player_entity_id == player
 
@@ -68,6 +68,18 @@ async def test_selection_survives_reload(hass: HomeAssistant) -> None:
     assert _issue(hass, first) is None
     assert other.options == {}
     assert other.runtime_data.media_player_entity_id is None
+
+
+@pytest.mark.parametrize("stored", [{}, {"duck_music": False}])
+async def test_duck_music_stays_off(hass: HomeAssistant, stored: dict) -> None:
+    """Wer schon einen Player gewählt hat, behält ausgeschaltet, was aus war."""
+    entry = await _setup(hass, _add_voice_pe(hass)[0])
+    player = _add_player(hass, "wohnzimmer")
+    hass.config_entries.async_update_entry(
+        entry, options={"media_player": player, **stored}
+    )
+    await _select(hass, entry, player)
+    assert entry.options == {"media_player": player, "duck_music": False}
 
 
 async def test_own_player_excluded(hass: HomeAssistant) -> None:
@@ -96,7 +108,7 @@ async def test_unknown_player_recovers(hass: HomeAssistant) -> None:
         result["flow_id"], {"media_player": player}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {"media_player": player, "duck_music": False}
+    assert entry.options == {"media_player": player, "duck_music": True}
 
 
 async def test_missing_registered_player(hass: HomeAssistant) -> None:
@@ -139,7 +151,7 @@ async def test_renamed_player(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     assert entry.options == {
         "media_player": "media_player.neu",
-        "duck_music": False,
+        "duck_music": True,
     }
     assert entry.runtime_data.media_player_entity_id == "media_player.neu"
     assert _issue(hass, entry) is None

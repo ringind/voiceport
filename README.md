@@ -38,7 +38,7 @@ Außerdem entfällt die Antwort,
 
 Ohne gesetzte Sprachlautstärke bleibt der Pegel des Players unverändert, Sonos wählt ihn dann selbst. Änderst du während einer Antwort die Lautstärke, gilt deine Wahl.
 
-Auf Wunsch senkt VoicePort laufende Musik auf 30 % ihrer Lautstärke, solange der Voice PE zuhört. So versteht er dich besser. Vor der Antwort gilt wieder die alte Lautstärke. Das geht nur, wenn Home Assistant die Lautstärke des Players kennt und ändern kann.
+VoicePort senkt laufende Musik auf 30 % ihrer Lautstärke, solange der Voice PE zuhört. Das lässt sich in den Optionen abschalten. Vor 0.7.0 eingerichtete Einträge behalten ihre Einstellung. So versteht er dich besser. Vor der Antwort gilt wieder die alte Lautstärke. Das geht nur, wenn Home Assistant die Lautstärke des Players kennt und ändern kann.
 
 ## Installation
 Die Reihenfolge ist wichtig: Die Firmware kommt zuletzt, denn ohne eingerichtete Integration bleiben alle Antworten aus.
@@ -81,7 +81,7 @@ Schritt 3 geht auch über diesen Link: [VoicePort im Marketplace öffnen](https:
 ### 3. Integration einrichten
 1. **Einstellungen > Geräte & Dienste > Integration hinzufügen** und **VoicePort** wählen.
 2. Deinen Voice PE auswählen. Für jeden weiteren Voice PE einen eigenen Eintrag anlegen.
-3. In den Optionen des neuen Eintrags (Zahnrad) den **Mediaplayer** auswählen. Dort lässt sich auch **Musik beim Zuhören leiser stellen** einschalten, ab Werk ist es aus.
+3. In den Optionen des neuen Eintrags (Zahnrad) den **Mediaplayer** auswählen. **Musik beim Zuhören leiser stellen** ist dort schon eingeschaltet und lässt sich abschalten.
 4. Auf der Geräteseite des Voice PE die **Sprachlautstärke** einstellen. Beginne niedrig, zum Beispiel mit 20 %.
 5. Nur bei Sonos: Auf der Geräteseite des Lautsprechers die Taste **Durchsage abbrechen** („Cancel announcement“) aktivieren. Sie ist ab Werk deaktiviert. Ohne sie spricht Sonos nach einem Stopp zu Ende.
 

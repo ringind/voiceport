@@ -97,14 +97,14 @@ async def test_kept_with_player_selection(hass: HomeAssistant) -> None:
     await _select(hass, entry, player)
     assert entry.options == {
         "media_player": player,
-        "duck_music": False,
+        "duck_music": True,
         "speech_volume": 0,
     }
     assert hass.states.get(_volume(hass)).state == "0"
     await _set(hass, _volume(hass), 45)
     assert entry.options == {
         "media_player": player,
-        "duck_music": False,
+        "duck_music": True,
         "speech_volume": 45,
     }
 

@@ -413,7 +413,7 @@ Voice PE mit VoicePort 0.1.0 (ESPHome 2026.6.0), HA 2026.12.2, Sonos One („C B
 ## Musik beim Zuhören (Karte 38, 2026-12-19)
 In Test-HA mit nachgebildetem Player und am Gerät mit Daniel geprüft (Messung am Ende des Abschnitts).
 - **Ort:** ducking.py. `async_duck_while_listening` beobachtet die Satelliten-Entität, `PlayerDucking` ändert den Pegel. Eine Instanz je Player in `hass.data[DATA_DUCKING]`, gemeinsam für alle Einträge: Sonst hielte ein zweiter Satellit den gesenkten Pegel für den alten.
-- **Schalter:** `entry.options["duck_music"]` (`CONF_DUCK_MUSIC`), Vorgabe aus, auch für ältere Einträge. Ändern lädt den Eintrag neu.
+- **Schalter:** `entry.options["duck_music"]` (`CONF_DUCK_MUSIC`), bei neuen Einträgen seit 0.7.0 an (Wunsch von Daniel, 2026-12-20). Einträge mit gewähltem Player behalten ihren Wert, ohne Wert gilt aus. Ändern lädt den Eintrag neu.
 - **Auslöser:** Zustand `listening` des Satelliten, von HA ab Beginn der Spracherkennung bis zur Verarbeitung gemeldet. Jeder andere Zustand stellt zurück, auch Abbruch, Fehler und `unavailable`. Rückfragen sind ein neues `listening`. Spätestens nach 60 s kommt der Pegel zurück (`MAX_LISTENING`).
 - **Pegel:** 30 % des alten Werts (`DUCK_FACTOR`), mindestens 1 %. Beispiel: 22 % wird 7 %. Auch bei Sonos per `volume_set`.
 - **Unberührt:** Player spielt nicht, ist stumm, meldet keinen Pegel oder ist schon bei 1 %, kann `VOLUME_SET` nicht, ist eine HA-Gruppe oder hat einen angenommenen Zustand.
@@ -546,6 +546,6 @@ Vor den Änderungen: HA 2026.12.2, Assistent „EnhancedGPT“ (eigener Agent, l
 
 ## Release 0.7.0 (2026-12-20)
 Von Daniel beauftragt, nach dem Sprachtest der Karte 40.
-- **Inhalt:** früher Start langer Antworten, Sprechen ohne Pause (Basis 26.12.0, Vorabversion), zwei Änderungen der Integration (`async_release`, `audio_since`). Neu flashen ist empfohlen, aber nicht Pflicht.
+- **Inhalt:** früher Start langer Antworten, Sprechen ohne Pause (Basis 26.12.0, Vorabversion), zwei Änderungen der Integration (`async_release`, `audio_since`), „Musik beim Zuhören leiser stellen“ bei neuen Einträgen ab Werk an. Neu flashen ist empfohlen, aber nicht Pflicht.
 - **Vorher geprüft:** Tests lokal, Firmware aus dem Archiv mit Beispielwerten: „Configuration is valid!“. Der geflashte Stand ist bis auf die Versionsnummer gleich (das Gerät meldet 0.6.0).
 - **Nicht geprüft:** die neue Integration in HA (wirkt erst nach Update und Neustart), die neue Integration mit der Firmware 0.6.0, HA 2026.12.3.
