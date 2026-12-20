@@ -1,5 +1,5 @@
 # Performance: measurement and measures (P1 to P5)
-As of 2026-12-20, 15:10. Home Assistant 2026.12.3, VoicePort 0.8.0, Sonos speaker, since the afternoon through Music Assistant. The host was at 36 to 37% load. Earlier measurements: [checks.md](checks.md), "Performance". Details of the changes in HA are in the local change log.
+As of 2026-12-20, 15:20. P1 to P5 are closed. Home Assistant 2026.12.3, VoicePort 0.8.0, Sonos speaker, since the afternoon through Music Assistant. The host was at 36 to 37% load. Earlier measurements: [checks.md](checks.md), "Performance". Details of the changes in HA are in the local change log.
 
 ## Measurement script (P5)
 [tools/messung.py](../tools/messung.py) reads the debug events of the pipeline and the logged actions and prints a table. It changes nothing and prints no tokens. `--hide-questions` leaves out what was said.
@@ -16,6 +16,16 @@ First table, made offline from runs of 2026-12-20:
 | Wie viel Uhr ist es? | engine | HA | 0.55 | 0.31 | 0.31 | 0.08 | 1.04 | 1.45 |
 | Wie viel frisst es? | engine | agent, 1 round | 1.69 | 2.10 | 2.38 | 0.07 | 0.36 | 2.63 |
 | Stopp. (as answer to a follow-up question) | HA | agent, 5 rounds | – | 6.17 | 6.51 | 0.07 | 0.79 | 7.09 |
+
+Voice test with Daniel on the Voice PE, 2026-12-20, 15:12 to 15:13, Sonos through Music Assistant, host at 36% load. Daniel: OK.
+
+| Recognized text | End found by | Answered by | Wake word check | Text recognized to first text | to text finished | Ready to player called | Player called to start | Text recognized to start |
+|---|---|---|---|---|---|---|---|---|
+| Wenn die Fenster sind offen. | engine | agent, 2 rounds | 0.51 | 2.60 | 2.97 | 0.06 | 1.14 | 3.86 |
+| Wie wird das Wetter morgen? | engine | HA | 0.64 | 0.02 | 0.02 | 0.02 | 0.78 | 0.83 |
+| Ist: Welche Lichter sind an? | engine | agent, 2 rounds | 0.59 | 2.24 | 2.83 | 0.15 | 1.52 | 4.04 |
+
+A fourth run ended after 0.07 s, aborted by the device during the wake word check (`satellite_aborted`). The last two responses ended as `stopped` before their end, the cause was not checked.
 
 ## End of speech (P3)
 Two detectors run at the same time: the speech recognition (Soniox) and HA itself, which waits for 0.7 s of silence ("default"). The first one wins. The script shows which one it was.
@@ -34,9 +44,10 @@ Measured in HA with `conversation.process`, agents alternating, time to the fini
 | Height of the Eiffel Tower | 2.94 (2.40 to 3.71) | 2.94 (2.72 to 3.25) |
 
 - **Agent unchanged:** "OpenAI schnell" saves at most about 0.4 s, and the ranges overlap. Using it would change the fallback agent of Video Assist for all assistants. It stays unassigned.
-- **New:** HA answers questions about open windows, tomorrow's weather and humidity itself (automation `voice_zustandsfragen`), in 0.01 to 0.03 s instead of 2 to 4 s through the agent. The lights question takes 0.01 to 0.03 s. Tested as text, not yet by voice.
+- **New:** HA answers questions about open windows, tomorrow's weather and humidity itself (automation `voice_zustandsfragen`), in 0.01 to 0.03 s instead of 2 to 4 s through the agent. The lights question takes 0.01 to 0.03 s. All tested as text.
+- **By voice:** only the weather question was answered by HA itself, 0.83 s from the recognized text to the start. The questions about windows and lights were recognized with a wrong or additional word, matched no sentence and went to the agent (3.86 and 4.04 s). The agent answered the lights question, but for the windows it said that it has no window sensors. The sentence triggers for windows and lights are therefore not confirmed by voice, humidity was not asked.
 - **Already local:** time, date, current weather and room temperature, through `prefer_local_intents`. Misheard questions such as "Wie früh ist es?" still go to the agent.
-- **Open:** a bare "Stopp." goes to the agent, which then tries to pause players (6.5 s). What it should do is Daniel's decision.
+- **Stays as it is:** a bare "Stopp." goes to the agent, which then tries to pause players (6.5 s). Daniel decided on 2026-12-20 not to change that.
 - **Server load:** this morning's full load has passed, Jellyfin is at under 1%. The cause was not investigated further.
 
 ## Start on the speaker (P2)
