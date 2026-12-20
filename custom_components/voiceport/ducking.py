@@ -35,7 +35,13 @@ from .output import Changes, async_wait_for_player
 from .player_state import PlayerSnapshot, async_capture_player
 from .queue import async_get_queue
 from .sounds import SILENCE_NAME, URL_PATH
-from .strategy import RUNNING_STATES
+from .strategy import (
+    ESPHOME,
+    REPORTED_PLATFORMS,
+    RUNNING_STATES,
+    Strategy,
+    check_player,
+)
 from .user_change import VolumeWatch
 from .volume_command import (
     VolumeCommand,
@@ -66,6 +72,9 @@ RELEASE_TIMEOUT = 10
 # Seconds after the return to the old volume in which a volume command can still have
 # met the lowered one.
 COMMAND_WINDOW = 2
+
+# Announcements on these players use or restore the volume of the music.
+WAIT_PLATFORMS = REPORTED_PLATFORMS | {ESPHOME}
 
 # TVs often only report that they are on. Lowering one that is silent does no harm.
 AUDIBLE_STATES = RUNNING_STATES | {MediaPlayerState.ON}
@@ -438,6 +447,23 @@ def async_get_ducking(hass: HomeAssistant, player: str) -> PlayerDucking:
     if player not in players:
         players[player] = PlayerDucking(hass, player)
     return players[player]
+
+
+async def async_restore_music(
+    hass: HomeAssistant, player: str, speech_volume: int | None
+) -> None:
+    """Return to the old volume before a response on the player.
+
+    An announcement has its own volume and leaves that of the music alone. Others can
+    change the volume for it and restore the one they know, or use that of the music,
+    so there the old volume must have arrived.
+    """
+    before = async_capture_player(hass, player)
+    await async_get_ducking(hass, player).async_release(
+        wait_for_report=check_player(before, speech_volume) is not Strategy.ANNOUNCE
+        or before is None
+        or before.platform in WAIT_PLATFORMS
+    )
 
 
 @callback

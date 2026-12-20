@@ -20,9 +20,8 @@ from .const import (
     CONF_SPEECH_VOLUME,
     DOMAIN as DOMAIN,
 )
-from .ducking import async_duck_while_listening, async_get_ducking
+from .ducking import async_duck_while_listening, async_restore_music
 from .incoming import SpeechRequest, async_listen
-from .player_state import async_capture_player
 from .queue import async_get_queue
 from .repeats import async_play_once
 from .rules import Reply, async_choose_reply, async_find_run
@@ -32,7 +31,6 @@ from .services import async_setup_services
 from .sounds import SoundView, async_get_sound_url
 from .speech import async_play_speech
 from .status import Status, StatusReporter
-from .strategy import ESPHOME, REPORTED_PLATFORMS, Strategy, check_player
 from .target import (
     async_check_support,
     async_delete_cancel_issue,
@@ -46,10 +44,7 @@ _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-PLATFORMS = [Platform.NUMBER, Platform.SELECT]
-
-# Announcements on these players use or restore the volume of the music.
-WAIT_PLATFORMS = REPORTED_PLATFORMS | {ESPHOME}
+PLATFORMS = [Platform.BUTTON, Platform.NUMBER, Platform.SELECT]
 
 # Registry changes after which the satellite has to be looked up again.
 RELOAD_CHANGES = {"device_id", "disabled_by", "entity_id"}
@@ -142,15 +137,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
         ) -> Status:
             # First, so the lowered volume is not taken for the one to restore.
             # Another entry can have lowered it, so do not check the option.
-            # An announcement has its own volume and leaves that of the music alone.
-            # Others can change the volume for it and restore the one they know, or use
-            # that of the music, so there the old volume must have arrived.
-            before = async_capture_player(hass, media_player)
-            strategy = check_player(before, entry.options.get(CONF_SPEECH_VOLUME))
-            await async_get_ducking(hass, media_player).async_release(
-                wait_for_report=strategy is not Strategy.ANNOUNCE
-                or before is None
-                or before.platform in WAIT_PLATFORMS
+            await async_restore_music(
+                hass, media_player, entry.options.get(CONF_SPEECH_VOLUME)
             )
             # Read late, because the volume can change while the response waits.
             speech_volume = entry.options.get(CONF_SPEECH_VOLUME)

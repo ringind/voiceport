@@ -21,6 +21,11 @@
     }
   },
   "entity": {
+    "button": {
+      "test_output": {
+        "name": "Test output"
+      }
+    },
     "number": {
       "speech_volume": {
         "name": "Speech volume"
@@ -38,6 +43,60 @@
     },
     "device_not_set_up": {
       "message": "At least one selected device is not set up in VoicePort or is not loaded."
+    },
+    "test_no_player": {
+      "message": "Select a media player in the options of the VoicePort entry first."
+    },
+    "test_no_url": {
+      "message": "Home Assistant does not know its own address. Enter the local URL in the network settings of Home Assistant."
+    },
+    "test_busy": {
+      "message": "{entity_id} was busy with other responses for too long. Try again."
+    },
+    "test_not_loaded": {
+      "message": "{entity_id} did not load the test sound. It probably cannot reach Home Assistant. Check that the player can open the local URL in the network settings of Home Assistant."
+    },
+    "test_failed": {
+      "message": "{entity_id} reported an error or did not play the test sound to its end. Check the player in Home Assistant."
+    },
+    "skip_unavailable": {
+      "message": "{entity_id} is missing or unavailable. Check its power and network."
+    },
+    "skip_unclear_state": {
+      "message": "No response possible: the state of {entity_id} does not tell whether something is playing."
+    },
+    "skip_off": {
+      "message": "No response possible: {entity_id} cannot play a response while it is off. Turn it on."
+    },
+    "skip_no_play_media": {
+      "message": "{entity_id} cannot play media. Select another media player."
+    },
+    "skip_group": {
+      "message": "{entity_id} is a group. Select a single media player instead."
+    },
+    "skip_assumed_state": {
+      "message": "Home Assistant only assumes the state of {entity_id}. Select another media player."
+    },
+    "skip_no_volume_set": {
+      "message": "The volume of {entity_id} cannot be set to the speech volume. Select another media player."
+    },
+    "skip_announce_at_zero": {
+      "message": "{entity_id} cannot speak at speech volume 0. Set a higher one."
+    },
+    "skip_muted": {
+      "message": "No response possible: {entity_id} is muted and Home Assistant could not mute it again afterwards."
+    },
+    "skip_volume_unknown": {
+      "message": "No response possible: {entity_id} does not report its volume, so it could not be restored."
+    },
+    "skip_paused": {
+      "message": "No response possible: the paused media on {entity_id} could not be restored. Stop it first."
+    },
+    "skip_queue": {
+      "message": "No response possible: something is playing on {entity_id}, and a response could delete its queue. Stop the playback first."
+    },
+    "skip_media": {
+      "message": "No response possible: the media playing on {entity_id} could not be started again. Stop it first."
     }
   },
   "issues": {

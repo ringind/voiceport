@@ -136,7 +136,11 @@ async def test_one_entity_per_voice_pe(hass: HomeAssistant) -> None:
         (first, first_device, MAC),
         (other, other_device, OTHER_MAC),
     ):
-        (entity,) = er.async_entries_for_config_entry(registry, entry.entry_id)
+        (entity,) = [
+            entity
+            for entity in er.async_entries_for_config_entry(registry, entry.entry_id)
+            if entity.domain == "number"
+        ]
         assert entity.unique_id == f"{mac}-speech_volume"
         assert entity.device_id == device_id
         assert entity.has_entity_name

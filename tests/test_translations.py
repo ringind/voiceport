@@ -10,6 +10,7 @@ import yaml
 
 from custom_components.voiceport.const import DOMAIN
 from custom_components.voiceport.rules import Reply
+from custom_components.voiceport.strategy import SkipReason
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.translation import async_get_translations
 
@@ -85,6 +86,14 @@ def _used_keys() -> set[str]:
             if isinstance(cls, ast.Call):
                 words = {word.arg: word.value for word in cls.keywords}
                 if "translation_key" in words:
+                    if isinstance(words["translation_key"], ast.JoinedStr):
+                        # Only output_check.py, with the name of the reason.
+                        assert path.stem == "output_check"
+                        used |= {
+                            f"exceptions.skip_{reason.name.lower()}.message"
+                            for reason in SkipReason
+                        }
+                        continue
                     key = _text(words["translation_key"])
                     if getattr(cls.func, "attr", "") == "async_create_issue":
                         used.add(f"issues.{key}.title")
