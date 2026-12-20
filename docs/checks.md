@@ -692,6 +692,6 @@ Sources: [Include default repositories](https://www.hacs.xyz/docs/publish/includ
 ## CI: dialog probe (T3, 2026-12-20)
 - **Location:** `.github/workflows/probe.yml`, on changes to `firmware/` or the workflow, on Mondays at 05:41 UTC and by hand. Commands as in [firmware/audio.md](../firmware/audio.md), a test compares them.
 - **Not part of `firmware.yml`:** `release.yml` calls that one. The probe depends on real time limits of 1.5 to 3 s, so a slow runner could otherwise hold up a release.
-- **Changes to the probe:** It waits up to 10 s for the program to start. If it fails, the job shows the end of the program's log. The firmware itself is unchanged.
+- **Changes to the probe:** It waits up to 10 s for the program to start, and for the LED of an early start. On GitHub its message sometimes arrived just after the check, so the first runs failed although the device did everything right. If the probe fails, the job shows the end of the program's log. The firmware itself is unchanged.
 - **Evidence:** The commands of the workflow in a clean copy on the computer (macOS): 70 of 70 checks, 48 s including compiling. Without a running program it fails as it should.
-- **Not checked:** the run on Linux, since Docker was not running. It only shows on GitHub. The protocol probe (`check.py`) also passes, but still only runs on the computer.
+- **Linux:** runs on GitHub since the pull request for this change. The protocol probe (`check.py`) also passes, but still only runs on the computer.

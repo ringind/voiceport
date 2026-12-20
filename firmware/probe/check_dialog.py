@@ -141,6 +141,8 @@ class Ha:
             self.send(kind, **data)
             await asyncio.sleep(0.03)
         await self.until("tts")
+        # Same step on the device, but the message about the LED can arrive a little later.
+        await self.until(REPLY)
 
     async def written(self, follow_up=False):
         """The agent is done."""

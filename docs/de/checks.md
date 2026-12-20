@@ -692,6 +692,6 @@ Quellen: [Include default repositories](https://www.hacs.xyz/docs/publish/includ
 ## CI: Dialogprobe (T3, 2026-12-20)
 - **Ort:** `.github/workflows/probe.yml`, bei Änderungen an `firmware/` oder am Workflow, montags 05:41 UTC und von Hand. Befehle wie in [firmware/audio.md](firmware/audio.md), ein Test vergleicht sie.
 - **Nicht Teil von `firmware.yml`:** Den ruft `release.yml` auf. Die Probe hängt an echten Zeitgrenzen von 1,5 bis 3 s, ein langsamer Rechner bei GitHub könnte sonst ein Release aufhalten.
-- **Änderungen an der Probe:** Sie wartet bis zu 10 s auf den Start des Programms. Schlägt sie fehl, zeigt der Job das Ende des Programmprotokolls. Die Firmware selbst ist unverändert.
+- **Änderungen an der Probe:** Sie wartet bis zu 10 s auf den Start des Programms und auf die LED beim frühen Start. Auf GitHub kam deren Meldung manchmal knapp nach der Prüfung an, die ersten Läufe schlugen deshalb fehl, obwohl das Gerät alles richtig machte. Schlägt die Probe fehl, zeigt der Job das Ende des Programmprotokolls. Die Firmware selbst ist unverändert.
 - **Nachweis:** Die Befehle des Workflows in einer sauberen Kopie am Rechner (macOS): 70 von 70 Prüfungen, 48 s mit Kompilieren. Ohne laufendes Programm schlägt sie wie gewünscht fehl.
-- **Nicht geprüft:** der Lauf unter Linux, weil Docker nicht lief. Er zeigt sich erst auf GitHub. Die Protokollprobe (`check.py`) besteht ebenfalls, läuft aber weiter nur am Rechner.
+- **Linux:** läuft auf GitHub seit dem Pull Request zu dieser Änderung. Die Protokollprobe (`check.py`) besteht ebenfalls, läuft aber weiter nur am Rechner.
