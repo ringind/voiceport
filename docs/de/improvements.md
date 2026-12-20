@@ -1,5 +1,5 @@
 # Ideen für Verbesserungen
-Stand 2026-12-20, [English](../improvements.md). Nur offene Punkte. Was erledigt ist, steht im [Änderungsverlauf](CHANGELOG.md), Messungen stehen in [performance.md](performance.md). Nichts davon ist entschieden oder freigegeben. Jeder Punkt wird eine eigene Karte unter `steps/`. Weitere Vorschläge (R1 bis R11) aus dem [Vergleich mit hass-tts-relay](comparison_hass_tts_relay.md).
+Stand 2026-12-20, [English](../improvements.md). Nur offene Punkte. Was erledigt ist, steht im [Änderungsverlauf](CHANGELOG.md), Messungen stehen in [performance.md](performance.md). Nichts davon ist entschieden oder freigegeben. Jeder Punkt wird eine eigene Karte unter `steps/`.
 
 Nutzen, Aufwand und Risiko: hoch, mittel oder niedrig. Aufwand in Karten, eine Karte ist ein Durchlauf mit Test. „Wo“: Integration (I), Firmware (F), Einstellungen in Home Assistant (HA) oder Repository (R). Firmware braucht Flashen mit Daniels Ja, die Integration ein Update mit Neustart von Home Assistant durch Daniel.
 
@@ -21,7 +21,7 @@ Nutzen, Aufwand und Risiko: hoch, mittel oder niedrig. Aufwand in Karten, eine K
 | T5 | **0.10 am Gerät prüfen:** Ton statt Bestätigung, „leiser“ bei laufender Musik, `voiceport.stop`, und mit einem direkt gewählten Sonos-Lautsprecher die Taste per Klick und das Absenken per Ansage (Zeit bis zum Ende der Stille) | – | hoch, alles Neue ist nur am Rechner geprüft | niedrig, 1 Karte mit Daniel | niedrig |
 | T4 | **Echter Test mit einem anderen Player-Typ,** zum Beispiel einem DLNA-Gerät, Squeezebox oder ESPHome. Bisher Sonos, direkt und über Music Assistant | – | mittel | niedrig, mit Daniel | niedrig |
 
-Der Vergleich mit hass-tts-relay (R1 bis R10) ist umgesetzt, siehe [checks.md](checks.md#vergleich-mit-hass-tts-relay-r1-bis-r10-2026-12-20). R11, ein Modus ohne unsere Firmware, wird nicht umgesetzt (Daniel, 2026-12-20).
+Der [Vergleich mit hass-tts-relay](comparison_hass_tts_relay.md) (R1 bis R10) ist umgesetzt, siehe [checks.md](checks.md#vergleich-mit-hass-tts-relay-r1-bis-r10-2026-12-20). R11, ein Modus ohne unsere Firmware, wird nicht umgesetzt (Daniel, 2026-12-20).
 
 ## Empfohlene Reihenfolge
 1. **T5 und Z7:** 0.10 prüfen und die ungeprüften Fälle am Gerät abarbeiten.

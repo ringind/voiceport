@@ -1,7 +1,7 @@
 # Changelog
 The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
 
-## 0.10.0 (not yet released)
+## 0.10.0 (pre-release, 2026-12-20)
 Firmware: no need to flash again. What is new has been tested on a computer, not yet on the device.
 - **A sound or silence instead of a response:** selectable for sentences that Home Assistant did not recognize and for confirmations, with your own sounds if you like. A single command can ask for silence. [README](README.md#spoken-a-sound-or-silent)
 - **Action `voiceport.stop`:** stops responses and announcements from an automation.

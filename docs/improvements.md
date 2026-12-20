@@ -1,5 +1,5 @@
 # Ideas for improvement
-As of 2026-12-20. Only open items. What is done is in the [changelog](../CHANGELOG.md), measurements are in [performance.md](performance.md). Nothing here is decided or approved. Each item becomes its own card under `steps/`. More proposals (R1 to R11) from the [comparison with hass-tts-relay](comparison_hass_tts_relay.md).
+As of 2026-12-20. Only open items. What is done is in the [changelog](../CHANGELOG.md), measurements are in [performance.md](performance.md). Nothing here is decided or approved. Each item becomes its own card under `steps/`.
 
 Benefit, effort and risk: high, medium or low. Effort in cards, one card is one run with a test. "Where": integration (I), firmware (F), Home Assistant settings (HA) or repository (R). Firmware needs flashing with Daniel's yes, the integration an update with a restart of Home Assistant by Daniel.
 
@@ -21,7 +21,7 @@ Benefit, effort and risk: high, medium or low. Effort in cards, one card is one 
 | T5 | **Test 0.10 on the device:** sound instead of a confirmation, "quieter" while music plays, `voiceport.stop`, and with a directly selected Sonos speaker the one-click button and lowering by announcement (time until the silence ends) | – | high, everything new has only been tested on a computer | low, 1 card with Daniel | low |
 | T4 | **Real test with another type of player,** for example a DLNA device, Squeezebox or ESPHome. So far Sonos, directly and through Music Assistant | – | medium | low, with Daniel | low |
 
-The comparison with hass-tts-relay (R1 to R10) is implemented, see [checks.md](checks.md#comparison-with-hass-tts-relay-r1-to-r10-2026-12-20). R11, a mode without our firmware, is not implemented (Daniel, 2026-12-20).
+The [comparison with hass-tts-relay](comparison_hass_tts_relay.md) (R1 to R10) is implemented, see [checks.md](checks.md#comparison-with-hass-tts-relay-r1-to-r10-2026-12-20). R11, a mode without our firmware, is not implemented (Daniel, 2026-12-20).
 
 ## Recommended order
 1. **T5 and Z7:** test 0.10 and work off the unchecked cases on the device.

@@ -85,4 +85,4 @@ Nummern R1 bis R11 (R = „Relay-Vergleich“), damit sie nicht mit Z/B/D/T aus 
 5. **R8, R9** – bei Bedarf.
 6. **R11** – nicht umsetzen.
 
-Nichts davon ist beschlossen. Push, Flashen und HA-Neustart jeweils nur mit Daniels Ja.
+**Ergebnis (2026-12-20):** Daniel hat entschieden, alles außer R11 umzusetzen. R1 bis R10 sind in Version 0.10.0, ohne Änderung an der Firmware. Wie, und was nicht an echten Playern geprüft ist: [checks.md](checks.md#vergleich-mit-hass-tts-relay-r1-bis-r10-2026-12-20).

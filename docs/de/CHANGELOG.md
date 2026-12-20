@@ -1,7 +1,7 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
-## 0.10.0 (noch nicht veröffentlicht)
+## 0.10.0 (Vorabversion, 2026-12-20)
 Firmware: neu flashen nicht nötig. Das Neue ist am Rechner geprüft, noch nicht am Gerät.
 - **Ton oder Stille statt Antwort:** wählbar für Sätze, die Home Assistant nicht erkannt hat, und für Bestätigungen, auf Wunsch mit eigenen Tönen. Auch ein einzelner Befehl kann um Stille bitten. [README](../../README.de.md#gesprochen-ton-oder-still)
 - **Aktion `voiceport.stop`:** stoppt Antworten und Ansagen aus einer Automation.
