@@ -688,3 +688,10 @@ Sources: [Include default repositories](https://www.hacs.xyz/docs/publish/includ
 - **Blocks nothing:** no run on a push, pull request or release. If it fails, GitHub sends an email.
 - **Internals:** The tests for `rules.py` and `volume_command.py` use fakes and would not notice a change in HA. `tests/test_ha_internals.py` therefore looks for the names they read in the source of HA, as `test_method_of_home_assistant` already does for `wake_words.py`. It notices renamed or removed names, not a changed meaning.
 - **Evidence:** On 2026-12-20 all tests pass on the computer with 2026.12.3, apart from the one for the pinned version, which is left out. Not yet run on GitHub.
+
+## CI: dialog probe (T3, 2026-12-20)
+- **Location:** `.github/workflows/probe.yml`, on changes to `firmware/` or the workflow, on Mondays at 05:41 UTC and by hand. Commands as in [firmware/audio.md](../firmware/audio.md), a test compares them.
+- **Not part of `firmware.yml`:** `release.yml` calls that one. The probe depends on real time limits of 1.5 to 3 s, so a slow runner could otherwise hold up a release.
+- **Changes to the probe:** It waits up to 10 s for the program to start. If it fails, the job shows the end of the program's log. The firmware itself is unchanged.
+- **Evidence:** The commands of the workflow in a clean copy on the computer (macOS): 70 of 70 checks, 48 s including compiling. Without a running program it fails as it should.
+- **Not checked:** the run on Linux, since Docker was not running. It only shows on GitHub. The protocol probe (`check.py`) also passes, but still only runs on the computer.

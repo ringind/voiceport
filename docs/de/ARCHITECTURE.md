@@ -77,6 +77,7 @@ Eine statische Seite auf GitHub Pages mit ESP Web Tools. Sie flasht das veröffe
 | `beta.yml` | Täglich | `pytest` mit dem neuesten Home Assistant, Betas eingeschlossen. Blockiert nichts, warnt nur früh |
 | `hassfest.yml`, `hacs.yml` | Push, Pull Request, täglich | Regeln von HA und HACS |
 | `firmware.yml` | Änderungen an `firmware/`, `web/`, `tools/` oder am Workflow selbst, wöchentlich | Baut beide Varianten der Firmware von Grund auf |
+| `probe.yml` | Änderungen an `firmware/` oder am Workflow selbst, wöchentlich | Spielt Home Assistant gegen den Dialog der Firmware, kompiliert für den Computer |
 | `release.yml` | Ein Release wird veröffentlicht | Baut das Abbild, hängt es mit Quellen und Lizenzen an und veröffentlicht danach den Installer (nicht bei Vorabversionen) |
 
 Integration und Firmware haben dieselbe Versionsnummer. `tools/package.py` baut `voiceport.zip` und `voiceport-firmware.zip` und bricht ab, wenn die Versionen voneinander abweichen. Beide Archive werden beim Anlegen des Releases angehängt. Schritte: [Prüfliste](checks.md#releases).
@@ -191,7 +192,7 @@ Im Code heißt das „Ducking“: Die Musik wird leiser, während der Voice PE z
 ## Bekannte Grenzen
 Die Grenzen für Nutzer stehen in der [README](../../README.de.md#grenzen). Für die Entwicklung sind diese wichtig:
 
-- **ESPHome-Interna:** `dialog.h` greift auf geschützte Felder von `voice_assistant` zu. Fehlt eines, schlägt der Build fehl. Ändert sich nur ihr Verhalten, zeigt das nur die Dialogprobe. Sie gehört zu jeder ESPHome-Aktualisierung.
+- **ESPHome-Interna:** `dialog.h` greift auf geschützte Felder von `voice_assistant` zu. Fehlt eines, schlägt der Build fehl. Ändert sich nur ihr Verhalten, zeigt das nur die Dialogprobe. Die CI führt sie bei jeder Änderung an der Firmware aus, also auch bei einer ESPHome-Aktualisierung.
 - **Vorabversion als Basis:** Die Firmware baut auf 26.12.0 des Originals auf, einer Vorabversion. Das Modell des Stopp-Worts und einige Python-Pakete sind nicht festgelegt.
 - **HA-Interna:** `wake_words.py` nutzt eine private Methode der ESPHome-Integration, aber nur bei Firmware, die keine Ansagen meldet.
 - **Weitere HA-Interna:** `rules.py` liest die Debug-Läufe von `assist_pipeline`, `volume_command.py` das Chatprotokoll von `conversation`. Beide lesen nur. Ändern sie sich, wird jede Antwort gesprochen und Befehle werden nicht mehr wiederholt.

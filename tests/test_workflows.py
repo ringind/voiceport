@@ -101,6 +101,16 @@ def test_firmware_is_compiled() -> None:
         assert f"{command}\n" in readme
 
 
+def test_dialog_probe_runs_like_local() -> None:
+    """CI runs the probe as in both firmware docs, apart from the release (T3)."""
+    workflow = _load(WORKFLOWS / "probe.yml")
+    assert {"push", "pull_request", "schedule"} <= set(workflow["on"])
+    assert "workflow_call" not in workflow["on"]
+    (run,) = [s["run"] for s in workflow["jobs"]["dialog"]["steps"] if "check_dialog" in s.get("run", "")]
+    for audio in ("firmware/audio.md", "docs/de/firmware/audio.md"):
+        assert f"```sh\n{run}```\n" in (WORKFLOWS.parents[1] / audio).read_text(encoding="utf-8")
+
+
 def test_published_image_is_built_without_secrets() -> None:
     """The job for the published image never creates a secrets.yaml."""
     published = _load(WORKFLOWS / "firmware.yml")["jobs"]["published"]

@@ -688,3 +688,10 @@ Quellen: [Include default repositories](https://www.hacs.xyz/docs/publish/includ
 - **Blockiert nichts:** kein Lauf bei Push, Pull Request oder Release. Schlägt er fehl, schickt GitHub eine E-Mail.
 - **Interna:** Die Tests für `rules.py` und `volume_command.py` nutzen Nachbildungen und würden eine Änderung in HA nicht bemerken. `tests/test_ha_internals.py` sucht deshalb die Namen, die sie lesen, im Quellcode von HA, wie es `test_method_of_home_assistant` für `wake_words.py` schon tut. Er bemerkt umbenannte oder entfernte Namen, keine geänderte Bedeutung.
 - **Nachweis:** Am 2026-12-20 bestehen am Rechner alle Tests mit 2026.12.3, bis auf den für die festgelegte Version, der ausgelassen wird. Auf GitHub noch nicht gelaufen.
+
+## CI: Dialogprobe (T3, 2026-12-20)
+- **Ort:** `.github/workflows/probe.yml`, bei Änderungen an `firmware/` oder am Workflow, montags 05:41 UTC und von Hand. Befehle wie in [firmware/audio.md](firmware/audio.md), ein Test vergleicht sie.
+- **Nicht Teil von `firmware.yml`:** Den ruft `release.yml` auf. Die Probe hängt an echten Zeitgrenzen von 1,5 bis 3 s, ein langsamer Rechner bei GitHub könnte sonst ein Release aufhalten.
+- **Änderungen an der Probe:** Sie wartet bis zu 10 s auf den Start des Programms. Schlägt sie fehl, zeigt der Job das Ende des Programmprotokolls. Die Firmware selbst ist unverändert.
+- **Nachweis:** Die Befehle des Workflows in einer sauberen Kopie am Rechner (macOS): 70 von 70 Prüfungen, 48 s mit Kompilieren. Ohne laufendes Programm schlägt sie wie gewünscht fehl.
+- **Nicht geprüft:** der Lauf unter Linux, weil Docker nicht lief. Er zeigt sich erst auf GitHub. Die Protokollprobe (`check.py`) besteht ebenfalls, läuft aber weiter nur am Rechner.
