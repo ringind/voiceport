@@ -43,7 +43,7 @@ Entscheidungen:
 - **Aktivierungswörter:** Die Auswahl läuft über die Felder der ESPHome-Integration: [audio.md](audio.md), „Aktivierungswörter“.
 - **Übergabe (Karte 25):** `on_speech` des stummen Players (bis 0.7.0 `on_tts_end`) ruft `vp_send` auf, das je Antwort eine neue ID vergibt und `esphome.voiceport_tts` sendet. Ablauf, Rückkanal und Fristen: [protocol.md](../docs/protocol.md). `vp_release_satellite` steht seit Karte 27 in `dialog.yaml`, weil es `va` braucht und die Protokollprobe keinen Sprachassistenten hat.
 
-Nachweis Karte 41 (2026-12-20): Vollständiger Build erfolgreich, Flash 35,5 %, RAM 43,4 %. Protokoll- und Dialogprobe am Rechner ohne Fehler. Nicht geflasht.
+Nachweis Karte 41 (2026-12-20): Vollständiger Build erfolgreich, Flash 35,5 %, RAM 43,4 %. Protokoll- und Dialogprobe am Rechner ohne Fehler. Geflasht am selben Tag.
 
 Nachweis Karte 40 (2026-12-20): Vollständiger Build mit ESPHome 2026.12.1 erfolgreich, Flash 35,5 %, RAM 43,4 %. Geflasht und mit Sprache geprüft (checks.md, „Performance“).
 

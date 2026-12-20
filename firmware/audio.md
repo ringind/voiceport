@@ -48,7 +48,7 @@ Aus dem Quellcode abgeleitet, für Karte 06 und 23. Alle Punkte sind gelöst: 1,
 - **Zeitgrenze von ESPHome:** `tts_playback_start_timeout` steht auf 100 s, über der Summe der VoicePort-Grenzen bis zum Start (95 s). Nach einem Fehler von HA oder einem Verbindungsabbruch löscht ESPHome die Grenze nicht, sie würde einen späteren Dialog abbrechen. `abandon` sorgt dafür.
 - **Bei ESPHome-Updates prüfen:** dialog.h greift auf `state_`, `desired_state_`, `set_state_after_mic_stop_`, `continue_conversation_`, `run_active_` und `media_player_response_state_` zu. `VoiceAssistant` ist seit 2026.12 `final`, deshalb geschieht das über explizite Template-Instanziierung statt über eine abgeleitete Klasse. Fehlen sie, scheitert der Build. Ändert sich nur ihr Ablauf, fällt es erst in der Dialogprobe auf.
 - **Rückfrage:** Das Mikrofon öffnet erst nach `finished`, also nach der Wiederherstellung des Players. Läuft dort wieder Musik, hört das Gerät sie mit.
-- **Am Gerät (36, alte Fassung):** Rückfrage funktioniert, der Abstand ist in docs/checks.md, „Gerätetest“, gemessen. Nicht gezielt geprüft: ob die Stimme aus dem externen Lautsprecher Stopp-Wort oder Wake Word auslöst (das Gerät kennt dieses Signal nicht und kann es nicht herausrechnen). Die Fassung aus Karte 41 ist am Gerät noch nicht geprüft.
+- **Am Gerät (36, alte Fassung):** Rückfrage funktioniert, der Abstand ist in docs/checks.md, „Gerätetest“, gemessen. Nicht gezielt geprüft: ob die Stimme aus dem externen Lautsprecher Stopp-Wort oder Wake Word auslöst (das Gerät kennt dieses Signal nicht und kann es nicht herausrechnen). Die Fassung aus Karte 41 ist am Gerät noch nicht mit Sprache geprüft.
 
 Nachweis: Dialogprobe am Rechner mit dem echten `voice_assistant.cpp` und der echten dialog.yaml, ohne Fehler (zuletzt Karte 41, 70 Prüfungen). Nachgebildet sind Mikrofon, Tonpuffer, Stopp-Wort-Modell und die übernommenen Automationen der Basis. Im Ordner `firmware/probe/` (besser in einer Kopie von `firmware/` außerhalb des Projekts):
 
@@ -74,7 +74,7 @@ Der zugeordnete stumme Player genügt, damit ESPHome `ANNOUNCE` und `START_CONVE
 - **Ansage während einer Antwort** löst sie ab, wie im Original.
 - **Aktivierungswörter** liest HA wieder selbst. `wake_words.py` bleibt für Geräte mit Firmware bis 0.7.0.
 - **Grenze:** Hört das Gerät nach `ask_question` nicht zu (Stopp, Fehler, stumm), wartet HA ohne Zeitgrenze auf die Antwort. Nach einem Stopp ist das auch im Original so.
-- **Nach dem Flashen** muss der ESPHome-Eintrag in HA einmal neu geladen werden, falls die neuen Merkmale nicht erscheinen (aus dem Quellcode abgeleitet, nicht geprüft).
+- **Am Gerät (2026-12-20):** HA zeigte die neuen Merkmale nach dem Flashen ohne Neuladen. Eine Textansage lief mit Integration 0.6.0 und Sonos durch, der Satellit wechselte auf „antwortet“ und nach `finished` auf „bereit“. Sonos nahm sie erst nach 7,3 s an, insgesamt dauerte sie 19,6 s. Der HA-Server war dabei zu 99 % ausgelastet, das ist die vermutete Ursache. Bei freiem Server wiederholen.
 
 ## Ohne Pause sprechen (Karte 40, 2026-12-20)
 Die Basis 26.12.0 hält mit `wake_word_audio` die letzten 1,5 s Ton vor und schickt sie beim Start mit. HA prüft das Aktivierungswort noch einmal und schneidet es ab, der Rest geht an die Spracherkennung. Aktivierungston und 300 ms Wartezeit entfallen dann.
