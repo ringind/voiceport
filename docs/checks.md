@@ -508,4 +508,20 @@ Vor den Änderungen: HA 2026.12.2, Assistent „EnhancedGPT“ (eigener Agent, l
 
 - **Früher Start am Gerät:** ein Auftrag, `finished` nach 14,5 s, danach bereit.
 - **Echo Show 8 als zweiter Satellit:** Beide Geräte hören dasselbe Aktivierungswort. Einmal gewann der Echo Show und beantwortete die Frage, HA verwarf die Anfrage der Voice PE (`duplicate_wake_up_detected`).
-- **Offen:** Lichter, Fragen mit Musik, Stopp während einer langen Antwort, Ton an der Box.
+
+**Messrunde nachher, Teil 2** (Daniel, 2026-12-20, 08:27 bis 08:31, je eine Messung, Lichter und Himmel mit Werten von 2026-12-19 verglichen). Sekunden, mit Ton an der Box.
+
+| Frage | Text erkannt bis Ton, vorher | nachher | Übergabe vor `TTS_END` | `play_media` bis Ton |
+|---|---|---|---|---|
+| Lange Geschichte (4129 Zeichen), ohne Musik | nicht gemessen | 1,60 | 5,47 | 0,66 |
+| Lichter, ohne Musik | 5,27 | 5,14 | 0,26 | 1,25 |
+| Himmel, mit Musik | 3,25 | 2,16 | 0,22 | 0,77 |
+| Lichter, mit Musik | 5,08 | 4,69 | 0,23 | 1,91 |
+
+- **Früher Start:** lohnt sich bei langen Antworten (über 5 s), bei kurzen 0,2 bis 0,5 s. Der Rest der Unterschiede schwankt mit dem Agenten.
+- **Lichter:** weiter am langsamsten, der Agent braucht 2,6 bis 3,8 s bis zum ersten Text.
+- **Stopp:** Aktivierungswort stoppte drei Antworten, darunter die Geschichte. Die Box verstummte 16 bis 53 ms nach dem Abbruch durch VoicePort.
+- **Musik leiser:** 13 bis 20 ms nach `volume_set`, lauter 44 bis 295 ms.
+- **`finished`** kam mit der alten Integration 0,32 und 0,97 s zu früh. Das behebt `audio_since`, sobald die neue Integration läuft.
+- **Uhrzeit mit Musik:** nicht gemessen, einmal wurde „Spätestens.“ erkannt.
+- **Protokoll:** keine Meldungen von VoicePort.
