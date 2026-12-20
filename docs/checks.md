@@ -525,3 +525,10 @@ Vor den Änderungen: HA 2026.12.2, Assistent „EnhancedGPT“ (eigener Agent, l
 - **`finished`** kam mit der alten Integration 0,32 und 0,97 s zu früh. Das behebt `audio_since`, sobald die neue Integration läuft.
 - **Uhrzeit mit Musik:** nicht gemessen, einmal wurde „Spätestens.“ erkannt.
 - **Protokoll:** keine Meldungen von VoicePort.
+
+**Ohne Pause nach dem Aktivierungswort sprechen** (Frage von Daniel, 2026-12-20, nur geprüft, nichts geändert)
+- Dafür sorgt nicht Soniox, sondern „Next-generation voice“ in HA Labs. Bei Daniel eingeschaltet, `voice_support` ist geladen. Die Funktion braucht die Beta-Firmware des Voice PE.
+- VoicePort baut auf 26.9.0 und ESPHome 2026.6.0 auf. Dort spielt das Gerät den Aktivierungston, wartet 300 ms und nimmt erst dann auf. Was vorher gesagt wird, fehlt.
+- Ab ESPHome 2026.12.0 hält `wake_word_audio` (in der Basis 26.12.0, Vorabversion: 1500 ms Puffer) den Ton rund um das Wort vor. Aktivierungston und Wartezeit entfallen dann.
+- **Nötig:** Basis 26.12.0 und ESPHome 2026.12.1 übernehmen, `dialog.h` (geschützte Felder), `wake_words.py` und die Proben prüfen, flashen.
+- **Risiko:** Vorabversion. Laut home-assistant/core, Issue 197655, wird ein echtes „Okay Nabu“ mit 26.11.0 gelegentlich abgelehnt.
