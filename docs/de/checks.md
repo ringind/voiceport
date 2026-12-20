@@ -544,6 +544,25 @@ Vor den Änderungen: HA 2026.12.2, Assistent „EnhancedGPT“ (eigener Agent, l
 - **Gemessen:** fünf Dialoge, alle Fragen richtig erkannt. Uhrzeit: Text erkannt bis `play_media` 0,04 bis 0,07 s, mit „Okay Nabu“ zur leisen Musik 0,80 s. Stopp der Geschichte per Aktivierungswort funktioniert.
 - **Behoben:** Das Gerät wartet jetzt 5 s statt 2 s, HA antwortet dann auch ohne Prüfergebnis. Gebaut und am selben Tag geflasht. Der Fall einer langsamen Prüfung ist mit der neuen Firmware noch nicht vorgekommen.
 
+## Assistent schneller (P1, 2026-12-20)
+Nur Home Assistant, keine Firmware. Gemessen ohne Sprache mit `conversation.process`, Zeit bis zum fertigen Text in s, beide Agenten abwechselnd. Details und Rückweg im lokalen Änderungslog.
+
+| Frage | bisheriger Agent | neu |
+|---|---|---|
+| Lichter | 4,25 bis 5,94 | 0,11 bis 1,17, HA antwortet selbst (Satzauslöser) |
+| Himmel | 2,16 bis 3,56 | 2,01 bis 2,76, „OpenAI schnell“ ohne Websuche; mit Websuche 1,94 bis 10,4, kein belegter Vorteil |
+| Temperatur | 2,84 bis 3,97 | 2,37 bis 2,98, „OpenAI schnell“ ohne Websuche |
+
+- **Aktiv:** nur der Satzauslöser. „OpenAI schnell“ ist angelegt, aber nicht zugeordnet. Der Assistent des Voice PE läuft über Video Assist, dessen Ersatz-Agent für alle Assistenten gilt. Direkt zugeordnet gingen Video-Befehle verloren.
+- **„Priority“ bei OpenAI:** kein Vorteil in einem Durchlauf, wieder aus.
+- **Störgröße:** Der Server war ab etwa 09:59 ausgelastet, HA reagierte bis zu 2,5 s verzögert. Agentenvergleich bei freiem Server wiederholen.
+- **Sprachtest mit Daniel, 10:37 und 10:38, Server zu 96 bis 99 % ausgelastet:** „langsam“.
+  - Versuch 1: richtig erkannt, HA antwortete selbst in 0,66 s. Text erkannt bis `play_media` 1,02 s. Davor: Prüfung des Aktivierungsworts 3,5 s ohne Ergebnis (`timed_out`), Text erst 7,9 s nach dem Start.
+  - Versuch 2: nur „Lichter sind an.“ erkannt, ging deshalb an OpenAI, 13,9 s bis zum Text. Prüfung wieder `timed_out` (2,9 s). Der Satzauslöser nimmt „welche“ seit 10:42 als optional.
+  - Versuch 3: nach 3,8 s abgebrochen, der Start allein brauchte 3,6 s.
+  - Vergleich: Am Morgen dauerte die Prüfung 0,69 bis 1,31 s. Start des Tons an der Box nicht gemessen.
+- **Offen:** Sprachtest bei freiem Server.
+
 ## Release 0.7.0 (2026-12-20)
 Von Daniel beauftragt, nach dem Sprachtest der Karte 40.
 - **Inhalt:** früher Start langer Antworten, Sprechen ohne Pause (Basis 26.12.0, Vorabversion), zwei Änderungen der Integration (`async_release`, `audio_since`), „Musik beim Zuhören leiser stellen“ bei neuen Einträgen ab Werk an. Neu flashen ist empfohlen, aber nicht Pflicht.

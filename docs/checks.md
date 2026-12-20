@@ -550,6 +550,25 @@ Before the changes: HA 2026.12.2, assistant "EnhancedGPT" (own agent, forwards t
 - **Measured:** five dialogs, all questions recognized correctly. Time: text recognized to `play_media` 0.04 to 0.07 s, with "Okay Nabu" to quiet music 0.80 s. Stopping the story with the wake word works.
 - **Fixed:** The device now waits 5 s instead of 2 s, HA then responds even without a verification result. Built and flashed on the same day. The case of a slow verification has not yet occurred with the new firmware.
 
+## Faster assistant (P1, 2026-12-20)
+Home Assistant only, no firmware. Measured without speech with `conversation.process`, time to the finished text in s, both agents alternating. Details and way back in the local change log.
+
+| Question | previous agent | new |
+|---|---|---|
+| Lights | 4.25 to 5.94 | 0.11 to 1.17, HA answers itself (sentence trigger) |
+| Sky | 2.16 to 3.56 | 2.01 to 2.76, "OpenAI schnell" without web search; with web search 1.94 to 10.4, no proven advantage |
+| Temperature | 2.84 to 3.97 | 2.37 to 2.98, "OpenAI schnell" without web search |
+
+- **Active:** only the sentence trigger. "OpenAI schnell" is created but not assigned. The assistant of the Voice PE runs through Video Assist, whose fallback agent applies to all assistants. Assigned directly, video commands would be lost.
+- **"Priority" at OpenAI:** no advantage in one run, off again.
+- **Disturbance:** The server was at full load from about 09:59, HA responded with a delay of up to 2.5 s. Repeat the agent comparison with a free server.
+- **Speech test with Daniel, 10:37 and 10:38, server at 96 to 99% load:** "slow".
+  - Attempt 1: recognized correctly, HA answered itself in 0.66 s. Text recognized to `play_media` 1.02 s. Before that: verification of the wake word 3.5 s without a result (`timed_out`), text only 7.9 s after the start.
+  - Attempt 2: only "Lichter sind an." recognized, so it went to OpenAI, 13.9 s to the text. Verification again `timed_out` (2.9 s). Since 10:42 the sentence trigger treats "welche" as optional.
+  - Attempt 3: canceled after 3.8 s, the start alone took 3.6 s.
+  - Comparison: In the morning the verification took 0.69 to 1.31 s. Start of the sound on the speaker not measured.
+- **Open:** Speech test with a free server.
+
 ## Release 0.7.0 (2026-12-20)
 Requested by Daniel, after the speech test of card 40.
 - **Content:** early start of long responses, speaking without a pause (base 26.12.0, pre-release), two changes of the integration (`async_release`, `audio_since`), "Lower music while listening" on by default for new entries. Flashing again is recommended but not required.
