@@ -645,3 +645,9 @@ Nur gelesen und mit nachgebildeten Playern getestet. Der Vergleich verlangte vor
 - **ESPHome:** Nur bei aktivem Medium und mit `PAUSE` zusammen mit `MEDIA_ANNOUNCE`. ESPHome meldet `PAUSE` beim Player `speaker` nur mit getrennten Pipelines für Medien und Ansagen. Mit einer einzigen würde die Ansage das Medium ersetzen.
 - **ESPHome, Grenzen:** keine Lautstärke für eine einzelne Ansage und kein Abbruch. Ist der Player stumm, entfällt die Antwort. Ohne aktives Medium gilt `PLAY`, mit der Sprachlautstärke.
 - **Vor jeder Ansage** muss der alte Pegel gemeldet sein, sonst stellte Squeezebox den gesenkten wieder her und ESPHome spräche in ihm.
+
+## Gerätetest von 0.10.0 (2026-12-20, ab 19:29)
+HA 2026.12.3, Firmware 0.9.0, Player: Music Assistant auf einem Sonos-Lautsprecher, Sprachlautstärke 20 %. Aus den aufgezeichneten Aktionen von HA und dem, was Daniel gehört hat.
+- **Ton statt Bestätigung:** Licht eingeschaltet, `confirm.wav` gespielt, `finished` nach 0,8 s.
+- **„Leiser“ bei laufender Musik:** von 36 auf 11 % gesenkt, danach 26 %. Die Antwort kam gesprochen, vermutlich weil ein Sprachmodell geantwortet hat.
+- **`voiceport.stop` während einer langen Antwort:** Das Gerät erhielt nach 2 ms `stopped`, der Lautsprecher sprach aber weiter. Music Assistant kann eine Ansage nicht abbrechen, und die Sonos-Taste beendet nur Ansagen, die Home Assistant selbst gestartet hat. Offen: dasselbe mit der Sonos-Entität als Player.

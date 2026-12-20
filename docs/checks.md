@@ -645,3 +645,9 @@ Only read and tested with simulated players. The comparison asked for a test of 
 - **ESPHome:** Only with active media and `PAUSE` together with `MEDIA_ANNOUNCE`. ESPHome reports `PAUSE` for the `speaker` player only with separate pipelines for media and announcements. With a single one, the announcement would replace the media.
 - **ESPHome, limits:** no volume for a single announcement and no canceling. If the player is muted, the response is skipped. Without active media `PLAY` applies, with the speech volume.
 - **Before every announcement** the old volume must have been reported, because Squeezebox would restore the lowered one and ESPHome would speak at it.
+
+## Device test of 0.10.0 (2026-12-20, from 19:29)
+HA 2026.12.3, firmware 0.9.0, player: Music Assistant on a Sonos speaker, speech volume 20%. From the recorded actions of HA and what Daniel heard.
+- **Sound instead of a confirmation:** light switched on, `confirm.wav` played, `finished` after 0.8 s.
+- **"Quieter" while music plays:** lowered from 36 to 11%, afterwards 26%. The response came as speech, presumably because a language model answered.
+- **`voiceport.stop` during a long response:** the device received `stopped` within 2 ms, but the speaker kept talking. Music Assistant cannot cancel an announcement, and the Sonos button only cancels those that Home Assistant started itself. Open: the same with the Sonos entity selected.

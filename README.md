@@ -98,7 +98,7 @@ action: voiceport.stop
 | **Player state** | No response if the player is unavailable or does not report its state clearly. |
 | **Speech volume** | No response if one is set but Home Assistant cannot change or restore the volume of the player. On Sonos, Music Assistant and Squeezebox, also none at speech volume 0. |
 | **Sonos** | No response on speakers that do not support announcements (older models). |
-| **Music Assistant** | Its own announcement settings apply as well: by default it limits the speech volume to 15 to 75%. A stop on the Voice PE does not cancel the announcement, it speaks to the end. A player that was off stays on after the response. |
+| **Music Assistant** | Its own announcement settings apply as well: by default it limits the speech volume to 15 to 75%. A stop on the Voice PE or with `voiceport.stop` does not cancel the announcement, it speaks to the end. For a Sonos speaker, select the one of the Sonos integration instead, there the stop works, even if Music Assistant plays the music. A player that was off stays on after the response. |
 | **Squeezebox and ESPHome** | Built from their source code and only tested with simulated players. ESPHome speaks over music at the volume of the music, not at the speech volume, and cannot cancel the response. |
 | **Other players** | No response while they play video, a playlist or media that only the provider's app can start (for example `spotify:`). |
 | **Lowering music while listening** | Only works if Home Assistant knows the volume of the player and can change it. |
