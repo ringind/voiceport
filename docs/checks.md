@@ -498,4 +498,14 @@ Vor den Änderungen: HA 2026.12.2, Assistent „EnhancedGPT“ (eigener Agent, l
 - **Grenze von `prefer_local_intents`:** Zustandsfragen und „Spiele …“ gehen weiter an den Agenten.
 - **Nicht geprüft:** Verhalten der Sonos, wenn der Ton mitten in der Antwort stockt.
 - **Nachweis am Rechner:** 479 Tests, Dialogprobe ohne Fehler. Sie fand einen verlorenen Stopp kurz vor dem Ende des Agenten, behoben.
-- **Messung nachher:** steht aus.
+
+**Messrunde nachher, Teil 1** (Daniel, 2026-12-20, 08:25 bis 08:27, ohne Musik, je eine Messung). Verglichen wird „Text erkannt bis Aufruf von `play_media`“. Den Ton an der Box hat der Mitschnitt nicht erfasst, er lief nicht mehr.
+
+| Frage | vorher | nachher | Grund |
+|---|---|---|---|
+| Uhrzeit | 3,70 s | 1,43 s | HA antwortet selbst |
+| Himmel | 2,06 s | 1,89 s | Übergabe 0,49 s vor `TTS_END`, der Agent brauchte bis zum ersten Text 0,25 s länger als vorher |
+
+- **Früher Start am Gerät:** ein Auftrag, `finished` nach 14,5 s, danach bereit.
+- **Echo Show 8 als zweiter Satellit:** Beide Geräte hören dasselbe Aktivierungswort. Einmal gewann der Echo Show und beantwortete die Frage, HA verwarf die Anfrage der Voice PE (`duplicate_wake_up_detected`).
+- **Offen:** Lichter, Fragen mit Musik, Stopp während einer langen Antwort, Ton an der Box.

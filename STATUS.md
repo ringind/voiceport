@@ -4,4 +4,4 @@ In Daniels HA ist 0.6.0 über den Marketplace installiert. HA ist neu gestartet 
 Daniels Reihenfolge: jetzt 40, dann 37. Daniel hat die Umsetzung und das Flashen freigegeben, HA-Neustarts verboten. HA-Änderungen im lokalen Änderungslog (`ha-config-docs/CHANGELOG.md`).
 Öffentliches Git-Repo (SHA-256, Branch main): keine MAC-Adressen, IP-Adressen oder Zugangsdaten in Dateien. Gerätewerte stehen lokal in `firmware/build/rueckweg/GERAET.md`.
 Nicht geprüft: „keins“ im zweiten Feld, ob das zweite Wort „Assistent 2“ startet, Ausfall von HA oder Player am Gerät, andere Player als Sonos, Rückweg der Firmware.
-Wiedereinstieg: Karte 40, Maßnahmen umgesetzt (docs/checks.md, „Performance“). Es fehlen die Messrunde nachher mit Daniel und die Integration in HA: braucht ein Release (nur mit Daniels Ja) und einen HA-Neustart durch Daniel.
+Wiedereinstieg: Karte 40, Maßnahmen umgesetzt (docs/checks.md, „Performance“). Messrunde nachher Teil 1 liegt vor (Uhrzeit 2,3 s schneller). Es fehlen Lichter, Musik und Stopp einer langen Antwort sowie die Integration in HA: braucht ein Release (nur mit Daniels Ja) und einen HA-Neustart durch Daniel.
