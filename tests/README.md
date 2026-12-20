@@ -16,3 +16,14 @@ To change the HA version, change the number in `requirements.in`, then lock agai
 ```sh
 uv pip compile --universal --python-version 3.14.2 --generate-hashes tests/requirements.in -o tests/requirements.txt
 ```
+
+## Newest Home Assistant
+Every night, CI (`.github/workflows/beta.yml`) runs the tests with the newest version of HA, betas included, without pinned packages. The same on your computer, the normal environment stays as it is:
+
+```sh
+uv venv --python 3.14 .venv-beta
+uv pip install --python .venv-beta "pytest-homeassistant>=0b0" "homeassistant>=0b0" pytest-cov
+.venv-beta/bin/python -m pytest --deselect tests/test_environment.py::test_pinned_version
+```
+
+If `test_ha_internals.py` or `test_method_of_home_assistant` fails, HA has changed something internal that VoicePort uses.

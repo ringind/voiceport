@@ -331,7 +331,7 @@ Sources: A and V, checked again, unchanged.
 Source: [astral-sh/setup-uv](https://github.com/astral-sh/setup-uv) v10.4.2, 2026-12-03.
 - **Location:** `.github/workflows/tests.yml`, daily at 04:53 UTC, otherwise triggers and permissions as hassfest.
 - **Same command:** The workflow runs the first command block from `tests/README.md` word for word. `test_tests_run_like_local` fails as soon as they differ. So always change commands in both places.
-- **HA version:** Only 2026.12.2, locked with hashes in `tests/requirements.txt`. This is also the minimum version in `hacs.json`. CI does not check new HA versions by itself, for changing see `tests/README.md`.
+- **HA version:** Only 2026.12.2, locked with hashes in `tests/requirements.txt`. This is also the minimum version in `hacs.json`. New HA versions are only checked by "CI: beta of Home Assistant", for changing see `tests/README.md`.
 - **uv:** Fixed to 0.10.4, the locally checked version. No cache, so that every run starts empty.
 - **Checked locally:** The three commands in a clean copy without `.venv` (macOS) and all three workflows against the JSON schema of GitHub.
 - **Not checked:** Run on Linux. Docker was not running locally, and the folder is not a Git repository. Missing system packages would only show on GitHub.
@@ -652,3 +652,46 @@ HA 2026.12.3, firmware 0.9.0, player: Music Assistant on a Sonos speaker, speech
 - **"Quieter" while music plays:** lowered from 36 to 11%, afterwards 26%. The response came as speech, presumably because a language model answered.
 - **`voiceport.stop` during a long response:** the device received `stopped` within 2 ms, but the speaker kept talking. Music Assistant cannot cancel an announcement, and the Sonos button only cancels those that Home Assistant started itself. With the Sonos entity selected, the response fell silent at once: `voiceport.stop`, the button and `stopped` within 25 ms (19:33, music paused).
 - **Limits of this test:** The language model took 3 s for "quieter", so the old volume had long been reported and the repeated command was not needed. Not tested: lowering by announcement, enabling the button through the repair message (it was already enabled), the same announcement on several devices.
+
+## Update in the Marketplace (D4, 2026-12-20)
+Sources: `components/marketplace` in HA 2026.12.2 (`base.py`, `update.py`, `repositories/integration.py`) and the texts of `home-assistant-frontend` 20261125.5, which this version pins, in both languages.
+- **Finding a new version:** Installed repositories outside the catalog are checked at the start and then every 48 hours, and only with a connected GitHub account. "Refresh information" in the three dots menu checks at once. Without this hint, an update seems to be missing for up to two days after a release.
+- **After the update:** The Marketplace creates the repair message "Restart required for VoicePort", because the loaded code keeps running until the restart.
+- **Pre-releases** are only offered after "Include pre-releases" in the same menu.
+- **On Daniel's HA:** The update to 0.9.0 ran through the Marketplace ([Published image on the device](#published-image-on-the-device-2026-12-20)). On 2026-12-20 at 20:12, 8 minutes after the release of 0.10.1, the update entity still named 0.9.0 as the latest version, while the pre-release 0.10.0 was installed. This is as expected from the code.
+- **Not checked:** the described path click by click in the interface. The update to 0.10.1 is the opportunity.
+
+## Default catalog of HACS (D3, 2026-12-20)
+Sources: [Include default repositories](https://www.hacs.xyz/docs/publish/include/), the pull request template and the checks (`scripts/check/`) of [hacs/default](https://github.com/hacs/default), all read on 2026-12-20. The catalog also feeds the Marketplace.
+
+| Requirement | Status |
+| --- | --- |
+| Can be added as a custom repository | fulfilled, installed that way in Daniel's HA |
+| Public, not archived, description, topics, issues | fulfilled, read through the GitHub API |
+| License recognized by GitHub and OSI-approved | fulfilled, MIT |
+| HACS Action without errors and without `ignore` | fulfilled for 0.10.1: [run](https://github.com/ringind/voiceport/actions/runs/50667118754) |
+| hassfest without errors | fulfilled for 0.10.1: [run](https://github.com/ringind/voiceport/actions/runs/50667119402) |
+| Full release after the actions passed | fulfilled, [0.10.1](https://github.com/ringind/voiceport/releases/tag/0.10.1). The same content had passed both actions in the pull request before |
+| Icon in `brand/`, valid manifest and `hacs.json` | fulfilled, `tests/test_hacs.py` and `tests/test_manifest.py` |
+| Domain not in HA Core | fulfilled, `voiceport` is not in the development branch |
+| Submitted by the owner, not by an organization, from an own branch of a fork | fulfilled, checked there automatically |
+
+- **Change in `hacs/default`:** one line in the file `integration`, `"ringind/voiceport"` between `rine77/homeassistantedupage` and `rinyakok/homeassistant_idokep`. The list is sorted without regard to upper and lower case.
+- **Pull request:** title "Adds new integration [ringind/voiceport]". Fill in the template completely, otherwise it is closed. Do not request a review.
+- **Waiting time:** HACS speaks of months. 682 pull requests were open and ready for review, the oldest from 2026-10-02. Some from 2026-12-13 were merged after five days.
+- **SHA-256 as the Git format** is no obstacle in the code: the catalog uses the release tag, and the commit is only shown in short form. No other case is known, so this is not proven.
+- **Submitted** on 2026-12-20 with Daniel's yes: [hacs/default 16859](https://github.com/hacs/default/pull/16859). All automatic checks there pass, the review is pending.
+
+## CI: beta of Home Assistant (T1, 2026-12-20)
+- **Location:** `.github/workflows/beta.yml`, daily at 05:23 UTC and by hand, commands as in `tests/README.md`. Runs on GitHub only once it is on the main branch.
+- **Version:** The newest one on PyPI. `>=0b0` allows pre-releases for these two packages only. Checked with the state of PyPI shortly before 2026.12.0 (`--exclude-newer`): 2026.12.0b7 is chosen, all other packages are stable. Between the betas, the newest stable version runs.
+- **Blocks nothing:** no run on a push, pull request or release. If it fails, GitHub sends an email.
+- **Internals:** The tests for `rules.py` and `volume_command.py` use fakes and would not notice a change in HA. `tests/test_ha_internals.py` therefore looks for the names they read in the source of HA, as `test_method_of_home_assistant` already does for `wake_words.py`. It notices renamed or removed names, not a changed meaning.
+- **Evidence:** On 2026-12-20 all tests pass on the computer with 2026.12.3, apart from the one for the pinned version, which is left out. Not yet run on GitHub.
+
+## CI: dialog probe (T3, 2026-12-20)
+- **Location:** `.github/workflows/probe.yml`, on changes to `firmware/` or the workflow, on Mondays at 05:41 UTC and by hand. Commands as in [firmware/audio.md](../firmware/audio.md), a test compares them.
+- **Not part of `firmware.yml`:** `release.yml` calls that one. The probe depends on real time limits of 1.5 to 3 s, so a slow runner could otherwise hold up a release.
+- **Changes to the probe:** It waits up to 10 s for the program to start, and for the LED of an early start. On GitHub its message sometimes arrived just after the check, so the first runs failed although the device did everything right. If the probe fails, the job shows the end of the program's log. The firmware itself is unchanged.
+- **Evidence:** The commands of the workflow in a clean copy on the computer (macOS): 70 of 70 checks, 48 s including compiling. Without a running program it fails as it should.
+- **Linux:** runs on GitHub since the pull request for this change. The protocol probe (`check.py`) also passes, but still only runs on the computer.

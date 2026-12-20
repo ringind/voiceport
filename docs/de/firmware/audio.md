@@ -55,9 +55,9 @@ Nachweis: Dialogprobe am Rechner mit dem echten `voice_assistant.cpp` und der ec
 ```sh
 uvx --python 3.13 --from esphome==2026.12.1 python prepare.py
 uvx --python 3.13 --from esphome==2026.12.1 esphome compile dialog.yaml
-.esphome/build/vpdialog/.pioenvs/vpdialog/program &
+.esphome/build/vpdialog/.pioenvs/vpdialog/program > probe.log 2>&1 &
 uvx --python 3.13 --from esphome==2026.12.1 python check_dialog.py
-kill %1
+kill $!
 ```
 
 ## Früher Start (Karte 40, 2026-12-19)

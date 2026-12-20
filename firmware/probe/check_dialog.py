@@ -4,7 +4,7 @@ import asyncio
 import re
 import time
 
-from aioesphomeapi import APIClient, MediaPlayerInfo, VoiceAssistantEventType as E, VoiceAssistantFeature as F
+from aioesphomeapi import APIClient, APIConnectionError, MediaPlayerInfo, VoiceAssistantEventType as E, VoiceAssistantFeature as F
 
 URL = "http://ha.test/api/tts_proxy/probe.mp3"
 MEDIA = "http://ha.test/api/esphome/ffmpeg_proxy/geraet/medium.mp3"
@@ -29,7 +29,15 @@ class Ha:
 
     async def connect(self):
         self.client = client = APIClient("127.0.0.1", 16054, None)
-        await client.connect(login=True)
+        # The probe may just have been started.
+        for attempt in range(20):
+            try:
+                await client.connect(login=True)
+                break
+            except APIConnectionError:
+                if attempt == 19:
+                    raise
+                await asyncio.sleep(0.5)
         entities, [self.action] = await client.list_entities_services()
         self.players = [e for e in entities if isinstance(e, MediaPlayerInfo)]
         self.keys = {e.name: e.key for e in entities}
@@ -133,6 +141,8 @@ class Ha:
             self.send(kind, **data)
             await asyncio.sleep(0.03)
         await self.until("tts")
+        # Same step on the device, but the message about the LED can arrive a little later.
+        await self.until(REPLY)
 
     async def written(self, follow_up=False):
         """The agent is done."""

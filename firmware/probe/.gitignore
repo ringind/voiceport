@@ -4,3 +4,4 @@
 /.esphome/
 /secrets.yaml
 /components/audio/
+/probe.log

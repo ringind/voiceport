@@ -331,7 +331,7 @@ Quellen: A und V, erneut geprüft, Stände unverändert.
 Quelle: [astral-sh/setup-uv](https://github.com/astral-sh/setup-uv) v10.4.2, 2026-12-03.
 - **Ort:** `.github/workflows/tests.yml`, täglich 04:53 UTC, sonst Auslöser und Rechte wie hassfest.
 - **Gleicher Befehl:** Der Workflow führt den ersten Befehlsblock aus `tests/README.md` wortgleich aus. `test_tests_run_like_local` schlägt fehl, sobald beide abweichen. Befehle also immer an beiden Stellen ändern.
-- **HA-Version:** Nur 2026.12.2, gesperrt mit Hashes in `tests/requirements.txt`. Das ist zugleich die Mindestversion in `hacs.json`. Neue HA-Versionen prüft die CI nicht von selbst, Wechsel siehe `tests/README.md`.
+- **HA-Version:** Nur 2026.12.2, gesperrt mit Hashes in `tests/requirements.txt`. Das ist zugleich die Mindestversion in `hacs.json`. Neue HA-Versionen prüft nur „CI: Beta von Home Assistant“, Wechsel siehe `tests/README.md`.
 - **uv:** Fest auf 0.10.4, der lokal geprüften Version. Kein Cache, damit jeder Lauf leer beginnt.
 - **Lokal geprüft:** Die drei Befehle in einer sauberen Kopie ohne `.venv` (macOS) und alle drei Workflows gegen das JSON-Schema von GitHub.
 - **Nicht geprüft:** Lauf unter Linux. Docker lief lokal nicht, und der Ordner ist kein Git-Repository. Fehlende Systempakete würden erst auf GitHub auffallen.
@@ -652,3 +652,46 @@ HA 2026.12.3, Firmware 0.9.0, Player: Music Assistant auf einem Sonos-Lautsprech
 - **„Leiser“ bei laufender Musik:** von 36 auf 11 % gesenkt, danach 26 %. Die Antwort kam gesprochen, vermutlich weil ein Sprachmodell geantwortet hat.
 - **`voiceport.stop` während einer langen Antwort:** Das Gerät erhielt nach 2 ms `stopped`, der Lautsprecher sprach aber weiter. Music Assistant kann eine Ansage nicht abbrechen, und die Sonos-Taste beendet nur Ansagen, die Home Assistant selbst gestartet hat. Mit der Sonos-Entität als Player verstummte die Antwort sofort: `voiceport.stop`, die Taste und `stopped` innerhalb von 25 ms (19:33, Musik pausiert).
 - **Grenzen dieses Tests:** Das Sprachmodell brauchte für „leiser“ 3 s, die alte Lautstärke war also längst gemeldet und der wiederholte Befehl nicht nötig. Nicht geprüft: Absenken per Ansage, Aktivieren der Taste über den Reparaturhinweis (sie war schon aktiv), dieselbe Ansage auf mehreren Geräten.
+
+## Update im Marketplace (D4, 2026-12-20)
+Quellen: `components/marketplace` in HA 2026.12.2 (`base.py`, `update.py`, `repositories/integration.py`) und die Texte von `home-assistant-frontend` 20261125.5, das diese Version festlegt, in beiden Sprachen.
+- **Neue Version finden:** Installierte Repositorys außerhalb des Katalogs werden beim Start und dann alle 48 Stunden geprüft, und nur mit verbundenem GitHub-Konto. „Informationen aktualisieren“ im Dreipunktmenü prüft sofort. Ohne diesen Hinweis scheint ein Update nach einem Release bis zu zwei Tage lang zu fehlen.
+- **Nach dem Update:** Der Marketplace legt den Reparaturhinweis „Neustart für VoicePort erforderlich“ an, weil der geladene Code bis zum Neustart weiterläuft.
+- **Vorabversionen** werden nur nach „Vorabversionen einschließen“ im selben Menü angeboten.
+- **In Daniels HA:** Das Update auf 0.9.0 lief über den Marketplace ([Veröffentlichtes Abbild am Gerät](#veröffentlichtes-abbild-am-gerät-2026-12-20)). Am 2026-12-20 um 20:12, 8 Minuten nach dem Release von 0.10.1, nannte die Update-Entität noch 0.9.0 als neueste Version, installiert war die Vorabversion 0.10.0. Das entspricht dem Code.
+- **Nicht geprüft:** der beschriebene Weg Klick für Klick in der Oberfläche. Das Update auf 0.10.1 ist die Gelegenheit dafür.
+
+## Standardkatalog von HACS (D3, 2026-12-20)
+Quellen: [Include default repositories](https://www.hacs.xyz/docs/publish/include/), die Vorlage für Pull Requests und die Prüfungen (`scripts/check/`) von [hacs/default](https://github.com/hacs/default), alles gelesen am 2026-12-20. Der Katalog speist auch den Marketplace.
+
+| Voraussetzung | Status |
+| --- | --- |
+| Lässt sich als eigenes Repository hinzufügen | erfüllt, in Daniels HA so installiert |
+| Öffentlich, nicht archiviert, Beschreibung, Topics, Issues | erfüllt, über die GitHub-API gelesen |
+| Lizenz von GitHub erkannt und OSI-anerkannt | erfüllt, MIT |
+| HACS Action ohne Fehler und ohne `ignore` | erfüllt für 0.10.1: [Lauf](https://github.com/ringind/voiceport/actions/runs/50667118754) |
+| hassfest ohne Fehler | erfüllt für 0.10.1: [Lauf](https://github.com/ringind/voiceport/actions/runs/50667119402) |
+| Vollständiges Release nach bestandenen Actions | erfüllt, [0.10.1](https://github.com/ringind/voiceport/releases/tag/0.10.1). Derselbe Inhalt hatte vorher im Pull Request beide Actions bestanden |
+| Symbol in `brand/`, gültiges Manifest und `hacs.json` | erfüllt, `tests/test_hacs.py` und `tests/test_manifest.py` |
+| Domain nicht in HA Core | erfüllt, `voiceport` gibt es im Entwicklungszweig nicht |
+| Eingereicht vom Eigentümer, nicht von einer Organisation, aus einem eigenen Branch eines Forks | erfüllt, dort automatisch geprüft |
+
+- **Änderung in `hacs/default`:** eine Zeile in der Datei `integration`, `"ringind/voiceport"` zwischen `rine77/homeassistantedupage` und `rinyakok/homeassistant_idokep`. Die Liste ist ohne Rücksicht auf Groß- und Kleinschreibung sortiert.
+- **Pull Request:** Titel „Adds new integration [ringind/voiceport]“. Die Vorlage vollständig ausfüllen, sonst wird er geschlossen. Kein Review anfordern.
+- **Wartezeit:** HACS spricht von Monaten. 682 Pull Requests waren offen und bereit zur Prüfung, der älteste vom 2026-10-02. Einige vom 2026-12-13 wurden nach fünf Tagen übernommen.
+- **SHA-256 als Git-Format** ist im Code kein Hindernis: Der Katalog nutzt den Release-Tag, der Commit wird nur gekürzt angezeigt. Ein anderer Fall ist nicht bekannt, bewiesen ist es also nicht.
+- **Eingereicht** am 2026-12-20 mit Daniels Ja: [hacs/default 16859](https://github.com/hacs/default/pull/16859). Alle automatischen Prüfungen dort bestehen, die Durchsicht steht aus.
+
+## CI: Beta von Home Assistant (T1, 2026-12-20)
+- **Ort:** `.github/workflows/beta.yml`, täglich 05:23 UTC und von Hand, Befehle wie in `tests/README.md`. Läuft auf GitHub erst, wenn er im Hauptbranch liegt.
+- **Version:** Die neueste auf PyPI. `>=0b0` erlaubt Vorabversionen nur für diese beiden Pakete. Geprüft mit dem Stand von PyPI kurz vor 2026.12.0 (`--exclude-newer`): 2026.12.0b7 wird gewählt, alle anderen Pakete sind stabil. Zwischen den Betas läuft die neueste stabile Version.
+- **Blockiert nichts:** kein Lauf bei Push, Pull Request oder Release. Schlägt er fehl, schickt GitHub eine E-Mail.
+- **Interna:** Die Tests für `rules.py` und `volume_command.py` nutzen Nachbildungen und würden eine Änderung in HA nicht bemerken. `tests/test_ha_internals.py` sucht deshalb die Namen, die sie lesen, im Quellcode von HA, wie es `test_method_of_home_assistant` für `wake_words.py` schon tut. Er bemerkt umbenannte oder entfernte Namen, keine geänderte Bedeutung.
+- **Nachweis:** Am 2026-12-20 bestehen am Rechner alle Tests mit 2026.12.3, bis auf den für die festgelegte Version, der ausgelassen wird. Auf GitHub noch nicht gelaufen.
+
+## CI: Dialogprobe (T3, 2026-12-20)
+- **Ort:** `.github/workflows/probe.yml`, bei Änderungen an `firmware/` oder am Workflow, montags 05:41 UTC und von Hand. Befehle wie in [firmware/audio.md](firmware/audio.md), ein Test vergleicht sie.
+- **Nicht Teil von `firmware.yml`:** Den ruft `release.yml` auf. Die Probe hängt an echten Zeitgrenzen von 1,5 bis 3 s, ein langsamer Rechner bei GitHub könnte sonst ein Release aufhalten.
+- **Änderungen an der Probe:** Sie wartet bis zu 10 s auf den Start des Programms und auf die LED beim frühen Start. Auf GitHub kam deren Meldung manchmal knapp nach der Prüfung an, die ersten Läufe schlugen deshalb fehl, obwohl das Gerät alles richtig machte. Schlägt die Probe fehl, zeigt der Job das Ende des Programmprotokolls. Die Firmware selbst ist unverändert.
+- **Nachweis:** Die Befehle des Workflows in einer sauberen Kopie am Rechner (macOS): 70 von 70 Prüfungen, 48 s mit Kompilieren. Ohne laufendes Programm schlägt sie wie gewünscht fehl.
+- **Linux:** läuft auf GitHub seit dem Pull Request zu dieser Änderung. Die Protokollprobe (`check.py`) besteht ebenfalls, läuft aber weiter nur am Rechner.

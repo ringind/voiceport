@@ -74,8 +74,10 @@ A static page on GitHub Pages with ESP Web Tools. It flashes the published image
 | Workflow | Runs on | Task |
 | --- | --- | --- |
 | `tests.yml` | Push, pull request, daily | `pytest` with pinned packages. Also checks the docs, translations and workflows |
+| `beta.yml` | Daily | `pytest` with the newest Home Assistant, betas included. Blocks nothing, only warns early |
 | `hassfest.yml`, `hacs.yml` | Push, pull request, daily | Rules of HA and HACS |
 | `firmware.yml` | Changes to `firmware/`, `web/`, `tools/` or the workflow itself, weekly | Builds both variants of the firmware from scratch |
+| `probe.yml` | Changes to `firmware/` or the workflow itself, weekly | Plays Home Assistant against the dialog of the firmware, compiled for the computer |
 | `release.yml` | A release is published | Builds the image, attaches it with its sources and licenses, then publishes the installer (not for pre-releases) |
 
 Integration and firmware share one version number. `tools/package.py` builds `voiceport.zip` and `voiceport-firmware.zip` and aborts if the versions differ. Both archives are attached when the release is created. Steps: [checklist](docs/checks.md#releases).
@@ -190,7 +192,7 @@ A new player with announcements of its own needs an adapter in `announce.py`, an
 ## Known limits
 The limits for users are in the [README](README.md#limits). These matter for development:
 
-- **ESPHome internals:** `dialog.h` accesses protected fields of `voice_assistant`. If one is missing, the build fails. If only their behavior changes, only the dialog probe shows it. Run it with every ESPHome update.
+- **ESPHome internals:** `dialog.h` accesses protected fields of `voice_assistant`. If one is missing, the build fails. If only their behavior changes, only the dialog probe shows it. CI runs it on every change to the firmware, so also with an ESPHome update.
 - **Pre-release base:** The firmware is based on 26.12.0 of the original, a pre-release. The stop word model and some Python packages are not pinned.
 - **HA internals:** `wake_words.py` uses a private method of the ESPHome integration, but only for firmware that does not report announcements.
 - **More HA internals:** `rules.py` reads the debug runs of `assist_pipeline`, `volume_command.py` the chat log of `conversation`. Both only read. If they change, every response is spoken and commands are no longer repeated.
