@@ -1,6 +1,13 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
+## Unveröffentlicht
+Firmware: neu flashen nicht nötig. Das Neue ist am Rechner geprüft, noch nicht am Gerät.
+- **Voice PE spricht, wenn der Player ausfällt:** eine neue Option, ab Werk aus. Ist der Player nicht verfügbar oder kann er gerade keine Antwort abspielen, spricht der Voice PE selbst. [Grenzen](../../README.de.md#grenzen)
+- **Entität „Ausgabe-Player“:** Wähle in den Optionen weitere Player, dann schaltest du oder eine Automation um, welcher antwortet, zum Beispiel je nach Raum.
+- **Weitere Player werden beim Zuhören leiser,** zum Beispiel der Fernseher.
+- **Knopf „Ausgabe testen“:** spielt einen Testton über den gewählten Player. Klappt es nicht, nennt eine Meldung den Grund. Er ersetzt den Test mit YAML bei der Installation.
+
 ## 0.10.1 (2026-12-20)
 Firmware: neu flashen nicht nötig. Enthält alles aus der Vorabversion 0.10.0. Am Gerät mit einem Sonos-Lautsprecher geprüft: Ton statt Bestätigung, „leiser“ bei laufender Musik und die Aktion `voiceport.stop`.
 - **„Leiser“ mit Music Assistant:** gilt auch dann für die alte Lautstärke, wenn der Assistent nur die zweite Entität des Lautsprechers kennt, zum Beispiel die von Sonos.

@@ -695,3 +695,31 @@ Quellen: [Include default repositories](https://www.hacs.xyz/docs/publish/includ
 - **Änderungen an der Probe:** Sie wartet bis zu 10 s auf den Start des Programms und auf die LED beim frühen Start. Auf GitHub kam deren Meldung manchmal knapp nach der Prüfung an, die ersten Läufe schlugen deshalb fehl, obwohl das Gerät alles richtig machte. Schlägt die Probe fehl, zeigt der Job das Ende des Programmprotokolls. Die Firmware selbst ist unverändert.
 - **Nachweis:** Die Befehle des Workflows in einer sauberen Kopie am Rechner (macOS): 70 von 70 Prüfungen, 48 s mit Kompilieren. Ohne laufendes Programm schlägt sie wie gewünscht fehl.
 - **Linux:** läuft auf GitHub seit dem Pull Request zu dieser Änderung. Die Protokollprobe (`check.py`) besteht ebenfalls, läuft aber weiter nur am Rechner.
+
+## Ausgabe-Player (N3, 2026-12-20)
+- **Ort:** selection.py und select.py. Optionen `more_media_players` (Liste) und `selected_media_player`, das die Entität ohne Neuladen schreibt, wie die Sprachlautstärke. Wird der gewählte Player nicht mehr angeboten, gilt `media_player`. Ein anderer `media_player` in den Optionen setzt die Auswahl zurück.
+- **Entität:** nur ab zwei Playern, sonst wird sie aus dem Register entfernt. Zur Auswahl stehen Entitäts-IDs, weil Namen nicht eindeutig sind (Sonos und Music Assistant).
+- **Fest während einer Frage:** von `listening`, bis der Satellit `idle`, `unavailable` oder `unknown` ist. So spricht auch der Player, dessen Musik gesenkt wurde. Ansagen ohne Frage davor nehmen sofort die Auswahl.
+- **Umbenannte oder fehlende Player:** Einer Umbenennung wird in allen Optionen gefolgt. Jeder wählbare Player hat einen eigenen Reparaturhinweis, wenn er fehlt. Die Sonos-Taste wird für einen Lautsprecher nach dem anderen angeboten.
+
+## Weitere Player beim Zuhören (N4, 2026-12-20)
+- **Ort:** Option `duck_media_players`, unabhängig von `duck_music`. Je Player derselbe Code wie beim Ausgabe-Player. Wiederherstellen, Änderungen des Nutzers und mehrere Voice PE gehen deshalb genauso.
+- **Zustand `on`:** zählt auch als hörbar, weil viele Fernseher nichts anderes melden.
+- **Derselbe Lautsprecher doppelt:** Gehören zwei Entitäten zu einem Lautsprecher (`async_is_same_speaker`), wird nur die erste gesenkt. Die zweite würde sonst die gesenkte Lautstärke für die alte halten.
+- **Nur beim Zuhören:** Während der Antwort haben sie wieder ihre Lautstärke. Ein Befehl wie „Fernseher leiser“ träfe sonst auf die gesenkte.
+- **Grenze:** Nach einem Absturz von HA beim Zuhören bleiben alle gesenkten Player leise (Z2 in [improvements.md](improvements.md)).
+
+## Ausgabe testen (N5, 2026-12-20)
+- **Ort:** button.py und output_check.py. Nutzt Warteschlange, Leiserstellen, Strategie und Wiedergabe einer Antwort, aber nicht den Voice PE, geht also auch mit der Original-Firmware, und nie den Ersatz.
+- **Nachweis, dass der Player HA erreicht hat:** Sonos nimmt eine Ansage auch an, wenn es sie nicht laden kann. Deshalb hat jeder Test eine eigene Adresse, und VoicePort zählt, wie oft sie geladen wird, abgesehen von der eigenen Messung. Lädt sie bis 5 s nach dem berechneten Ende niemand, ist das ein Fehler. Bei Music Assistant und ESPHome lädt deren Server oder HA den Ton, das beweist also nicht, dass der Lautsprecher ihn abspielt.
+- **Meldungen:** ein Text für jeden Grund in `SkipReason`, in beiden Sprachen. Ein Stopp durch den Nutzer ist kein Fehler.
+
+## Voice PE als Ersatz (N2, 2026-12-20)
+Option `voice_pe_fallback`, ab Werk aus (Daniel, 2026-12-20). Im Code von ESPHome 2026.12.1 und HA 2026.12.2 gelesen und mit einem nachgebildeten Player geprüft, nicht am Gerät.
+- **Wann:** `check_player` nennt einen Grund, nicht zu spielen, geprüft direkt vor der Wiedergabe. Nicht bei Sprachlautstärke 0, denn dann will jemand Stille. Nicht nach einem Fehler oder fehlendem Start, weil der Player die Antwort dann haben kann.
+- **Ansage statt Medium:** Die Firmware senkt ihre Medien um 20 dB, bis der Dialog beendet ist, normale Wiedergabe wäre also kaum zu hören. Über den Ansagekanal spielt auch die Original-Firmware Antworten. Er spricht in der Lautstärke des Voice PE.
+- **Keine zweite Umwandlung:** Sprache und Ansagen haben schon das Format des Voice PE (MP3), deshalb ist `bypass_proxy` gesetzt. Die Töne sind WAV-Dateien, die HA umwandelt.
+- **Stopp:** Die Stopp-Aktion von HA erreicht nur den Medienkanal. Eine neue Ansage ersetzt die laufende, deshalb beenden 0,2 s Stille (`pause.wav`) sie.
+- **Ende:** aus der Länge plus 1 s berechnet, wie bei Sonos. Erst dann folgt `finished`, und nach einer Frage hört das Gerät wieder zu.
+- **Mehrere Voice PE:** Bei ausgefallenem Player ist dieselbe Ansage auf jedem zu hören. Spricht der Player des Voice PE gerade für einen anderen, entfällt die Antwort, statt zu warten. Das könnte beide blockieren.
+- **Offen:** alles am Gerät, vor allem Lautstärke, Stopp und ob die Rückfrage sauber beginnt.

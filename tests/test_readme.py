@@ -127,8 +127,10 @@ def test_names_and_versions(readme: str, language: str, minimum: str) -> None:
     assert f"**{texts['entity']['number']['speech_volume']['name']}**" in readme
     assert f"**{options['media_player']}**" in readme
     assert f"**{options['duck_music']}**" in readme
-    for option in ("duck_with_announcement", "not_understood", "confirmation"):
-        assert f"**{options[option]}**" in readme
+    for option in set(options) - {"media_player", "duck_music"}:
+        assert f"**{options[option]}**" in readme, option
+    for platform, key in (("select", "output_player"), ("button", "test_output")):
+        assert f"**{texts['entity'][platform][key]['name']}**" in readme
 
 
 @pytest.mark.parametrize("folder", ["firmware", "docs/de/firmware"])
