@@ -8,7 +8,6 @@ Nutzen, Aufwand und Risiko: hoch, mittel oder niedrig. Aufwand in Karten, eine K
 | Z1 | **Notfall-Ausgabe am Voice PE:** Kommt nach der Übergabe nicht bald `accepted`, spielt der Voice PE die Antwort selbst (optional, in Home Assistant schaltbar). Heute zeigt nur die rote LED den Ausfall | F, I | hoch, Antwort kommt immer an | mittel bis hoch, 2 Karten | mittel, darf nicht doppelt spielen |
 | Z2 | **Gesenkte Musik nach einem Absturz von Home Assistant zurückstellen:** alten Pegel beim Senken speichern, beim Start prüfen und zurückstellen. Heute bleibt die Musik dann leise | I | mittel | niedrig, 1 Karte | niedrig |
 | Z4 | **Weg von der Vorabversion:** umstellen, sobald eine stabile Basis der Voice-PE-Firmware mit Sprechen ohne Pause erscheint, und den Gerätetest wiederholen. Bekanntes Risiko: abgelehntes „Okay Nabu“ (Core, Issue 197655) | F | mittel | niedrig bis mittel, 1 Karte | mittel, Flashen |
-| Z5 | **Rückweg zur Original-Firmware einmal durchspielen,** samt neuer WLAN-Einrichtung, danach die README korrigieren | F, R | mittel, Sicherheit für Nutzer | niedrig, 1 Karte | mittel, Gerät danach neu einrichten und flashen |
 | Z6 | **Gleiches Aktivierungswort wie ein Echo Show:** verschiedene Wörter nehmen oder die Geräte nach Räumen trennen, Hinweis zu `duplicate_wake_up_detected` in der README | HA, R | mittel, keine verlorenen Fragen | niedrig | keins |
 | Z7 | **Ungeprüfte Fälle am Gerät abarbeiten:** „keins“ im zweiten Feld, „Assistent 2“ über das zweite Wort, Ausfall von Home Assistant oder Player, langsame Prüfung | – | mittel | niedrig, 1 Karte mit Daniel | niedrig |
 | B3 | **Status in Home Assistant:** Sensor „Letzte Antwort“ (Zeit bis zum Ton, Ergebnis, Fehlergrund) am VoicePort-Gerät | I | mittel, Fehler ohne Protokoll sichtbar | mittel, 1 Karte | niedrig |
@@ -22,8 +21,7 @@ Nutzen, Aufwand und Risiko: hoch, mittel oder niedrig. Aufwand in Karten, eine K
 | T4 | **Echter Test mit einem anderen Player-Typ,** zum Beispiel einem DLNA-Gerät. Bisher Sonos, direkt und über Music Assistant | – | mittel | niedrig, mit Daniel | niedrig |
 
 ## Empfohlene Reihenfolge
-1. **Installer, WLAN-Einrichtung und Z7 am Gerät prüfen,** denn das veröffentlichte Abbild wurde noch nicht geflasht.
+1. **Z7:** die ungeprüften Fälle am Gerät abarbeiten.
 2. **T1 und Z2:** kleine Karten, die vor stillen Fehlern schützen.
-3. **Z5,** danach kann die README den Rückweg zusagen.
-4. **Z1:** die größte verbliebene Lücke für Nutzer.
-5. **D4, dann D3.** Der Rest nach Bedarf.
+3. **Z1:** die größte verbliebene Lücke für Nutzer.
+4. **D4, dann D3.** Der Rest nach Bedarf.

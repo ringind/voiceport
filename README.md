@@ -18,7 +18,7 @@ Your Voice PE listens. The Home Assistant media player of your choice answers.
 - **Open and traceable:** pinned versions, automated tests for every change, and a [checklist](docs/checks.md) with the evidence for every decision. What has not been tested is stated as such.
 - **Made for working with a coding assistant:** small cards, saved progress and fixed rules, see [Development](#development).
 
-> **Development status:** Version 0.9, not yet a stable 1.0. The firmware is based on a pre-release of the original firmware (26.12.0). Tested with one Voice PE and one Sonos speaker, directly and through Music Assistant, not with other players. The way back to the original firmware has not been tried yet. VoicePort is not a project of Home Assistant or Nabu Casa.
+> **Development status:** Version 0.9, not yet a stable 1.0. The firmware is based on a pre-release of the original firmware (26.12.0). Tested with one Voice PE and one Sonos speaker, directly and through Music Assistant, not with other players. The way back to the original firmware with the official installer worked on the device. VoicePort is not a project of Home Assistant or Nabu Casa.
 
 [Changes to the Voice PE](#what-changes-on-the-voice-pe) · [Players](#which-players-work) · [Limits](#limits) · [Installation](#installation) · [Q&A](#questions-and-answers) · [Updating](#updating) · [Permissions and privacy](#permissions-and-privacy) · [Troubleshooting](#troubleshooting) · [Original firmware](#back-to-the-original-firmware) · [Uninstalling](#uninstalling)
 
@@ -116,14 +116,14 @@ data:
 **Done when** the entry shows your player in the options. The Voice PE still answers itself, that is correct at this point.
 
 ### 4. Install the firmware
-**This step replaces the original firmware.** Read [Back to the original firmware](#back-to-the-original-firmware) first. Flashing in the browser has not yet been tested on a device.
+**This step replaces the original firmware.** Read [Back to the original firmware](#back-to-the-original-firmware) first. Installing the published image worked on our Voice PE, coming from the original firmware 26.9.0.
 
 1. Connect the Voice PE to the computer by USB.
 2. Open the [VoicePort installer](https://ringind.github.io/voiceport/) in Chrome or Edge.
 3. Select **Install VoicePort**, choose the port of the Voice PE and follow the steps. Do not unplug the cable until it is done.
 4. Enter your Wi-Fi name and password when asked. They go through the cable directly to the Voice PE. If you miss the question, set up Wi-Fi with the Home Assistant app through Bluetooth, as with a new Voice PE.
 5. Wait until the Voice PE is available in Home Assistant again. Its name and entities are kept.
-6. If ESPHome reports that the device has disabled encryption, confirm this. It happens because the first start can erase the old settings, including the key of Home Assistant. According to the source code, Home Assistant then sets a new one.
+6. If ESPHome reports that the device has disabled encryption, confirm this. It happens because the first start can erase the old settings, including the key of Home Assistant. Home Assistant then sets a new one by itself.
 
 **Done when** the Voice PE is available in Home Assistant again. If the installer does not work for you, download `voiceport-voice-pe.factory.bin` from the [latest release](https://github.com/ringind/voiceport/releases/latest) and install this file with [ESPHome Web](https://web.esphome.io/), or [build the firmware yourself](#build-the-firmware-yourself).
 
@@ -189,7 +189,7 @@ After that, continue with point 5 of [step 4](#4-install-the-firmware).
 
 **Do I get updates automatically?** The Marketplace shows updates of the integration. You install the firmware by USB, and only when the release says so: [Updating](#updating).
 
-**Can I go back?** Yes, with the official installer: [Back to the original firmware](#back-to-the-original-firmware). We have not tried this way on the device yet.
+**Can I go back?** Yes, with the official installer: [Back to the original firmware](#back-to-the-original-firmware). It worked on our device.
 
 ## Updating
 The [changelog](CHANGELOG.md) and the respective [release](https://github.com/ringind/voiceport/releases) tell you what changes and whether the firmware is affected.
@@ -239,8 +239,10 @@ logger:
 1. Connect the Voice PE by USB.
 2. Open the [official installer](https://esphome.github.io/home-assistant-voice-pe/) in a browser with Web Serial, such as Chrome or Edge on a computer.
 3. Connect, select the port of the Voice PE and install. 26.9.0 is the latest stable release, you find it under "Install Specific Version".
-4. If the installer asks whether to erase the storage, both answers are possible. Expect to set up Wi-Fi again afterwards, because the old settings can be lost when switching to VoicePort.
-5. Ask a test question. The Voice PE answers itself again.
+4. Enter your Wi-Fi credentials in the browser when asked. After the installation the installer also offers "Erase User Data". You do not need it.
+5. In Home Assistant, the Voice PE needs your attention under **Settings > Devices & services**: confirm that it has disabled encryption. Until then its entities are unavailable. Home Assistant then sets a new key by itself.
+6. Select your wake words again, and check the sensitivity and volume. They are back to their defaults ("Okay Nabu"). Name, area and assistants are kept.
+7. Ask a test question. The Voice PE answers itself again.
 
 The integration may stay installed, it just has nothing to do. Checksum of the factory image: [firmware/README.md](firmware/README.md#back-to-the-original-firmware).
 

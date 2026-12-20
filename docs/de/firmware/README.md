@@ -64,7 +64,7 @@ uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.factory.ya
 uv run --no-project --python 3.13 python ../tools/release_firmware.py
 ```
 
-Nachweis (2026-12-20): Vollständiger Build in einem leeren Ordner ohne `secrets.yaml` unter macOS erfolgreich, Flash 39,7 %, RAM 49,6 %, Abbild 3.289.568 Bytes. Prüfungen, Quellen, Lizenzen und Installer-Seite erzeugt, Seite lokal im Browser geöffnet. Die aufgelöste Konfiguration von `voiceport.yaml` ist dieselbe wie vor der Aufteilung. Nicht geflasht. WLAN-Einrichtung, Installer mit Gerät und CI-Lauf sind ungeprüft.
+Nachweis (2026-12-20): Vollständiger Build in einem leeren Ordner ohne `secrets.yaml` unter macOS erfolgreich, Flash 39,7 %, RAM 49,6 %, Abbild 3.289.568 Bytes. Prüfungen, Quellen, Lizenzen und Installer-Seite erzeugt, Seite lokal im Browser geöffnet. Die aufgelöste Konfiguration von `voiceport.yaml` ist dieselbe wie vor der Aufteilung. CI-Lauf und veröffentlichtes Abbild am Gerät wurden später geprüft, siehe [checks.md](../checks.md#veröffentlichtes-abbild-am-gerät-2026-12-20).
 
 ## Original bauen
 Der Tag allein ist nicht reproduzierbar: `home-assistant-voice.yaml` lädt die Komponente `voice_kit` und 16 Tondateien vom Branch `dev`. Der Befehl stellt diese 17 Verweise auf den Tag um. Im Ordner `firmware/` ausführen, benötigt `git`, `perl` und [uv](https://docs.astral.sh/uv/):
@@ -86,7 +86,7 @@ Hier nicht festgelegt sind die Wake-Word-Modelle (zwei ohne Versionsangabe im Li
 2026-12-19 auf macOS (Apple Silicon), Python 3.13.12, ESPHome 2026.6.0, mit den 17 umgestellten Verweisen: `compile` erfolgreich nach 13 Minuten bei leerem Cache. Ergebnis `firmware.factory.bin` 3.312.256 Bytes, offizielles Abbild 3.315.584 Bytes. Nicht bitgleich und nicht am Gerät getestet. Der Build lief in einer festen Python-Umgebung statt über `uvx`, die übrigen Befehle wurden wörtlich geprüft. Platzbedarf rund 5 GB.
 
 ## Rückweg zur Original-Firmware
-Das Werksabbild von 26.9.0 heißt `home-assistant-voice-esp32s3.factory.bin`, SHA-256 `98b7e304e6e91335384a66eaa73aa2bd2dd43c55460cce8694d40e6a7fb9d9da` (laut Release-Manifest). Alternativ das [offizielle Installationsprogramm](https://esphome.github.io/home-assistant-voice-pe/). Der Rückweg ist noch nicht am Gerät erprobt (Karte 36).
+Das Werksabbild von 26.9.0 heißt `home-assistant-voice-esp32s3.factory.bin`, SHA-256 `98b7e304e6e91335384a66eaa73aa2bd2dd43c55460cce8694d40e6a7fb9d9da` (laut Release-Manifest). Alternativ das [offizielle Installationsprogramm](https://esphome.github.io/home-assistant-voice-pe/). Der Rückweg mit dem offiziellen Installationsprogramm wurde am 2026-12-20 am Gerät erprobt, siehe [checks.md](../checks.md#rückweg-zur-original-firmware-z5-2026-12-20).
 
 Gesichert am 2026-12-19 vor dem ersten Flashen in `build/rueckweg/` (in `.gitignore`, nur auf Daniels Mac):
 - Werksabbild 26.9.0, Prüfsumme stimmt.

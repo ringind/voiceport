@@ -62,7 +62,7 @@ uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.factory.ya
 uv run --no-project --python 3.13 python ../tools/release_firmware.py
 ```
 
-Evidence (2026-12-20): Complete build in an empty folder without `secrets.yaml` on macOS successful, flash 39.7%, RAM 49.6%, image 3,289,568 bytes. Checks, sources, licenses and installer page created, page opened locally in a browser. The resolved configuration of `voiceport.yaml` is the same as before it was split. Not flashed. Wi-Fi setup, installer with a device and the CI run are unchecked.
+Evidence (2026-12-20): Complete build in an empty folder without `secrets.yaml` on macOS successful, flash 39.7%, RAM 49.6%, image 3,289,568 bytes. Checks, sources, licenses and installer page created, page opened locally in a browser. The resolved configuration of `voiceport.yaml` is the same as before it was split. The CI run and the published image on the device were checked later, see [checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md#published-image-on-the-device-2026-12-20).
 
 ## Building the original
 The tag alone is not reproducible: `home-assistant-voice.yaml` loads the component `voice_kit` and 16 sound files from the branch `dev`. The command switches these 17 references to the tag. Run in the folder `firmware/`, requires `git`, `perl` and [uv](https://docs.astral.sh/uv/):
@@ -84,7 +84,7 @@ Not pinned here are the wake word models (two without a version in the link or o
 2026-12-19 on macOS (Apple silicon), Python 3.13.12, ESPHome 2026.6.0, with the 17 switched references: `compile` successful after 13 minutes with an empty cache. Result `firmware.factory.bin` 3,312,256 bytes, official image 3,315,584 bytes. Not bit-identical and not tested on the device. The build ran in a fixed Python environment instead of through `uvx`, the other commands were checked literally. About 5 GB of space needed.
 
 ## Back to the original firmware
-The factory image of 26.9.0 is called `home-assistant-voice-esp32s3.factory.bin`, SHA-256 `98b7e304e6e91335384a66eaa73aa2bd2dd43c55460cce8694d40e6a7fb9d9da` (according to the release manifest). Alternatively, use the [official installer](https://esphome.github.io/home-assistant-voice-pe/). The way back has not been tried on the device yet (card 36).
+The factory image of 26.9.0 is called `home-assistant-voice-esp32s3.factory.bin`, SHA-256 `98b7e304e6e91335384a66eaa73aa2bd2dd43c55460cce8694d40e6a7fb9d9da` (according to the release manifest). Alternatively, use the [official installer](https://esphome.github.io/home-assistant-voice-pe/). The way back with the official installer was tried on the device on 2026-12-20, see [checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md#way-back-to-the-original-firmware-z5-2026-12-20).
 
 Backed up on 2026-12-19 before the first flash in `build/rueckweg/` (in `.gitignore`, only on Daniel's Mac):
 - Factory image 26.9.0, checksum matches.

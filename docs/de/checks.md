@@ -345,7 +345,7 @@ Quellen: [ESP Web Tools](https://esphome.github.io/esp-web-tools/) 10.5.2, Ablä
 - **Einmalig vor dem ersten Release mit Abbild (Daniels Ja):** GitHub Pages mit der Quelle „GitHub Actions“ einschalten und in der Umgebung `github-pages` die Tags `*.*.*` erlauben, denn ein Release läuft auf seinem Tag, und ab Werk darf nur der Hauptbranch veröffentlichen.
 - **Folge:** Ein Release zu veröffentlichen, veröffentlicht auch Abbild und Installer. Daniels Ja zu einem Release muss also beides abdecken.
 - **Scheitert der Installer:** Der erste Versuch für 0.9.0 endete mit „Deployment failed, try again later“, eine Wiederholung klappte. Vor dem Wiederholen des Jobs das Artefakt `github-pages` des Laufs löschen, sonst gibt es zwei davon und der Job bricht ab.
-- **Nicht geprüft:** Das Abbild wurde nicht geflasht, und weder Improv noch der Installer wurden mit einem Gerät probiert.
+- **Am Gerät:** siehe [Veröffentlichtes Abbild am Gerät](#veröffentlichtes-abbild-am-gerät-2026-12-20).
 
 ## Installationsanleitung (Karte 33, 2026-12-19)
 Quellen: [Marketplace in HA](https://www.home-assistant.io/integrations/marketplace/), [HA 2026.11](https://www.home-assistant.io/blog/2026/11/04/release-202611/), [HACS](https://www.hacs.xyz/docs/use/repositories/dashboard/), ESPHome 2026.6.0 (Quellcode), abgerufen 2026-12-19.
@@ -567,3 +567,17 @@ Nur Home Assistant, keine Firmware. Gemessen ohne Sprache mit `conversation.proc
   - Versuch 3: nach 3,8 s abgebrochen, der Start allein brauchte 3,6 s.
   - Vergleich: Am Morgen dauerte die Prüfung 0,69 bis 1,31 s. Start des Tons an der Box nicht gemessen.
 - **Offen:** Sprachtest bei freiem Server.
+
+## Rückweg zur Original-Firmware (Z5, 2026-12-20)
+An Daniels Voice PE, von VoicePort (Abbild aus Karte 41, mit eigenen WLAN-Daten gebaut) auf 26.9.0, mit dem offiziellen Installationsprogramm im Browser. Daniel hat geflasht, danach wurde Home Assistant über seine Schnittstelle geprüft. Kein Neustart von Home Assistant.
+- **Klappt:** Version 26.9.0 (ESPHome 2026.6.0) gemeldet, Gerät und bisherige Entitäten erhalten, der Voice PE antwortet selbst (Daniel), der Player von VoicePort blieb still.
+- **WLAN:** im Browser eingegeben. „Erase User Data“ ist nur ein Angebot nach der Installation und wurde nicht benutzt.
+- **Verschlüsselung:** Home Assistant ließ bestätigen, dass die Verschlüsselung entfernt wurde. Danach stand wieder ein Schlüssel im Konfigurationseintrag, und das Gerät meldete nicht mehr, dass es auf einen wartet.
+- **Auf Standard:** Aktivierungswort „Okay Nabu“, Empfindlichkeit „Slightly sensitive“, Lautstärke 50 %. Erhalten: Assistenten, Name, Bereich, Sprachlautstärke und Player von VoicePort.
+- **Nicht geprüft:** Rückweg vom veröffentlichten Abbild, 2026.9.2 mit `esptool` zurückspielen, Installation mit gelöschtem Speicher.
+
+## Veröffentlichtes Abbild am Gerät (2026-12-20)
+An Daniels Voice PE, direkt nach dem Rückweg, ausgehend von 26.9.0. Daniel hat die Integration über den Marketplace auf 0.9.0 aktualisiert, Home Assistant neu gestartet und nach Anleitung geflasht.
+- **Klappt:** Der Voice PE meldet 0.9.0 (ESPHome 2026.12.1) mit der Bauzeit des veröffentlichten Abbilds, es ist also kein selbst gebautes. VoicePort erkennt die Firmware, die Verbindung hat wieder einen Schlüssel, Player und Sprachlautstärke sind unverändert. Daniel: funktioniert wie es soll.
+- **Einstellungen:** Empfindlichkeit und Lautstärke standen noch auf den Standardwerten der Original-Firmware und wurden von Hand neu gesetzt.
+- **Nicht geprüft:** WLAN-Einrichtung über Bluetooth, Installation mit gelöschtem Speicher, Windows und Linux. Ob das WLAN bei diesem Schritt erneut einzugeben war, ist nicht festgehalten.

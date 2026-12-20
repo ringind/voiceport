@@ -18,7 +18,7 @@ Dein Voice PE hört zu. Der gewählte Home Assistant Mediaplayer antwortet.
 - **Offen und nachvollziehbar:** feste Versionen, automatische Tests bei jeder Änderung und eine [Prüfliste](docs/de/checks.md) mit dem Nachweis zu jeder Entscheidung. Was nicht geprüft ist, steht auch so da.
 - **Gemacht für die Arbeit mit einem Coding Assistant:** kleine Karten, gespeicherter Fortschritt und feste Regeln, siehe [Entwicklung](#entwicklung).
 
-> **Entwicklungsstand:** Version 0.9, noch keine stabile 1.0. Die Firmware baut auf einer Vorabversion der Original-Firmware auf (26.12.0). Geprüft mit einem Voice PE und einem Sonos-Lautsprecher, direkt und über Music Assistant, nicht mit anderen Playern. Der Rückweg zur Original-Firmware ist noch nicht erprobt. VoicePort ist kein Projekt von Home Assistant oder Nabu Casa.
+> **Entwicklungsstand:** Version 0.9, noch keine stabile 1.0. Die Firmware baut auf einer Vorabversion der Original-Firmware auf (26.12.0). Geprüft mit einem Voice PE und einem Sonos-Lautsprecher, direkt und über Music Assistant, nicht mit anderen Playern. Der Rückweg zur Original-Firmware mit dem offiziellen Installationsprogramm hat am Gerät geklappt. VoicePort ist kein Projekt von Home Assistant oder Nabu Casa.
 
 [Änderungen am Voice PE](#was-sich-am-voice-pe-ändert) · [Player](#welche-player-funktionieren) · [Grenzen](#grenzen) · [Installation](#installation) · [Q&A](#fragen-und-antworten) · [Aktualisieren](#aktualisieren) · [Rechte und Datenschutz](#rechte-und-datenschutz) · [Probleme](#wenn-etwas-nicht-klappt) · [Original-Firmware](#zurück-zur-original-firmware) · [Deinstallation](#deinstallation)
 
@@ -116,14 +116,14 @@ data:
 **Fertig, wenn** in den Optionen des Eintrags dein Player steht. Der Voice PE antwortet weiter selbst, das ist an dieser Stelle richtig.
 
 ### 4. Firmware installieren
-**Dieser Schritt ersetzt die Original-Firmware.** Lies vorher [Zurück zur Original-Firmware](#zurück-zur-original-firmware). Das Flashen im Browser ist noch nicht am Gerät geprüft.
+**Dieser Schritt ersetzt die Original-Firmware.** Lies vorher [Zurück zur Original-Firmware](#zurück-zur-original-firmware). Die Installation des veröffentlichten Abbilds hat bei unserem Voice PE geklappt, ausgehend von der Original-Firmware 26.9.0.
 
 1. Den Voice PE per USB an den Rechner anschließen.
 2. Den [VoicePort-Installer](https://ringind.github.io/voiceport/) in Chrome oder Edge öffnen.
 3. **Install VoicePort** wählen, den Anschluss des Voice PE auswählen und den Schritten folgen. Kabel bis zum Ende nicht trennen.
 4. Auf Nachfrage Name und Passwort deines WLANs eingeben. Sie gehen über das Kabel direkt an den Voice PE. Hast du die Frage verpasst, richtest du das WLAN wie bei einem neuen Voice PE mit der Home Assistant App über Bluetooth ein.
 5. Warten, bis der Voice PE in Home Assistant wieder verfügbar ist. Name und Entitäten bleiben erhalten.
-6. Meldet ESPHome, das Gerät habe die Verschlüsselung deaktiviert, bestätige das. Es liegt daran, dass der erste Start die alten Einstellungen löschen kann, auch den Schlüssel von Home Assistant. Laut Quellcode setzt Home Assistant danach einen neuen.
+6. Meldet ESPHome, das Gerät habe die Verschlüsselung deaktiviert, bestätige das. Es liegt daran, dass der erste Start die alten Einstellungen löschen kann, auch den Schlüssel von Home Assistant. Home Assistant setzt danach von selbst einen neuen.
 
 **Fertig, wenn** der Voice PE in Home Assistant wieder verfügbar ist. Klappt der Installer bei dir nicht, lade `voiceport-voice-pe.factory.bin` aus dem [neuesten Release](https://github.com/ringind/voiceport/releases/latest) und installiere diese Datei mit [ESPHome Web](https://web.esphome.io/), oder [baue die Firmware selbst](#firmware-selbst-bauen).
 
@@ -189,7 +189,7 @@ Danach geht es mit Punkt 5 von [Schritt 4](#4-firmware-installieren) weiter.
 
 **Bekomme ich Updates automatisch?** Updates der Integration zeigt der Marketplace an. Die Firmware installierst du per USB, und nur, wenn das Release es nennt: [Aktualisieren](#aktualisieren).
 
-**Kann ich zurück?** Ja, mit dem offiziellen Installationsprogramm: [Zurück zur Original-Firmware](#zurück-zur-original-firmware). Am Gerät haben wir diesen Weg noch nicht erprobt.
+**Kann ich zurück?** Ja, mit dem offiziellen Installationsprogramm: [Zurück zur Original-Firmware](#zurück-zur-original-firmware). Das hat bei unserem Gerät geklappt.
 
 ## Aktualisieren
 Was sich ändert und ob die Firmware betroffen ist, steht im [Änderungsverlauf](docs/de/CHANGELOG.md) und beim jeweiligen [Release](https://github.com/ringind/voiceport/releases).
@@ -239,8 +239,10 @@ logger:
 1. Voice PE per USB anschließen.
 2. Das [offizielle Installationsprogramm](https://esphome.github.io/home-assistant-voice-pe/) in einem Browser mit Web Serial öffnen, etwa Chrome oder Edge am Rechner.
 3. Verbinden, den Anschluss des Voice PE wählen und installieren. 26.9.0 ist das neueste stabile Release, es steht unter „Install Specific Version“.
-4. Fragt das Programm, ob der Speicher gelöscht werden soll: Beides ist möglich. Rechne damit, das WLAN danach neu einzurichten, denn beim Wechsel zu VoicePort können die alten Einstellungen verloren gehen.
-5. Testfrage stellen. Der Voice PE antwortet wieder selbst.
+4. Auf Nachfrage die WLAN-Daten im Browser eingeben. Nach der Installation bietet das Programm auch „Erase User Data“ an. Das brauchst du nicht.
+5. In Home Assistant braucht der Voice PE unter **Einstellungen > Geräte & Dienste** deine Aufmerksamkeit: Bestätige, dass er die Verschlüsselung deaktiviert hat. Bis dahin sind seine Entitäten nicht verfügbar. Danach setzt Home Assistant von selbst einen neuen Schlüssel.
+6. Aktivierungswörter neu wählen, Empfindlichkeit und Lautstärke prüfen. Sie stehen wieder auf Standard („Okay Nabu“). Name, Bereich und Assistenten bleiben erhalten.
+7. Testfrage stellen. Der Voice PE antwortet wieder selbst.
 
 Die Integration darf dabei installiert bleiben, sie hat dann nur nichts zu tun. Prüfsumme des Werksabbilds: [firmware/README.md](docs/de/firmware/README.md#rückweg-zur-original-firmware).
 
