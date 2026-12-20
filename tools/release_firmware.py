@@ -57,7 +57,9 @@ def check_image(image: bytes, version: str) -> None:
         if not path.is_file():
             continue
         for key, value in re.findall(r"(?m)^(\w+):\s*(.+?)\s*$", path.read_text(encoding="utf-8")):
-            if value.strip("\"'").encode() in image:
+            text = value.strip("\"'").encode()
+            # Short values also occur inside other words, so only count them as a complete C string.
+            if (text if len(text) >= 8 else b"\0" + text + b"\0") in image:
                 raise SystemExit(f"The image contains {key} from {name}.")
 
 

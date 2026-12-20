@@ -63,6 +63,15 @@ def test_image_with_credentials_stops() -> None:
         assert value.decode() not in str(error.value)
 
 
+def test_short_wifi_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A short Wi-Fi name inside another word is no hit, as a complete string it is."""
+    (tmp_path / "secrets.yaml").write_text('wifi_ssid: "home"\n')
+    monkeypatch.setattr(release, "FIRMWARE", tmp_path)
+    release.check_image(IMAGE + b"\0homepage\0", VERSION)
+    with pytest.raises(SystemExit, match="wifi_ssid"):
+        release.check_image(IMAGE + b"\0home\0", VERSION)
+
+
 def test_image_with_example_values_stops() -> None:
     """The self-built variant of the CI can never be published by mistake."""
     with pytest.raises(SystemExit, match="wifi_ssid"):

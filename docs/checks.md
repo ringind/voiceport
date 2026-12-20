@@ -344,6 +344,7 @@ Sources: [ESP Web Tools](https://esphome.github.io/esp-web-tools/) 10.5.2, workf
 - **Permissions:** Only `release.yml` may write: `contents: write` for the attachments, `pages: write` and `id-token: write` for the installer, each in its own job without a checkout. `tests/test_workflows.py` checks this list.
 - **Once before the first release with an image (Daniel's yes):** turn on GitHub Pages with the source "GitHub Actions", and allow tags `*.*.*` in the environment `github-pages`, because a release runs on its tag and by default only the main branch may publish.
 - **Consequence:** Publishing a release also publishes the image and the installer. Daniel's yes to a release must therefore cover both.
+- **If publishing the installer fails:** The first attempt for 0.9.0 ended with "Deployment failed, try again later", a repeat worked. Before repeating the failed job, delete the artifact `github-pages` of the run, otherwise there are two of them and the job stops.
 - **Not checked:** The image has not been flashed, and neither Improv nor the installer has been tried with a device.
 
 ## Installation guide (card 33, 2026-12-19)

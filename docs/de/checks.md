@@ -344,6 +344,7 @@ Quellen: [ESP Web Tools](https://esphome.github.io/esp-web-tools/) 10.5.2, Ablä
 - **Rechte:** Nur `release.yml` darf schreiben: `contents: write` für die Anhänge, `pages: write` und `id-token: write` für den Installer, jeweils in einem eigenen Job ohne Checkout. `tests/test_workflows.py` prüft diese Liste.
 - **Einmalig vor dem ersten Release mit Abbild (Daniels Ja):** GitHub Pages mit der Quelle „GitHub Actions“ einschalten und in der Umgebung `github-pages` die Tags `*.*.*` erlauben, denn ein Release läuft auf seinem Tag, und ab Werk darf nur der Hauptbranch veröffentlichen.
 - **Folge:** Ein Release zu veröffentlichen, veröffentlicht auch Abbild und Installer. Daniels Ja zu einem Release muss also beides abdecken.
+- **Scheitert der Installer:** Der erste Versuch für 0.9.0 endete mit „Deployment failed, try again later“, eine Wiederholung klappte. Vor dem Wiederholen des Jobs das Artefakt `github-pages` des Laufs löschen, sonst gibt es zwei davon und der Job bricht ab.
 - **Nicht geprüft:** Das Abbild wurde nicht geflasht, und weder Improv noch der Installer wurden mit einem Gerät probiert.
 
 ## Installationsanleitung (Karte 33, 2026-12-19)
