@@ -22,6 +22,7 @@ from .const import (
 from .player_state import async_capture_player
 from .rules import Reply
 from .satellite import async_get_node_name, async_is_online
+from .selection import get_players
 from .status import get_action_name
 from .strategy import check_player
 
@@ -36,6 +37,7 @@ async def async_get_config_entry_diagnostics(
     name = async_get_node_name(hass, data.device_id)
     return {
         "speech_volume": speech_volume,
+        "selectable_players": len(get_players(entry.options)),
         "duck_music": entry.options.get(CONF_DUCK_MUSIC, False),
         "duck_with_announcement": entry.options.get(CONF_DUCK_ANNOUNCE, False),
         "not_understood": entry.options.get(CONF_NOT_UNDERSTOOD, Reply.SPEAK),

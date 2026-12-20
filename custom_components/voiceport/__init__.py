@@ -16,7 +16,6 @@ from homeassistant.helpers.typing import ConfigType
 from .const import (
     CONF_DUCK_ANNOUNCE,
     CONF_DUCK_MUSIC,
-    CONF_MEDIA_PLAYER,
     CONF_SPEECH_VOLUME,
     DOMAIN as DOMAIN,
 )
@@ -27,6 +26,7 @@ from .queue import async_get_queue
 from .repeats import async_play_once
 from .rules import Reply, async_choose_reply, async_find_run
 from .satellite import async_find_satellite
+from .selection import PlayerSelection, get_players
 from .services import async_setup_services
 from .sounds import SoundView, async_get_sound_url
 from .speech import async_play_speech
@@ -44,7 +44,7 @@ _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-PLATFORMS = [Platform.NUMBER]
+PLATFORMS = [Platform.NUMBER, Platform.SELECT]
 
 # Announcements on these players use or restore the volume of the music.
 WAIT_PLATFORMS = REPORTED_PLATFORMS | {ESPHOME}
@@ -59,8 +59,12 @@ class VoicePortData:
 
     device_id: str
     satellite_entity_id: str
-    # None until the user selects a media player in the options.
-    media_player_entity_id: str | None
+    players: PlayerSelection
+
+    @property
+    def media_player_entity_id(self) -> str | None:
+        """Return the player to use now, None until the user selects one."""
+        return self.players.current
 
 
 type VoicePortConfigEntry = ConfigEntry[VoicePortData]
@@ -92,11 +96,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
             entry, data={**entry.data, CONF_DEVICE_ID: device.id}
         )
 
-    media_player = entry.options.get(CONF_MEDIA_PLAYER)
+    players = get_players(entry.options)
+    selection = PlayerSelection(entry)
     entry.runtime_data = VoicePortData(
         device_id=device.id,
         satellite_entity_id=satellite.entity_id,
-        media_player_entity_id=media_player,
+        players=selection,
     )
 
     @callback
@@ -114,6 +119,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
 
     @callback
     def _async_speech(request: SpeechRequest) -> None:
+        # Read now, because it can change while the response waits or plays.
+        media_player = selection.current
         if media_player is None:
             _LOGGER.debug("No media player for response %s", request.request_id)
             _async_reject(request.request_id)
@@ -187,17 +194,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
     # Runs before the line above on unload, so nothing is queued after the stop.
     async_listen(hass, entry, device.id, _async_speech, _async_stop, _async_reject)
     async_offer_wake_words(hass, entry, satellite.entity_id, entry.unique_id)
-    async_watch_cancel_button(hass, entry, media_player)
-    if media_player is not None:
-        async_watch_target(hass, entry, media_player)
-        if entry.options.get(CONF_DUCK_MUSIC, False):
-            async_duck_while_listening(
-                hass,
-                entry,
-                satellite.entity_id,
-                media_player,
-                entry.options.get(CONF_DUCK_ANNOUNCE, False),
-            )
+    selection.async_watch(hass, satellite.entity_id)
+    async_watch_cancel_button(hass, entry, players)
+    for player in players:
+        async_watch_target(hass, entry, player)
+
+    @callback
+    def _async_players_to_lower() -> list[str]:
+        player = selection.current
+        return [player] if player is not None else []
+
+    if players and entry.options.get(CONF_DUCK_MUSIC, False):
+        async_duck_while_listening(
+            hass,
+            entry,
+            satellite.entity_id,
+            players,
+            _async_players_to_lower,
+            entry.options.get(CONF_DUCK_ANNOUNCE, False),
+        )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

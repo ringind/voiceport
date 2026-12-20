@@ -19,7 +19,9 @@ from .const import (
     CONF_DUCK_ANNOUNCE,
     CONF_DUCK_MUSIC,
     CONF_MEDIA_PLAYER,
+    CONF_MORE_PLAYERS,
     CONF_NOT_UNDERSTOOD,
+    CONF_SELECTED_PLAYER,
     DOMAIN,
     ESPHOME_DOMAIN,
     VOICE_PE_MANUFACTURER,
@@ -120,23 +122,40 @@ class VoicePortOptionsFlow(OptionsFlowWithReload):
         """Let the user pick any media player except those of the Voice PE."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            # The player can disappear while the form is open.
-            player = user_input[CONF_MEDIA_PLAYER]
-            if not async_target_exists(self.hass, player):
-                errors[CONF_MEDIA_PLAYER] = "media_player_not_found"
-            elif not async_target_supported(self.hass, player):
-                errors[CONF_MEDIA_PLAYER] = "media_player_unsupported"
-            else:
-                return self.async_create_entry(
-                    data={**self.config_entry.options, **user_input}
-                )
+            # A player can disappear while the form is open.
+            for key, players in (
+                (CONF_MEDIA_PLAYER, [user_input[CONF_MEDIA_PLAYER]]),
+                (CONF_MORE_PLAYERS, user_input[CONF_MORE_PLAYERS]),
+            ):
+                if not all(async_target_exists(self.hass, p) for p in players):
+                    errors[key] = "media_player_not_found"
+                elif not all(async_target_supported(self.hass, p) for p in players):
+                    errors[key] = "media_player_unsupported"
+            if not errors:
+                options = {**self.config_entry.options, **user_input}
+                if options[CONF_MEDIA_PLAYER] != self.config_entry.options.get(
+                    CONF_MEDIA_PLAYER
+                ):
+                    # Who picks a new player here wants to hear it at once.
+                    options.pop(CONF_SELECTED_PLAYER, None)
+                return self.async_create_entry(data=options)
 
+        own_players = self._async_own_media_players()
         schema = probatio.Schema(
             {
                 probatio.Required(CONF_MEDIA_PLAYER): selector.EntitySelector(
                     selector.EntitySelectorConfig(
                         domain=Platform.MEDIA_PLAYER,
-                        exclude_entities=self._async_own_media_players(),
+                        exclude_entities=own_players,
+                    )
+                ),
+                probatio.Optional(
+                    CONF_MORE_PLAYERS, default=list
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        domain=Platform.MEDIA_PLAYER,
+                        exclude_entities=own_players,
+                        multiple=True,
                     )
                 ),
                 # On for new entries. Without the option, an entry that already has

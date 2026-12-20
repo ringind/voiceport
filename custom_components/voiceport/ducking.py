@@ -437,25 +437,42 @@ def async_duck_while_listening(
     hass: HomeAssistant,
     entry: ConfigEntry,
     satellite: str,
-    player: str,
+    players: list[str],
+    get_players: Callable[[], list[str]],
     use_clip: bool = False,
 ) -> None:
-    """Lower the player whenever the satellite listens, until the entry is unloaded.
+    """Lower players whenever the satellite listens, until the entry is unloaded.
 
-    With the clip, Sonos lowers the music itself, if its cancel button is enabled.
+    The function returns which of the players to lower for this question. With the
+    clip, Sonos lowers the music itself, if its cancel button is enabled.
     """
-    ducking = async_get_ducking(hass, player)
+    lowered: list[PlayerDucking] = []
+
+    @callback
+    def _async_stop() -> None:
+        for ducking in lowered:
+            ducking.async_stop(entry.entry_id)
+        lowered.clear()
 
     @callback
     def _async_changed(event: Event[EventStateChangedData]) -> None:
         new, old = event.data["new_state"], event.data["old_state"]
         if new is None or new.state != STATE_LISTENING:
-            ducking.async_stop(entry.entry_id)
+            _async_stop()
         elif old is None or old.state != STATE_LISTENING:
-            ducking.async_start(entry.entry_id, use_clip)
+            _async_stop()
+            for player in get_players():
+                ducking = async_get_ducking(hass, player)
+                lowered.append(ducking)
+                ducking.async_start(entry.entry_id, use_clip)
 
-    entry.async_on_unload(lambda: ducking.async_stop(entry.entry_id))
+    entry.async_on_unload(_async_stop)
     entry.async_on_unload(
         async_track_state_change_event(hass, satellite, _async_changed)
     )
-    entry.async_on_unload(async_listen_for_commands(hass, player, ducking.async_repeat))
+    for player in players:
+        entry.async_on_unload(
+            async_listen_for_commands(
+                hass, player, async_get_ducking(hass, player).async_repeat
+            )
+        )

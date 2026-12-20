@@ -6,6 +6,11 @@ ESPHOME_DOMAIN = "esphome"
 # Key in entry.options: entity ID of the media player for Assist responses.
 CONF_MEDIA_PLAYER = "media_player"
 
+# Keys in entry.options: entity IDs of further players that the user can switch to, and
+# the one that is selected now. Missing or no longer offered counts as the one above.
+CONF_MORE_PLAYERS = "more_media_players"
+CONF_SELECTED_PLAYER = "selected_media_player"
+
 # Key in entry.options: speech volume in percent, 0 to 100. Missing until the user
 # sets one. Check for None, because 0 is a valid volume.
 CONF_SPEECH_VOLUME = "speech_volume"
