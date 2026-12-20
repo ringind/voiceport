@@ -1,4 +1,4 @@
-"""Prüft Fehlermeldungen und Diagnosedaten (Karte 29)."""
+"""Checks error messages and diagnostics (card 29)."""
 
 import json
 import logging
@@ -84,7 +84,7 @@ async def test_selection(
     attributes: dict[str, Any],
     accepted: bool,
 ) -> None:
-    """Nur was nie gehen kann, wird abgelehnt. Im Zweifel ist es wählbar."""
+    """Only what can never work is rejected. When in doubt, it is selectable."""
     hass.states.async_set("media_player.neu", state, attributes)
     result = await _select(hass, entry, "media_player.neu")
     if accepted:
@@ -108,7 +108,7 @@ async def test_issue(
     missing: Feature,
     key: str,
 ) -> None:
-    """Der Hinweis kommt mit der Antwort und geht mit der nächsten spielbaren."""
+    """The issue comes with the response and goes with the next playable one."""
 
     def _issue() -> ir.IssueEntry | None:
         return ir.async_get(hass).async_get_issue(
@@ -122,7 +122,7 @@ async def test_issue(
     assert (issue := _issue()) is not None
     assert issue.translation_key == key
 
-    # Nicht verfügbar sagt nichts darüber, was der Player kann.
+    # Unavailable says nothing about what the player can do.
     player.change(available=False)
     device.send("b" * 16)
     await device.settled()
@@ -151,7 +151,7 @@ async def test_connection_messages(
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Abnahme: Fehler nennen Grund und Player, aber nie URL oder Inhalt."""
+    """Acceptance: errors name reason and player, but never URL or content."""
     caplog.set_level(logging.DEBUG, logger=LOGGER)
 
     async def _no_start(*_args: Any, **_kwargs: Any) -> playback.Outcome:
@@ -193,7 +193,7 @@ async def test_connection_messages(
 async def test_diagnostics(
     hass: HomeAssistant, player: FakePlayer, entry: MockConfigEntry, device: Device
 ) -> None:
-    """Abnahme: weder URL noch Titel, Quelle oder freier Text."""
+    """Acceptance: neither URL nor title, source or free text."""
     hass.states.async_set(
         PLAYER,
         "playing",

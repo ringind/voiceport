@@ -1,4 +1,4 @@
-"""Measure the length of a response, see docs/checks.md "Orchestrierung"."""
+"""Measure the length of a response, see docs/checks.md "Orchestration"."""
 
 import asyncio
 from collections.abc import Callable

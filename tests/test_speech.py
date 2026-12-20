@@ -1,4 +1,4 @@
-"""Prüft den ganzen Durchlauf vom Ereignis bis zur Meldung an das Gerät (Karte 22)."""
+"""Checks the whole run from the event to the report to the device (card 22)."""
 
 import asyncio
 import logging
@@ -37,7 +37,7 @@ SPEECH = INTERNAL + PATH
 
 
 class Device:
-    """Der Voice PE: löst Ereignisse aus und hält jede Statusmeldung fest."""
+    """The Voice PE: fires events and records every status report."""
 
     def __init__(self, hass: HomeAssistant, device_id: str) -> None:
         self.hass = hass
@@ -70,7 +70,7 @@ class Device:
                 await asyncio.sleep(0.001)
 
     async def settled(self) -> list[str]:
-        """Wartet alle Aufgaben ab, damit auch eine zweite Meldung auffiele."""
+        """Wait for all tasks, so that a second report would be noticed too."""
         await self.hass.async_block_till_done(wait_background_tasks=True)
         return [value for _, value in self.statuses]
 
@@ -102,7 +102,7 @@ def device(hass: HomeAssistant, entry: MockConfigEntry) -> Device:
 async def test_acceptance_success(
     hass: HomeAssistant, player: FakePlayer, device: Device
 ) -> None:
-    """Abnahme: genau eine Endmeldung, und zwar erst nach der Rückkehr."""
+    """Acceptance: exactly one final report, and only after the restore."""
     at_end: list[Any] = []
 
     async def _note(value: str) -> None:
@@ -125,7 +125,7 @@ async def test_acceptance_success(
 async def test_acceptance_error(
     player: FakePlayer, device: Device, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Abnahme: Ein Fehler des Players ergibt genau eine Fehlermeldung."""
+    """Acceptance: an error of the player gives exactly one error report."""
     caplog.set_level(logging.DEBUG, logger=LOGGER)
     player.fail["play_media"] = 1
     device.send()
@@ -136,7 +136,7 @@ async def test_acceptance_error(
 
 
 async def test_stop_by_device(player: FakePlayer, device: Device) -> None:
-    """Stopp am Voice PE: Die Musik kommt zurück, erst danach „stopped“."""
+    """Stop on the Voice PE: the music returns, only then "stopped"."""
     device.send()
     await device.until("playing")
     device.stop()
@@ -148,7 +148,7 @@ async def test_stop_by_device(player: FakePlayer, device: Device) -> None:
 async def test_stop_at_player(
     player: FakePlayer, device: Device, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """Stopp am Player: Die Musik bleibt aus."""
+    """Stop on the player: the music stays off."""
     aioclient_mock.clear_requests()
     aioclient_mock.get(SPEECH, content=wav(None, 32000 * 60))
     device.send()
@@ -166,7 +166,7 @@ async def test_stop_at_player(
 async def test_other_ends(
     player: FakePlayer, device: Device, change: dict[str, Any], end: str
 ) -> None:
-    """Ausschalten ist ein Wunsch. Verschwinden und Zeitgrenze sind Fehler."""
+    """Turning off is a wish. Disappearing and the time limit are errors."""
     device.send()
     await device.until("playing")
     player.change(**change)
@@ -176,7 +176,7 @@ async def test_other_ends(
 async def test_skipped(
     player: FakePlayer, device: Device, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Nicht wiederherstellbare Musik bleibt unberührt, das Gerät erfährt es."""
+    """Music that cannot be restored stays untouched, the device learns about it."""
     caplog.set_level(logging.INFO, logger=LOGGER)
     player.change(supported_features=player.supported_features | Feature.NEXT_TRACK)
     device.send()
@@ -191,7 +191,7 @@ async def test_skipped(
 async def test_rejected(
     hass: HomeAssistant, entry: MockConfigEntry, device: Device
 ) -> None:
-    """Unbrauchbare URL und fehlender Player: sofort genau ein Fehler."""
+    """Unusable URL and missing player: exactly one error immediately."""
     for _ in range(2):
         device.send(url="http://boese.test" + PATH)
     assert await device.settled() == ["error"]
@@ -206,7 +206,7 @@ async def test_rejected(
 async def test_volume_is_read_late(
     hass: HomeAssistant, player: FakePlayer, entry: MockConfigEntry, device: Device
 ) -> None:
-    """Eine wartende Antwort nutzt die Lautstärke, die beim Abspielen gilt."""
+    """A waiting response uses the volume that applies at playback."""
     second = "b" * 16
     device.send()
     device.send(second)
@@ -225,7 +225,7 @@ async def test_volume_is_read_late(
 async def test_unload_stops(
     hass: HomeAssistant, player: FakePlayer, entry: MockConfigEntry, device: Device
 ) -> None:
-    """Entladen bricht ab, stellt wieder her und meldet es noch."""
+    """Unloading cancels, restores and still reports it."""
     device.send()
     await device.until("playing")
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -245,8 +245,8 @@ async def test_sonos(
     content: bytes,
     end: str,
 ) -> None:
-    """Native Ansage: Dauer begrenzt die Belegung, der Pegel bleibt unberührt."""
-    # Der nachgebildete Player steht nicht in der Registry, also ohne Plattform.
+    """Native announcement: the duration limits the occupation, the volume stays untouched."""
+    # The simulated player is not in the registry, so it has no platform.
     monkeypatch.setattr(strategy, "ANNOUNCE_PLATFORMS", {None})
     monkeypatch.setattr(playback, "ANNOUNCE_MARGIN", 0.01)
     player.change(supported_features=player.supported_features | Feature.MEDIA_ANNOUNCE)
@@ -255,7 +255,7 @@ async def test_sonos(
     begin = hass.loop.time()
     device.send()
     assert await device.settled() == ["accepted", "playing", end]
-    # 0,1 s Ton, ohne bekannte Dauer die längste Wiedergabe von 0,3 s.
+    # 0.1 s of audio, without a known duration the longest playback of 0.3 s.
     assert (hass.loop.time() - begin < 0.28) is (end == "finished")
     assert player.calls == [("play_media", SPEECH)]
 
@@ -270,7 +270,7 @@ async def test_sonos_stop(
     monkeypatch: pytest.MonkeyPatch,
     case: str,
 ) -> None:
-    """Stopp am Voice PE bricht die Ansage über die Taste von HA ab (Karte 27)."""
+    """A stop on the Voice PE cancels the announcement through the button of HA (card 27)."""
     caplog.set_level(logging.INFO, logger=LOGGER)
     monkeypatch.setattr(strategy, "ANNOUNCE_PLATFORMS", {"sonos"})
     monkeypatch.setattr(playback, "MAX_PLAYBACK", 30)
@@ -283,7 +283,7 @@ async def test_sonos_stop(
         config_entry_id=config.entry_id, identifiers={("sonos", "RINCON_1")}
     )
     registry = er.async_get(hass)
-    # Der Player ist schon da. Erst ohne Zustand ist seine ID für den Eintrag frei.
+    # The player is already there. Only without a state is its ID free for the entry.
     hass.states.async_remove(PLAYER)
     registry.async_get_or_create(
         "media_player",
@@ -331,7 +331,7 @@ async def test_status_problems_do_not_stop_playback(
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Abgelehnte, hängende oder unmögliche Meldungen halten nichts auf."""
+    """Rejected, hanging or impossible reports hold nothing up."""
     caplog.set_level(logging.DEBUG, logger=LOGGER)
     monkeypatch.setattr(status, "SEND_TIMEOUT", 0.02)
 
@@ -360,7 +360,7 @@ async def test_status_problems_do_not_stop_playback(
 
 
 async def test_node_name(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
-    """Ohne Gerät, Satellit oder ESPHome-Eintrag gibt es keinen Empfänger."""
+    """Without a device, satellite or ESPHome entry there is no recipient."""
     device_id, entity_id = _add_voice_pe(hass)
     entities = er.async_get(hass)
     assert async_get_node_name(hass, device_id) == "voice-pe-01"
@@ -384,7 +384,7 @@ async def test_announcement_media_is_measured_first(
     monkeypatch: pytest.MonkeyPatch,
     known: bool,
 ) -> None:
-    """HA wandelt Medien je Abruf neu um, Messung und Player dürfen sich nicht stören."""
+    """HA converts media anew on every request, measurement and player must not disturb each other."""
     order: list[str] = []
 
     async def _measure(*args: Any) -> float | None:
@@ -409,7 +409,7 @@ async def test_announcement_media_is_measured_first(
 
 
 class MusicAssistant:
-    """Die Aktion von Music Assistant, die erst am Ende der Durchsage zurückkehrt."""
+    """The action of Music Assistant, which only returns at the end of the announcement."""
 
     def __init__(self, hass: HomeAssistant, player: FakePlayer) -> None:
         self.calls: list[dict[str, Any]] = []
@@ -441,7 +441,7 @@ class MusicAssistant:
 async def test_music_assistant(
     hass: HomeAssistant, player: FakePlayer, device: Device
 ) -> None:
-    """Karte 42: Antwort bei laufender Musik, „finished“ erst mit deren Ende."""
+    """Card 42: response while music plays, "finished" only at its end."""
     mass = MusicAssistant(hass, player)
     device.send()
     await device.until("playing")
@@ -481,7 +481,7 @@ async def test_music_assistant_stop(
     device: Device,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Music Assistant kann nicht abbrechen. Die Musik darf nicht gestoppt werden."""
+    """Music Assistant cannot cancel. The music must not be stopped."""
     caplog.set_level(logging.INFO, logger=LOGGER)
     MusicAssistant(hass, player)
     device.send()

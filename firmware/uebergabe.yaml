@@ -1,6 +1,6 @@
-# Übergabe der Antwort an HA nach docs/protocol.md: Hinweg, Rückkanal, Stopp, Zeitgrenzen.
-# Eingebunden von dialog.yaml und von der Probe (probe/host.yaml).
-# Die einbindende Datei stellt die Skripte vp_player_started und vp_release_satellite(status) bereit.
+# Handover of the response to HA according to docs/protocol.md: forward path, return channel, stop, time limits.
+# Included by dialog.yaml and by the probe (probe/host.yaml).
+# The including file provides the scripts vp_player_started and vp_release_satellite(status).
 substitutions:
   vp_accept_ms: "5000"
   vp_start_ms: "90000"
@@ -12,7 +12,7 @@ globals:
   - id: vp_playing
     type: bool
     initial_value: "false"
-  # Stopp gesendet, Endmeldung steht aus
+  # Stop sent, final report pending
   - id: vp_stopping
     type: bool
     initial_value: "false"
@@ -95,7 +95,7 @@ api:
                   then:
                     - api.respond:
                         success: true
-                    # Nach dem Stopp noch unterwegs gewesen: Die kurze Frist bleibt.
+                    # Was still on its way after the stop: the short limit stays.
                     - if:
                         condition:
                           lambda: return !id(vp_stopping);

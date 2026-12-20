@@ -1,4 +1,4 @@
-"""Prüft die GitHub-Workflows auf minimale Rechte (Karte 30)."""
+"""Checks the GitHub workflows for minimal permissions (card 30)."""
 
 from pathlib import Path
 import re
@@ -11,13 +11,13 @@ PINNED = re.compile(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}")
 
 
 def _load(path: Path) -> dict:
-    # BaseLoader, weil YAML 1.1 den Schlüssel „on“ sonst als True liest.
+    # BaseLoader, because YAML 1.1 otherwise reads the key "on" as True.
     return yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
 
 
 @pytest.mark.parametrize("path", sorted(WORKFLOWS.glob("*.y*ml")), ids=lambda p: p.name)
 def test_minimal_rights(path: Path) -> None:
-    """Nur Leserecht, feste Action-Stände, keine Secrets, kein übersprungener Fehler."""
+    """Read permission only, pinned actions, no secrets, no skipped error."""
     text = path.read_text(encoding="utf-8")
     workflow = _load(path)
     assert workflow["permissions"] == {}
@@ -36,7 +36,7 @@ def test_minimal_rights(path: Path) -> None:
 
 
 def test_hassfest_runs() -> None:
-    """hassfest läuft bei Push, PR und täglich, nach dem Auschecken."""
+    """hassfest runs on push, PR and daily, after the checkout."""
     workflow = _load(WORKFLOWS / "hassfest.yml")
     assert {"push", "pull_request", "schedule"} <= set(workflow["on"])
     uses = [step["uses"] for step in workflow["jobs"]["hassfest"]["steps"]]
@@ -47,7 +47,7 @@ def test_hassfest_runs() -> None:
 
 
 def test_hacs_runs() -> None:
-    """HACS prüft bei Push, PR und täglich als Integration, ohne ausgenommene Prüfungen."""
+    """HACS checks on push, PR and daily as an integration, without excluded checks."""
     workflow = _load(WORKFLOWS / "hacs.yml")
     assert {"push", "pull_request", "schedule"} <= set(workflow["on"])
     (step,) = workflow["jobs"]["hacs"]["steps"]
@@ -56,7 +56,7 @@ def test_hacs_runs() -> None:
 
 
 def test_tests_run_like_local() -> None:
-    """Die CI führt bei Push, PR und täglich genau die Befehle aus tests/README.md aus."""
+    """On push, PR and daily, CI runs exactly the commands from tests/README.md."""
     workflow = _load(WORKFLOWS / "tests.yml")
     assert {"push", "pull_request", "schedule"} <= set(workflow["on"])
     checkout, setup_uv, run = workflow["jobs"]["pytest"]["steps"]

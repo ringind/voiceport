@@ -1,4 +1,4 @@
-"""Gleicht die Installationsanleitung mit Projekt und HA ab (Karte 33)."""
+"""Compares the installation guide with the project and HA, in both languages (card 33)."""
 
 import json
 from pathlib import Path
@@ -10,7 +10,14 @@ from custom_components.voiceport.const import EVENT_TTS
 
 ROOT = Path(__file__).parents[1]
 README = (ROOT / "README.md").read_text(encoding="utf-8")
-FIRMWARE_README = (ROOT / "firmware" / "README.md").read_text(encoding="utf-8")
+README_DE = (ROOT / "README.de.md").read_text(encoding="utf-8")
+DOCS = [
+    *ROOT.glob("*.md"),
+    *(ROOT / "docs").rglob("*.md"),
+    *(ROOT / "steps").glob("*.md"),
+    *(ROOT / "firmware").glob("*.md"),
+    *(ROOT / "tests").glob("*.md"),
+]
 
 
 def _json(path: str) -> dict:
@@ -18,20 +25,19 @@ def _json(path: str) -> dict:
 
 
 def _anchors(text: str) -> set[str]:
-    """Bildet die Anker wie GitHub: klein, ohne Satzzeichen, Leerzeichen als Bindestrich."""
+    """Build the anchors like GitHub: lowercase, no punctuation, spaces as hyphens."""
     return {
         re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
         for title in re.findall(r"^#+ (.+)$", text, re.MULTILINE)
     }
 
 
-def test_links() -> None:
-    """Jeder Verweis im Projekt führt zu einer Datei und einem Abschnitt."""
-    links = re.findall(r"\]\((?!https?://)([^)]+)\)", README)
-    assert links
-    for link in links:
+@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.relative_to(ROOT).as_posix())
+def test_links(doc: Path) -> None:
+    """Every link within the project leads to a file and a section."""
+    for link in re.findall(r"\]\((?!https?://)([^)]+)\)", doc.read_text(encoding="utf-8")):
         name, _, anchor = link.partition("#")
-        path = ROOT / (name or "README.md")
+        path = doc.parent / name if name else doc
         assert path.is_file(), link
         if anchor:
             assert anchor in _anchors(path.read_text(encoding="utf-8")), link
@@ -41,32 +47,54 @@ def test_links() -> None:
     "title",
     [
         "Installation",
-        "Rechte und Datenschutz",
-        "Welche Player funktionieren",
-        "Zurück zur Original-Firmware",
-        "Deinstallation",
+        "Permissions and privacy",
+        "Which players work",
+        "Back to the original firmware",
+        "Uninstalling",
     ],
 )
 def test_sections(title: str) -> None:
-    """Die Abschnitte aus Karte 33 sind vorhanden."""
+    """The sections from card 33 are present."""
     assert f"\n## {title}\n" in README
 
 
-def test_names_and_versions() -> None:
-    """Version, Repository, Ereignis und Oberflächentexte entsprechen dem Code."""
+def test_languages_match() -> None:
+    """Both guides link to each other and have the same structure and code blocks."""
+    assert "(README.de.md)" in README
+    assert "(README.md)" in README_DE
+    levels = [re.findall(r"^#+(?= )", text, re.MULTILINE) for text in (README, README_DE)]
+    assert levels[0] == levels[1]
+    shell = [re.findall(r"```sh\n(.*?)```", text, re.DOTALL) for text in (README, README_DE)]
+    assert shell[0] == shell[1]
+
+
+@pytest.mark.parametrize(
+    ("readme", "language", "minimum"),
+    [
+        (README, "en", "Home Assistant {} or later"),
+        (README_DE, "de", "Home Assistant ab {}"),
+    ],
+    ids=["en", "de"],
+)
+def test_names_and_versions(readme: str, language: str, minimum: str) -> None:
+    """Version, repository, event and UI texts match the code."""
     manifest = _json("custom_components/voiceport/manifest.json")
-    german = _json("custom_components/voiceport/translations/de.json")
-    assert f"Version {manifest['version'].rpartition('.')[0]}, " in README
-    assert f"Home Assistant ab {_json('hacs.json')['homeassistant']}" in README
-    assert f"`{manifest['documentation']}`" in README
-    assert f"- {EVENT_TTS}\n" in README
-    assert f"**{german['entity']['number']['speech_volume']['name']}**" in README
-    assert f"**{german['options']['step']['init']['data']['media_player']}**" in README
+    texts = _json(f"custom_components/voiceport/translations/{language}.json")
+    options = texts["options"]["step"]["init"]["data"]
+    assert f"Version {manifest['version'].rpartition('.')[0]}, " in readme
+    assert minimum.format(_json("hacs.json")["homeassistant"]) in readme
+    assert f"`{manifest['documentation']}`" in readme
+    assert f"- {EVENT_TTS}\n" in readme
+    assert f"**{texts['entity']['number']['speech_volume']['name']}**" in readme
+    assert f"**{options['media_player']}**" in readme
+    assert f"**{options['duck_music']}**" in readme
 
 
-def test_firmware_commands() -> None:
-    """Prüf- und Baubefehl sind dieselben wie in der Firmware-Doku."""
+@pytest.mark.parametrize("folder", ["firmware", "docs/de/firmware"])
+def test_firmware_commands(folder: str) -> None:
+    """The check and build commands are the same as in the firmware docs."""
+    firmware = (ROOT / folder / "README.md").read_text(encoding="utf-8")
     for command in ("config", "compile"):
         line = f"uvx --python 3.13 --from esphome==2026.12.1 esphome {command} voiceport.yaml"
         assert line in README
-        assert line in FIRMWARE_README
+        assert line in firmware

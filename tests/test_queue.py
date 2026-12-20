@@ -1,4 +1,4 @@
-"""Prüft die Warteschlange je Zielplayer (Karte 14)."""
+"""Checks the queue per target player (card 14)."""
 
 import asyncio
 import logging
@@ -27,7 +27,7 @@ PLAYER = "media_player.wohnzimmer"
 
 
 class Player:
-    """Ersetzt die Wiedergabe. Jede läuft, bis der Test sie beendet."""
+    """Replaces playback. Each one runs until the test ends it."""
 
     def __init__(self) -> None:
         self.log: list[str] = []
@@ -48,7 +48,7 @@ class Player:
         try:
             await self.done.setdefault(name, asyncio.Event()).wait()
         finally:
-            # Steht für die Wiederherstellung aus Karte 20.
+            # Stands for the restore from card 20.
             await self.restored.wait()
             self.active -= 1
             self.log.append(f"ende {name}")
@@ -84,7 +84,7 @@ def queue(hass: HomeAssistant) -> SpeechQueue:
 
 
 async def test_two_satellites_share_player(hass: HomeAssistant, player: Player) -> None:
-    """Abnahme: Zwei Einträge, ein Ziel, echte Ereignisse, keine Überlappung."""
+    """Acceptance: two entries, one target, real events, no overlap."""
     hass.config.internal_url = INTERNAL
     hass.states.async_set(PLAYER, "idle")
     devices = [_add_voice_pe(hass, mac)[0] for mac in (MAC, OTHER_MAC)]
@@ -111,7 +111,7 @@ async def test_two_satellites_share_player(hass: HomeAssistant, player: Player) 
         return await player.play(request, on_start)
 
     with patch("custom_components.voiceport.async_play_speech", play):
-        # Lädt die Integration und damit beide Einträge.
+        # Loads the integration and with it both entries.
         assert await hass.config_entries.async_setup(entries[0].entry_id)
         await hass.async_block_till_done()
 
@@ -126,7 +126,7 @@ async def test_two_satellites_share_player(hass: HomeAssistant, player: Player) 
         fire(EVENT_TTS, devices[0], three)
         await _settle()
         assert player.log == [f"start {one}"]
-        # Ein fremder Satellit kann den Auftrag nicht stoppen.
+        # A foreign satellite cannot stop the job.
         fire(EVENT_STOP, devices[1], one)
         await _settle()
         assert player.log == [f"start {one}"]
@@ -136,7 +136,7 @@ async def test_two_satellites_share_player(hass: HomeAssistant, player: Player) 
         await _settle()
         assert player.log[3:] == [f"ende {two}", f"start {three}"]
 
-        # Reload während der Wiedergabe: Neues wartet auf die Wiederherstellung.
+        # Reload during playback: new jobs wait for the restore.
         player.restored.clear()
         assert await hass.config_entries.async_reload(entries[0].entry_id)
         fire(EVENT_TTS, devices[0], three)
@@ -153,7 +153,7 @@ async def test_two_satellites_share_player(hass: HomeAssistant, player: Player) 
 async def test_other_player_runs_in_parallel(
     queue: SpeechQueue, player: Player, reports: list[Status]
 ) -> None:
-    """Verschiedene Ziele warten nicht aufeinander."""
+    """Different targets do not wait for each other."""
     queue.async_add(_request("1"), "e", "media_player.a", player.play, reports.append)
     queue.async_add(_request("2"), "e", "media_player.b", player.play, reports.append)
     await _settle()
@@ -165,12 +165,12 @@ async def test_other_player_runs_in_parallel(
 async def test_duplicates(
     queue: SpeechQueue, player: Player, reports: list[Status]
 ) -> None:
-    """Gleiche ID je Gerät nur einmal, der Speicher bleibt begrenzt."""
+    """Same ID only once per device, the memory stays limited."""
     for _ in range(2):
         queue.async_add(_request("1"), "e", PLAYER, player.play, reports.append)
     await player.finish("1")
     queue.async_add(_request("1"), "e", PLAYER, player.play, reports.append)
-    # Ein anderes Gerät darf zufällig dieselbe ID haben.
+    # Another device may have the same ID by chance.
     queue.async_add(_request("1", "b"), "e", PLAYER, player.play, reports.append)
     await _settle()
     assert player.log == ["start 1", "ende 1"] * 2
@@ -189,7 +189,7 @@ async def test_too_many_open(
     reports: list[Status],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Ein Gerät kann die Warteschlange nicht füllen, andere bleiben möglich."""
+    """One device cannot fill the queue, others remain possible."""
     caplog.set_level(logging.DEBUG, logger=LOGGER)
     for number in range(MAX_OPEN + 1):
         queue.async_add(_request(str(number)), "e", PLAYER, player.play, reports.append)
@@ -197,7 +197,7 @@ async def test_too_many_open(
     assert reports.count(Status.ERROR) == 1
     queue.async_add(_request("x", "b"), "e", PLAYER, player.play, reports.append)
     assert len(queue._jobs) == MAX_OPEN + 1
-    # Viele abgelehnte IDs verdrängen die Kennung eines offenen Auftrags nicht.
+    # Many rejected IDs do not displace the identifier of an open job.
     for number in range(100, 100 + MAX_KNOWN_IDS):
         queue.async_add(_request(str(number)), "e", PLAYER, player.play, reports.append)
     caplog.clear()
@@ -209,7 +209,7 @@ async def test_too_many_open(
 
 
 async def test_stop(queue: SpeechQueue, player: Player, reports: list[Status]) -> None:
-    """Wartende entfallen, laufende stellen trotz zweitem Stopp erst wieder her."""
+    """Waiting jobs are dropped, running ones restore first despite a second stop."""
     for name in ("1", "2", "3"):
         queue.async_add(_request(name), "e", PLAYER, player.play, reports.append)
     queue.async_stop("a", "unbekannt")
@@ -232,7 +232,7 @@ async def test_wait_limit(
     reports: list[Status],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Wer zu lange wartet, entfällt. Danach geht es normal weiter."""
+    """Whoever waits too long is dropped. Then it continues normally."""
     with patch("custom_components.voiceport.queue.MAX_WAIT", 0.01):
         queue.async_add(_request("1"), "e", PLAYER, player.play, reports.append)
         queue.async_add(_request("2"), "e", PLAYER, player.play, reports.append)
@@ -251,7 +251,7 @@ async def test_failure_frees_player(
     reports: list[Status],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Ein Fehler gibt den Player frei und verrät die URL nicht."""
+    """An error frees the player and does not reveal the URL."""
     caplog.set_level(logging.DEBUG, logger=LOGGER)
 
     async def fail(request: SpeechRequest, on_start: Callable[[], None]) -> Status:
@@ -266,7 +266,7 @@ async def test_failure_frees_player(
 
 
 async def test_one_final_status(queue: SpeechQueue, player: Player) -> None:
-    """Jede neue ID endet genau einmal, Doppelte melden nichts."""
+    """Every new ID ends exactly once, duplicates report nothing."""
     log: dict[str, list[Status]] = {}
 
     def add(name: str, play: Any = player.play) -> None:

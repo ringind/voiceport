@@ -1,3 +1,3 @@
-# Testpaket aus HA Core. Version immer gleich der HA-Version (bringt homeassistant==<Version> mit).
+# Test package from HA Core. Version always equal to the HA version (brings homeassistant==<version> with it).
 pytest-homeassistant==2026.12.2
 pytest-cov

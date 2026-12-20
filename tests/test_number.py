@@ -1,4 +1,4 @@
-"""Prüft die Sprachlautstärke (Karte 12)."""
+"""Checks the speech volume (card 12)."""
 
 import json
 from pathlib import Path
@@ -33,10 +33,10 @@ async def _set(hass: HomeAssistant, entity_id: str, value: float) -> None:
 
 @pytest.mark.parametrize("value", [0, 45, 100])
 async def test_value_survives_reload(hass: HomeAssistant, value: int) -> None:
-    """Der Wert gilt sofort ohne Reload und bleibt danach samt Entität gleich."""
+    """The value applies immediately without a reload and then stays the same, as does the entity."""
     entry = await _setup(hass, _add_voice_pe(hass)[0])
     entity_id = _volume(hass)
-    # Nie gesetzt ist unbekannt, nicht 0.
+    # Never set is unknown, not 0.
     assert hass.states.get(entity_id).state == "unknown"
 
     data = entry.runtime_data
@@ -56,7 +56,7 @@ async def test_value_survives_reload(hass: HomeAssistant, value: int) -> None:
 async def test_value_survives_restart(
     hass: HomeAssistant, hass_storage: dict, value: int
 ) -> None:
-    """Der gespeicherte Eintrag enthält den Wert, ein daraus geladener zeigt ihn."""
+    """The stored entry contains the value, one loaded from it shows it."""
     device_id, _ = _add_voice_pe(hass)
     entry = await _setup(hass, device_id)
     await _set(hass, _volume(hass), value)
@@ -82,7 +82,7 @@ async def test_value_survives_restart(
 
 @pytest.mark.parametrize("value", [-1, 101])
 async def test_out_of_range(hass: HomeAssistant, value: int) -> None:
-    """Werte außerhalb von 0 bis 100 werden abgelehnt und nicht gespeichert."""
+    """Values outside 0 to 100 are rejected and not stored."""
     entry = await _setup(hass, _add_voice_pe(hass)[0])
     with pytest.raises(ServiceValidationError):
         await _set(hass, _volume(hass), value)
@@ -90,7 +90,7 @@ async def test_out_of_range(hass: HomeAssistant, value: int) -> None:
 
 
 async def test_kept_with_player_selection(hass: HomeAssistant) -> None:
-    """Zielplayer und Sprachlautstärke überschreiben sich nicht gegenseitig."""
+    """Target player and speech volume do not overwrite each other."""
     entry = await _setup(hass, _add_voice_pe(hass)[0])
     await _set(hass, _volume(hass), 0)
     player = _add_player(hass, "wohnzimmer")
@@ -110,7 +110,7 @@ async def test_kept_with_player_selection(hass: HomeAssistant) -> None:
 
 
 async def test_one_entity_per_voice_pe(hass: HomeAssistant) -> None:
-    """Jeder Voice PE hat an seinem Gerät eine eigene, benannte Entität."""
+    """Every Voice PE has its own named entity on its device."""
     first_device, _ = _add_voice_pe(hass)
     other_device, _ = _add_voice_pe(hass, OTHER_MAC)
     first = await _setup(hass, first_device)
@@ -138,7 +138,7 @@ async def test_one_entity_per_voice_pe(hass: HomeAssistant) -> None:
 
 
 async def test_unload(hass: HomeAssistant) -> None:
-    """Nach dem Entladen ist die Entität nicht verfügbar, der Wert bleibt."""
+    """After unloading the entity is unavailable, the value stays."""
     entry = await _setup(hass, _add_voice_pe(hass)[0])
     await _set(hass, _volume(hass), 45)
     assert await hass.config_entries.async_unload(entry.entry_id)

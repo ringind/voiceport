@@ -1,4 +1,4 @@
-// Ersatz für den Rechner. Die Probe überträgt keinen Ton, daher sind alle Puffer leer.
+// Replacement for the computer. The probe transfers no audio, so all buffers are empty.
 #pragma once
 #include <cstddef>
 #include <cstdint>

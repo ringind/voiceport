@@ -1,4 +1,4 @@
-"""Stummes Mikrofon für den Rechner."""
+"""Silent microphone for the computer."""
 
 import esphome.codegen as cg
 import esphome.config_validation as cv

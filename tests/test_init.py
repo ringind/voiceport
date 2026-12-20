@@ -1,4 +1,4 @@
-"""Prüft Laden, Entladen und Reload je Eintrag (Karte 10)."""
+"""Checks load, unload and reload per entry (card 10)."""
 
 import json
 from datetime import timedelta
@@ -18,7 +18,7 @@ OTHER_MAC = "02:00:00:00:00:02"
 
 
 def _add_voice_pe(hass: HomeAssistant, mac: str = MAC) -> tuple[str, str]:
-    """Legt einen Voice PE wie ESPHome an. Ergibt Geräte- und Entitäts-ID."""
+    """Create a Voice PE as ESPHome does. Returns device and entity ID."""
     esphome = MockConfigEntry(
         domain="esphome",
         unique_id=mac,
@@ -52,7 +52,7 @@ async def _setup(
 
 
 async def test_runtime_data_per_entry(hass: HomeAssistant) -> None:
-    """Zwei Einträge teilen keinen Zustand, Entladen trifft nur einen."""
+    """Two entries share no state, unloading affects only one."""
     first_ids = _add_voice_pe(hass)
     other_ids = _add_voice_pe(hass, OTHER_MAC)
     first = await _setup(hass, first_ids[0])
@@ -69,7 +69,7 @@ async def test_runtime_data_per_entry(hass: HomeAssistant) -> None:
 
 
 async def test_reload_keeps_one_listener(hass: HomeAssistant) -> None:
-    """Nach drei Reloads löst eine Änderung genau einen Reload aus, entladen keinen."""
+    """After three reloads a change triggers exactly one reload, when unloaded none."""
     device_id, entity_id = _add_voice_pe(hass)
     entry = await _setup(hass, device_id)
     old_data = entry.runtime_data
@@ -94,7 +94,7 @@ async def test_reload_keeps_one_listener(hass: HomeAssistant) -> None:
 
 
 async def test_renamed_satellite(hass: HomeAssistant) -> None:
-    """Nach Umbenennen gilt die neue Entitäts-ID."""
+    """After renaming, the new entity ID applies."""
     device_id, entity_id = _add_voice_pe(hass)
     entry = await _setup(hass, device_id)
     er.async_get(hass).async_update_entity(
@@ -106,7 +106,7 @@ async def test_renamed_satellite(hass: HomeAssistant) -> None:
 
 
 async def test_offline_voice_pe_loads(hass: HomeAssistant) -> None:
-    """Ist das Gerät nur nicht erreichbar, lädt der Eintrag trotzdem."""
+    """If the device is only unreachable, the entry loads anyway."""
     device_id, _ = _add_voice_pe(hass)
     esphome = hass.config_entries.async_entries("esphome")[0]
     assert esphome.state is ConfigEntryState.NOT_LOADED
@@ -114,7 +114,7 @@ async def test_offline_voice_pe_loads(hass: HomeAssistant) -> None:
 
 
 async def test_removed_and_added_again(hass: HomeAssistant) -> None:
-    """Fehlt das Gerät, versucht HA es erneut und übernimmt die neue Geräte-ID."""
+    """If the device is missing, HA retries and adopts the new device ID."""
     old_id, _ = _add_voice_pe(hass)
     entry = await _setup(hass, old_id)
     devices = dr.async_get(hass)
@@ -123,7 +123,7 @@ async def test_removed_and_added_again(hass: HomeAssistant) -> None:
     assert entry.state is ConfigEntryState.SETUP_RETRY
     assert entry.error_reason_translation_key == "voice_pe_not_found"
 
-    # Dieselbe MAC bei einer anderen Integration ist kein Ersatz.
+    # The same MAC in another integration is no replacement.
     router = MockConfigEntry(domain="router")
     router.add_to_hass(hass)
     devices.async_get_or_create(
@@ -144,7 +144,7 @@ async def test_removed_and_added_again(hass: HomeAssistant) -> None:
 
 
 def test_exception_translated() -> None:
-    """Der Grund für den erneuten Versuch hat einen Text."""
+    """The reason for the retry has a text."""
     path = (
         Path(__file__).parents[1] / "custom_components/voiceport/translations/en.json"
     )

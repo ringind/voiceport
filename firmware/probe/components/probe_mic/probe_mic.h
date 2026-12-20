@@ -10,7 +10,7 @@ class ProbeMic : public microphone::Microphone, public Component {
     this->cancel_timeout("stop");
     this->state_ = microphone::STATE_RUNNING;
   }
-  // Schließt wie am Gerät nicht sofort, damit schnelle Antworten in diese Zeit fallen.
+  // As on the device, does not close immediately, so that fast responses fall into this time.
   void stop() override {
     this->state_ = microphone::STATE_STOPPING;
     this->set_timeout("stop", 150, [this]() { this->state_ = microphone::STATE_STOPPED; });

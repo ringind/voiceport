@@ -1,4 +1,4 @@
-"""Prüft Manifest und Import gegen docs/checks.md (Karte 08)."""
+"""Checks manifest and import against docs/checks.md (card 08)."""
 
 import json
 from pathlib import Path
@@ -18,7 +18,7 @@ def _manifest() -> dict:
 
 
 def test_manifest_rules() -> None:
-    """Pflichtfelder für HA und HACS, Reihenfolge wie hassfest."""
+    """Required fields for HA and HACS, order as in hassfest."""
     manifest = _manifest()
     assert manifest["domain"] == INTEGRATION.name == DOMAIN
     assert manifest["name"] == "VoicePort"
@@ -28,7 +28,7 @@ def test_manifest_rules() -> None:
     for key in ("documentation", "issue_tracker"):
         assert manifest[key].startswith("https://github.com/")
     AwesomeVersion(manifest["version"], ensure_strategy=AwesomeVersionStrategy.SEMVER)
-    # Werte aus integration_category in homeassistant/strings.json (2026.12.2), höchstens 3.
+    # Values from integration_category in homeassistant/strings.json (2026.12.2), at most 3.
     assert manifest["categories"] == [
         "ai_voice.voice_assistants",
         "media_entertainment.speakers_audio",
@@ -40,13 +40,13 @@ def test_manifest_rules() -> None:
 
 
 def test_config_flow_matches_file() -> None:
-    """config_flow im Manifest und config_flow.py gibt es nur zusammen."""
+    """config_flow in the manifest and config_flow.py only exist together."""
     has_file = (INTEGRATION / "config_flow.py").is_file()
     assert _manifest().get("config_flow", False) is has_file
 
 
 async def test_ha_loads_integration(hass: HomeAssistant) -> None:
-    """HA findet VoicePort als Custom Integration und lädt sie. Einträge folgen mit Karte 09."""
+    """HA finds VoicePort as a custom integration and loads it. Entries follow with card 09."""
     integration = await async_get_integration(hass, DOMAIN)
     assert not integration.is_built_in
     assert Path(integration.file_path) == INTEGRATION

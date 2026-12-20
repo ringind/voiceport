@@ -1,1 +1,1 @@
-Bei „weitermachen“ die Projektregeln aus AGENTS.md anwenden.
+On "continue" or "weitermachen", apply the project rules from AGENTS.md.

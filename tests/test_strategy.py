@@ -1,4 +1,4 @@
-"""Prüft, wann und wie eine Antwort den Player unterbrechen darf (Karte 16)."""
+"""Checks when and how a response may interrupt the player (card 16)."""
 
 from typing import Any
 
@@ -15,7 +15,7 @@ from custom_components.voiceport.strategy import Strategy, choose_strategy
 BASIC = Feature.PLAY_MEDIA | Feature.VOLUME_SET
 SEEKABLE = BASIC | Feature.SEEK | Feature.PAUSE
 NATIVE = {"platform": "sonos", "supported_features": BASIC | Feature.MEDIA_ANNOUNCE}
-# Music Assistant kann immer eine Warteschlange haben (Karte 42).
+# Music Assistant can always have a queue (card 42).
 MASS = {
     "platform": "music_assistant",
     "supported_features": SEEKABLE
@@ -26,7 +26,7 @@ MASS = {
 
 
 def _snapshot(**changes: Any) -> PlayerSnapshot:
-    """Ein Lied, das sich sicher fortsetzen lässt."""
+    """A song that can safely be resumed."""
     values: dict[str, Any] = {
         "entity_id": "media_player.wohnzimmer",
         "state": "playing",
@@ -51,7 +51,7 @@ def _snapshot(**changes: Any) -> PlayerSnapshot:
 def test_native_preferred(
     native: dict[str, Any], state: str, speech_volume: int | None
 ) -> None:
-    """Auch bei Medien, die sich nicht wiederherstellen ließen."""
+    """Also for media that could not be restored."""
     snapshot = _snapshot(**native, state=state, media_content_id=None)
     assert choose_strategy(snapshot, speech_volume) is Strategy.ANNOUNCE
 
@@ -59,13 +59,13 @@ def test_native_preferred(
 @pytest.mark.parametrize("native", [NATIVE, MASS])
 @pytest.mark.parametrize("state", ["playing", "idle"])
 def test_native_volume_zero(native: dict[str, Any], state: str) -> None:
-    """Sonos übergeht Pegel 0, Music Assistant hebt ihn an. Beides wäre hörbar."""
+    """Sonos ignores volume 0, Music Assistant raises it. Both would be audible."""
     assert choose_strategy(_snapshot(**native, state=state), 0) is Strategy.SKIP
 
 
 @pytest.mark.parametrize("platform", ["esphome", "group", None])
 def test_announce_flag_is_not_enough(platform: str | None) -> None:
-    """Ohne eigenen Adapter gibt es keine native Ansage."""
+    """Without an own adapter there is no native announcement."""
     snapshot = _snapshot(
         platform=platform,
         supported_features=BASIC | Feature.MEDIA_ANNOUNCE,
@@ -81,7 +81,7 @@ def test_native_needs_announce_flag() -> None:
 
 @pytest.mark.parametrize("state", ["unavailable", None])
 async def test_unavailable_player(hass: HomeAssistant, state: str | None) -> None:
-    """Abnahme: nicht verfügbare Player bleiben unverändert."""
+    """Acceptance: unavailable players stay unchanged."""
     if state is not None:
         hass.states.async_set("media_player.wohnzimmer", state, NATIVE)
     snapshot = async_capture_player(hass, "media_player.wohnzimmer")
@@ -94,13 +94,13 @@ def test_unknown_state(changes: dict[str, Any]) -> None:
 
 
 def test_unclear_state_on() -> None:
-    """„on“ sagt nicht, ob etwas läuft."""
+    """"on" does not say whether something is playing."""
     assert choose_strategy(_snapshot(state="on"), 45) is Strategy.SKIP
 
 
 @pytest.mark.parametrize("state", ["idle", "off"])
 def test_nothing_playing(state: str) -> None:
-    """Ausgeschaltete Player melden keinen Pegel."""
+    """Players that are off report no volume."""
     snapshot = _snapshot(state=state, volume_level=None, media_content_id=None)
     assert choose_strategy(snapshot, 45) is Strategy.PLAY
 
@@ -141,7 +141,7 @@ def test_other_restorable_media(changes: dict[str, Any]) -> None:
         {"media_content_type": "video"},
         {"media_position": None},
         {"supported_features": SEEKABLE & ~Feature.SEEK},
-        # Pausiertes ließe sich nur durch Starten wieder laden (Karte 20).
+        # Paused media could only be loaded again by starting it (card 20).
         {"state": "paused"},
         {"state": "paused", "media_duration": None},
         {"supported_features": SEEKABLE | Feature.NEXT_TRACK},
@@ -152,7 +152,7 @@ def test_other_restorable_media(changes: dict[str, Any]) -> None:
     ],
 )
 def test_unknown_session_untouched(changes: dict[str, Any]) -> None:
-    """Abnahme: eine unbekannte aktive Sitzung bleibt unverändert."""
+    """Acceptance: an unknown active session stays unchanged."""
     assert choose_strategy(_snapshot(**changes), 45) is Strategy.SKIP
 
 
@@ -172,7 +172,7 @@ def test_player_without_play_media(state: str) -> None:
 
 @pytest.mark.parametrize("state", ["playing", "idle"])
 def test_volume_cannot_be_set(state: str) -> None:
-    """Ohne eigene Sprachlautstärke ist das kein Hindernis."""
+    """Without an own speech volume this is no obstacle."""
     snapshot = _snapshot(
         state=state, supported_features=SEEKABLE & ~Feature.VOLUME_SET
     )
@@ -205,7 +205,7 @@ def test_mute_must_be_restorable(
     can_mute: bool,
     skipped: bool,
 ) -> None:
-    """Ein Pegelwechsel kann die Stummschaltung aufheben (Karte 19)."""
+    """A volume change can unmute the player (card 19)."""
     snapshot = _snapshot(
         state=state,
         is_volume_muted=muted,

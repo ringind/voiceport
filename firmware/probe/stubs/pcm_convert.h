@@ -1,4 +1,4 @@
-// Ersatz für den Rechner. Die Probe überträgt keinen Ton, daher wird nichts umgerechnet.
+// Replacement for the computer. The probe transfers no audio, so nothing is converted.
 #pragma once
 #include <cstddef>
 #include "gain.h"

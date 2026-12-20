@@ -1,4 +1,4 @@
-"""Prüft Pause, Pegelwechsel und Abspielen auf normalen Playern (Karte 19)."""
+"""Checks pause, volume change and playback on normal players (card 19)."""
 
 import asyncio
 from typing import Any
@@ -24,12 +24,12 @@ PLAYER = "media_player.kueche"
 MUSIC = "http://radio.example/live"
 SPEECH = "http://ha.local:8123/api/tts_proxy/abc.mp3"
 BASE = Feature.PLAY_MEDIA | Feature.VOLUME_SET | Feature.VOLUME_MUTE
-# Das leere "extra" ergänzt HA selbst.
+# HA adds the empty "extra" itself.
 PLAY = ("play", "music", SPEECH, {"extra": {}})
 
 
 class FakePlayer(MediaPlayerEntity):
-    """Player, der jeden Aufruf in seiner Reihenfolge festhält."""
+    """Player that records every call in order."""
 
     _attr_name = "Kueche"
     _attr_should_poll = False
@@ -89,7 +89,7 @@ class FakePlayer(MediaPlayerEntity):
 
 @pytest.fixture(autouse=True)
 def short_limits(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Ein Fehler soll schnell scheitern und nicht bis zur echten Grenze warten."""
+    """An error should fail fast and not wait for the real limit."""
     monkeypatch.setattr(playback, "START_TIMEOUT", 1)
     monkeypatch.setattr(playback, "MAX_PLAYBACK", 1)
     monkeypatch.setattr(output, "VOLUME_TIMEOUT", 1)
@@ -109,7 +109,7 @@ async def player(hass: HomeAssistant) -> FakePlayer:
 async def respond(
     hass: HomeAssistant, player: FakePlayer, volume: int | None, strategy: Strategy
 ) -> Changes:
-    """Spielt eine Antwort bis zum Ende, mit der Strategie aus dem echten Stand."""
+    """Plays a response to the end, with the strategy from the real state."""
     player.async_write_ha_state()
     before = async_capture_player(hass, PLAYER)
     assert before is not None
@@ -123,7 +123,7 @@ async def respond(
     )
     async with asyncio.timeout(2):
         await started.wait()
-        # Nach dem Start kann noch der Pegel folgen.
+        # The volume may still follow after the start.
         for _ in range(20):
             await asyncio.sleep(0)
         calls = list(player.calls)
@@ -134,7 +134,7 @@ async def respond(
 
 
 async def test_order_with_music(hass: HomeAssistant, player: FakePlayer) -> None:
-    """Abnahme: Pause, Pegel, Abspielen. Nicht stumm heißt kein Mute-Aufruf."""
+    """Acceptance: pause, volume, playback. Not muted means no mute call."""
     changes = await respond(hass, player, 45, Strategy.RESTORE)
     assert player.calls == [("pause",), ("volume", 0.45), PLAY]
     assert changes == Changes(
@@ -143,7 +143,7 @@ async def test_order_with_music(hass: HomeAssistant, player: FakePlayer) -> None
 
 
 async def test_order_when_muted(hass: HomeAssistant, player: FakePlayer) -> None:
-    """Abnahme: war der Player stumm, wird er erst nach dem Pegel hörbar."""
+    """Acceptance: if the player was muted, it only becomes audible after the volume."""
     player._attr_is_volume_muted = True
     changes = await respond(hass, player, 45, Strategy.RESTORE)
     assert player.calls == [("pause",), ("volume", 0.45), ("mute", False), PLAY]
@@ -166,7 +166,7 @@ async def test_muted_special_volumes(
     volume: int | None,
     calls: list[tuple[Any, ...]],
 ) -> None:
-    """Ohne hörbare Sprachlautstärke bleibt der Player stumm."""
+    """Without an audible speech volume the player stays muted."""
     player._attr_is_volume_muted = True
     changes = await respond(hass, player, volume, Strategy.RESTORE)
     assert player.calls == [("pause",), *calls, PLAY]
@@ -212,7 +212,7 @@ async def test_interrupts_only_running_media(
     [
         (False, BASE, [("volume", 0.45)], 0.8),
         (True, BASE, [("volume", 0.45), ("mute", False)], 0.8),
-        # Stummschaltung ließe sich nicht wiederherstellen.
+        # The mute could not be restored.
         (True, BASE & ~Feature.VOLUME_MUTE, [], None),
     ],
 )
@@ -224,7 +224,7 @@ async def test_player_that_was_off(
     calls: list[tuple[Any, ...]],
     level: float | None,
 ) -> None:
-    """Der alte Pegel ist erst nach dem Start bekannt und wird dann gesichert."""
+    """The old volume is only known after the start and is then saved."""
     player._attr_state = S.OFF
     player._attr_volume_level = None
     player._attr_is_volume_muted = None
@@ -273,7 +273,7 @@ async def test_volume_is_reported_later(
 async def test_volume_reported_after_end_is_ignored(
     hass: HomeAssistant, player: FakePlayer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Nach dem Ende der Antwort darf der Pegel nicht mehr wechseln."""
+    """After the end of the response the volume must not change anymore."""
     monkeypatch.setattr(output, "VOLUME_TIMEOUT", 0.05)
     player._attr_state = S.IDLE
     player._attr_volume_level = None
@@ -299,7 +299,7 @@ async def test_volume_reported_after_end_is_ignored(
 async def test_volume_is_never_reported(
     hass: HomeAssistant, player: FakePlayer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Ohne bekannten alten Pegel bleibt er unverändert."""
+    """Without a known old volume it stays unchanged."""
     monkeypatch.setattr(output, "VOLUME_TIMEOUT", 0.01)
     player._attr_state = S.IDLE
     player._attr_volume_level = None
@@ -344,7 +344,7 @@ async def test_error_stops_and_keeps_changes(
     services: list[str],
     expected: Changes,
 ) -> None:
-    """Nach einem Fehler folgt kein Schritt mehr, Karte 20 kennt den alten Stand."""
+    """No further step follows an error, card 20 knows the old state."""
     player._attr_is_volume_muted = True
     player.async_write_ha_state()
     player.fail = fail

@@ -1,4 +1,4 @@
-"""Deutsche und englische Texte sind vollständig und passen zum Code."""
+"""German and English texts are complete and match the code."""
 
 import ast
 import json
@@ -35,18 +35,18 @@ def _placeholders(text: str) -> set[str]:
 
 
 def _text(node: ast.AST | None) -> str:
-    """Schlüssel müssen als feste Texte im Code stehen, sonst unprüfbar."""
-    assert isinstance(node, ast.Constant), ast.dump(node) if node else "fehlt"
+    """Keys must be fixed strings in the code, otherwise they cannot be checked."""
+    assert isinstance(node, ast.Constant), ast.dump(node) if node else "missing"
     assert isinstance(node.value, str)
     return node.value
 
 
 def _used_keys() -> set[str]:
-    """Sammelt die Schlüssel, die der Code verwendet, ohne Formularfelder."""
+    """Collect the keys used by the code, without form fields."""
     used: set[str] = set()
     for path in ROOT.glob("*.py"):
         for cls in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            # Formulare und Fehler gehören zum Config Flow oder Options Flow.
+            # Forms and errors belong to the config flow or options flow.
             section = "config"
             if isinstance(cls, ast.ClassDef):
                 section = "options" if "Options" in cls.name else "config"
@@ -90,9 +90,9 @@ def _used_keys() -> set[str]:
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_used_keys_have_texts(language: str) -> None:
-    """Jeder verwendete Schlüssel hat einen Text, kein Text ist übrig.
+    """Every used key has a text, no text is left over.
 
-    Die Formularfelder prüfen test_config_flow.py und test_options.py.
+    test_config_flow.py and test_options.py check the form fields.
     """
     fields = re.compile(r"^(config|options)\.step\.\w+\.data(_description)?\.")
     texts = {key for key in _load(language) if not fields.match(key)}
@@ -100,7 +100,7 @@ def test_used_keys_have_texts(language: str) -> None:
 
 
 def test_same_keys_and_placeholders() -> None:
-    """HA verwirft Texte, deren Platzhalter vom Englischen abweichen."""
+    """HA discards texts whose placeholders differ from the English ones."""
     german, english = _load("de"), _load("en")
     assert german.keys() == english.keys()
     for key, text in english.items():
@@ -109,7 +109,7 @@ def test_same_keys_and_placeholders() -> None:
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_text_rules(language: str) -> None:
-    """Textregeln aus hassfest, das bei Custom Integrationen nur en.json prüft."""
+    """Text rules from hassfest, which only checks en.json for custom integrations."""
     for key, text in _load(language).items():
         assert text and text == text.strip(), key
         assert not re.search(r"<[a-zA-Z/!]", text), key
@@ -121,7 +121,7 @@ def test_text_rules(language: str) -> None:
 @pytest.mark.parametrize("language", LANGUAGES)
 @pytest.mark.usefixtures("enable_custom_integrations")
 async def test_home_assistant_loads_texts(hass: HomeAssistant, language: str) -> None:
-    """HA selbst liefert die Texte der gewählten Sprache aus."""
+    """HA itself delivers the texts of the selected language."""
     texts = _load(language)
     for category in ("config", "options", "entity", "exceptions", "issues"):
         loaded = await async_get_translations(hass, language, category, {DOMAIN})

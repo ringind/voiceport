@@ -1,4 +1,4 @@
-"""Prüft die native Ansage auf Sonos (Karte 17) und Music Assistant (Karte 42)."""
+"""Checks the native announcement on Sonos (card 17) and Music Assistant (card 42)."""
 
 import asyncio
 from typing import Any
@@ -24,7 +24,7 @@ URL = "http://ha.local:8123/api/tts_proxy/abc.mp3"
 
 
 class FakeSonos(MediaPlayerEntity):
-    """Player mit laufender Musik. Das Schema der Aktion ist das echte von HA."""
+    """Player with music playing. The schema of the action is the real one from HA."""
 
     _attr_name = "Wohnzimmer"
     _attr_state = MediaPlayerState.PLAYING
@@ -70,7 +70,7 @@ async def test_announce(
     speech_volume: int | None,
     extra: dict[str, int],
 ) -> None:
-    """Abnahme: korrekte Aktionsdaten, der Musikpegel bleibt gleich."""
+    """Acceptance: correct action data, the music volume stays the same."""
     calls = []
     hass.bus.async_listen("call_service", lambda event: calls.append(event.data))
 
@@ -78,7 +78,7 @@ async def test_announce(
     await hass.async_block_till_done()
 
     [(media_type, media_id, kwargs)] = player.played
-    # Bei "music" würde HA ohne Ansagefunktion die Musik ersetzen.
+    # With "music", HA would replace the music if announcements are not supported.
     assert media_type == "url"
     assert media_id == URL
     assert kwargs["announce"] is True
@@ -96,14 +96,14 @@ async def test_announce(
 async def test_volume_zero_is_never_sent(
     hass: HomeAssistant, player: FakeSonos
 ) -> None:
-    """Sonos übergeht Pegel 0 und würde hörbar sprechen."""
+    """Sonos ignores volume 0 and would speak audibly."""
     with pytest.raises(ValueError):
         await async_announce_sonos(hass, PLAYER, URL, 0)
     assert player.played == []
 
 
 async def test_error_is_passed_on(hass: HomeAssistant, player: FakeSonos) -> None:
-    """Eine abgelehnte Ansage gilt nicht als Erfolg und ändert nichts am Player."""
+    """A rejected announcement does not count as success and changes nothing on the player."""
     player.error = HomeAssistantError("abgelehnt")
     with pytest.raises(HomeAssistantError):
         await async_announce_sonos(hass, PLAYER, URL, 45)
@@ -117,7 +117,7 @@ async def test_error_is_passed_on(hass: HomeAssistant, player: FakeSonos) -> Non
 async def test_music_assistant(
     hass: HomeAssistant, speech_volume: int | None, extra: dict[str, int]
 ) -> None:
-    """Ohne eigenen Ton von Music Assistant, und erst mit dem Ende zurück."""
+    """Without Music Assistant's own chime, and only returning at the end."""
     calls: list[dict[str, Any]] = []
     end = asyncio.Event()
 
@@ -139,6 +139,6 @@ async def test_music_assistant(
 
 
 async def test_music_assistant_volume_zero(hass: HomeAssistant) -> None:
-    """Music Assistant würde 0 auf den Mindestpegel des Players anheben."""
+    """Music Assistant would raise 0 to the minimum volume of the player."""
     with pytest.raises(ValueError):
         await async_announce_music_assistant(hass, PLAYER, URL, 0)

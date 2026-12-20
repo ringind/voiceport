@@ -1,1 +1,1 @@
-Arbeite als Entwickler an VoicePort. Lies AGENTS.md und führe jetzt „weitermachen“ aus. Bearbeite genau eine Karte einschließlich Prüfung und gespeicherter Übergabe. Verwende den vorhandenen Fortschritt auch nach einem Neustart.
+Work as a developer on VoicePort. Read AGENTS.md and carry out "continue" now. Work on exactly one card, including the check and the saved handover. Use the existing progress even after a restart.

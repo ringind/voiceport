@@ -1,551 +1,551 @@
-# Prüfliste HA-Integration
-Grundlage: [HA.md](HA.md). Status: `offen` bis ein Nachweis (Pfad, Test oder CI-Lauf) eingetragen ist. Vor einem Release Quellen neu abgleichen.
+# HA integration checklist
+Based on: [HA.md](HA.md). Status: `open` until evidence (path, test or CI run) is entered. Compare the sources again before a release.
 
-## Quellen (Karte 01, abgerufen 2026-12-19)
-Referenz ist HA Core 2026.12.2 (stabil laut PyPI, Python >=3.14.2). Das ist der Prüfstand, noch nicht die festgelegte Mindestversion.
+## Sources (card 01, retrieved 2026-12-19)
+The reference is HA Core 2026.12.2 (stable according to PyPI, Python >=3.14.2). This is the tested state, not yet the fixed minimum version.
 
-| Kürzel | Quelle | Stand |
+| Code | Source | As of |
 | --- | --- | --- |
 | M | [Integration manifest](https://contributors.home-assistant.io/core/integrations/manifest/) | Commit caffaaadf4, 2026-10-06 |
 | S | [File structure](https://contributors.home-assistant.io/core/integrations/file-structure/) | Commit 739dfebc99, 2026-06-15 |
 | I | [Creating your first integration](https://contributors.home-assistant.io/core/integrations/create/) | Commit 64b4ca7d5a, 2026-06-16 |
-| B | [Brand images](https://developers.home-assistant.io/docs/core/integration/brand_images/) | abgerufen 2026-12-19 |
+| B | [Brand images](https://developers.home-assistant.io/docs/core/integration/brand_images/) | retrieved 2026-12-19 |
 | H | [hassfest manifest.py](https://github.com/home-assistant/core/blob/2026.12.2/script/hassfest/manifest.py) | Tag 2026.12.2 |
 | L | [loader.py](https://github.com/home-assistant/core/blob/2026.12.2/homeassistant/loader.py) | Tag 2026.12.2 |
 
-Karte 08, 2026-12-19: M, S, I und H erneut geprüft, Commits unverändert. Die Doku liegt jetzt unter contributors.home-assistant.io, alte Links leiten dorthin um.
+Card 08, 2026-12-19: M, S, I and H checked again, commits unchanged. The docs are now at contributors.home-assistant.io, old links redirect there.
 
-## Manifest: Pflicht
-Datei `custom_components/voiceport/manifest.json`.
+## Manifest: required
+File `custom_components/voiceport/manifest.json`.
 
-| Feld | Regel | Geplanter Wert | Quelle | Status |
+| Field | Rule | Planned value | Source | Status |
 | --- | --- | --- | --- | --- |
-| `domain` | Gleich Ordnername, eindeutig, später nicht änderbar | `voiceport` (in Core 2026.12.2 nicht vorhanden) | M, H | `tests/test_manifest.py` |
-| `name` | Text, Produktname ohne Zusatz „Local“ | `VoicePort` | M, H | `tests/test_manifest.py` |
-| `version` | Bei Custom Integrationen Pflicht, gültig für AwesomeVersion (z. B. SemVer). Ohne gültige Version lädt HA die Integration nicht | SemVer, Schema siehe „Pakete“ | M, H, L | `tests/test_manifest.py` |
-| `documentation` | https-URL, nicht unter www.home-assistant.io/integrations | `https://github.com/ringind/voiceport` | H | gesetzt, Repo seit 0.5.0 öffentlich |
-| `codeowners` | Liste, laut hassfest vorhanden. Eigener GitHub-Name empfohlen | `["@ringind"]` | M, H | `tests/test_manifest.py` |
-| `iot_class` | Einer der sechs Werte aus M, fehlt er, meldet hassfest einen Fehler | `local_push`, siehe unten | M, H | `tests/test_manifest.py` |
+| `domain` | Same as the folder name, unique, cannot be changed later | `voiceport` (not present in Core 2026.12.2) | M, H | `tests/test_manifest.py` |
+| `name` | Text, product name without the suffix "Local" | `VoicePort` | M, H | `tests/test_manifest.py` |
+| `version` | Required for custom integrations, valid for AwesomeVersion (e.g. SemVer). Without a valid version HA does not load the integration | SemVer, scheme see "Packages" | M, H, L | `tests/test_manifest.py` |
+| `documentation` | https URL, not under www.home-assistant.io/integrations | `https://github.com/ringind/voiceport` | H | set, repo public since 0.5.0 |
+| `codeowners` | List, present according to hassfest. Own GitHub name recommended | `["@ringind"]` | M, H | `tests/test_manifest.py` |
+| `iot_class` | One of the six values from M, if missing hassfest reports an error | `local_push`, see below | M, H | `tests/test_manifest.py` |
 
-Entscheidungen (Karte 08):
-- `iot_class: local_push`: Das Gerät meldet Antworten als Ereignis über die lokale ESPHome-Verbindung ([protocol.md](protocol.md)), VoicePort fragt nichts ab. `calculated` passt nicht, weil VoicePort keinen Wert berechnet, sondern mit dem Gerät kommuniziert. Nach Karte 18 erneut prüfen.
-- `integration_type: service`: Ein Eintrag gehört zu genau einem Voice PE, also kein `hub`. Das Gerät selbst stellt ESPHome bereit, VoicePort ergänzt den Ausgabedienst, also nicht `device`.
+Decisions (card 08):
+- `iot_class: local_push`: The device reports responses as an event over the local ESPHome connection ([protocol.md](protocol.md)), VoicePort polls nothing. `calculated` does not fit, because VoicePort does not calculate a value but communicates with the device. Check again after card 18.
+- `integration_type: service`: An entry belongs to exactly one Voice PE, so not a `hub`. ESPHome already provides the device itself, VoicePort adds the output service, so not `device`.
 
-Zusätzlich verlangt hassfest die Schlüsselreihenfolge `domain`, `name`, danach alphabetisch. Unbekannte Schlüssel sind ungültig.
+hassfest also requires the key order `domain`, `name`, then alphabetical. Unknown keys are invalid.
 
-## Manifest: bedingt Pflicht
-| Feld | Wann | Quelle | Status |
+## Manifest: conditionally required
+| Field | When | Source | Status |
 | --- | --- | --- | --- |
-| `config_flow: true` | Sobald es UI-Einrichtung gibt (Projektziel). Dann muss `config_flow.py` existieren | M | gesetzt, `tests/test_manifest.py` verlangt Feld und Datei gemeinsam |
-| `dependencies` | Für HA-Integrationen, die vor VoicePort geladen sein müssen. Garantiert nicht, dass deren Config Entries fertig sind | M | bewusst nicht gesetzt, siehe „Eingang“ (Karte 13) |
-| `requirements` | Nur für eigene Python-Pakete, die nicht schon in Core `requirements.txt` stehen | M | entfällt, `tests/test_manifest.py` |
+| `config_flow: true` | As soon as there is UI setup (project goal). Then `config_flow.py` must exist | M | set, `tests/test_manifest.py` requires field and file together |
+| `dependencies` | For HA integrations that must be loaded before VoicePort. Does not guarantee that their config entries are ready | M | deliberately not set, see "Input" (card 13) |
+| `requirements` | Only for own Python packages that are not already in Core `requirements.txt` | M | not applicable, `tests/test_manifest.py` |
 
-## Manifest: Empfehlung
-| Feld | Hinweis | Quelle |
+## Manifest: recommended
+| Field | Note | Source |
 | --- | --- | --- |
-| `integration_type` | Ohne Angabe gilt `hub`. Für Custom ausdrücklich setzen empfohlen | M |
-| `issue_tracker` | Laut HA für Custom optional, für HACS Pflicht (siehe unten) | M, H |
-| `after_dependencies` | Für optionale Integrationen | M |
-| `single_config_entry` | Nur falls genau ein Eintrag vorgesehen ist | M |
-| `loggers` | Nur mit eigenen `requirements` sinnvoll | M |
-| `categories`, `connectivity` | Für Custom optional. In H geprüft, in M nicht beschrieben | H |
+| `integration_type` | Without it, `hub` applies. Setting it explicitly is recommended for custom integrations | M |
+| `issue_tracker` | Optional for custom integrations according to HA, required for HACS (see below) | M, H |
+| `after_dependencies` | For optional integrations | M |
+| `single_config_entry` | Only if exactly one entry is intended | M |
+| `loggers` | Only useful with own `requirements` | M |
+| `categories`, `connectivity` | Optional for custom integrations. Checked in H, not described in M | H |
 
-`quality_scale` nicht setzen: Es wird keine offizielle Einstufung behauptet (HA.md). Der Loader behandelt Custom Integrationen ohnehin als `custom`.
+Do not set `quality_scale`: no official rating is claimed (HA.md). The loader treats custom integrations as `custom` anyway.
 
-## Struktur
-| Prüfung | Art | Quelle | Status |
+## Structure
+| Check | Type | Source | Status |
 | --- | --- | --- | --- |
-| Alles unter `custom_components/voiceport/`, Ordnername gleich Domain | Pflicht | S, H | bisher erfüllt, `tests/test_manifest.py` |
-| `manifest.json` und `__init__.py` vorhanden | Pflicht | S | `tests/test_manifest.py` |
-| `DOMAIN` definiert, Setup meldet Erfolg als Boolean | Pflicht | I | `const.py`, `async_setup_entry` in `__init__.py`. Laden eines Eintrags: `tests/test_config_flow.py` |
-| `config_flow.py` | Pflicht bei `config_flow: true` | M | `tests/test_config_flow.py` |
-| `services.yaml` | Pflicht nur bei eigenen Aktionen | S | offen |
-| Plattformdateien wie `select.py` oder `number.py` | Nur bei eigenen Entitäten | S | `number.py`, `tests/test_number.py` |
-| `coordinator.py` | Empfehlung, nur bei eigener Coordinator-Klasse | S | offen |
-| `brand/` in der Integration | Für HA optional, ab 2026.3 unterstützt. Für HACS siehe unten | S, B | `icon.png` und `icon@2x.png`, `tests/test_hacs.py` |
+| Everything under `custom_components/voiceport/`, folder name same as domain | Required | S, H | fulfilled so far, `tests/test_manifest.py` |
+| `manifest.json` and `__init__.py` present | Required | S | `tests/test_manifest.py` |
+| `DOMAIN` defined, setup reports success as a boolean | Required | I | `const.py`, `async_setup_entry` in `__init__.py`. Loading an entry: `tests/test_config_flow.py` |
+| `config_flow.py` | Required with `config_flow: true` | M | `tests/test_config_flow.py` |
+| `services.yaml` | Required only with own actions | S | open |
+| Platform files such as `select.py` or `number.py` | Only with own entities | S | `number.py`, `tests/test_number.py` |
+| `coordinator.py` | Recommended, only with an own coordinator class | S | open |
+| `brand/` in the integration | Optional for HA, supported from 2026.3. For HACS see below | S, B | `icon.png` and `icon@2x.png`, `tests/test_hacs.py` |
 
-## HACS: Quellen (Karte 02, abgerufen 2026-12-19)
-Ziel ist ein benutzerdefiniertes HACS-Repository vom Typ `integration`, das auch `firmware/` enthält. Die Aufnahme in den HACS-Standardkatalog ist ein eigener, späterer Schritt.
+## HACS: sources (card 02, retrieved 2026-12-19)
+The goal is a custom HACS repository of type `integration` that also contains `firmware/`. Inclusion in the HACS default catalog is a separate, later step.
 
-| Kürzel | Quelle | Stand |
+| Code | Source | As of |
 | --- | --- | --- |
 | G | [Publish: General](https://www.hacs.xyz/docs/publish/start/) | Commit 9b85de35ac, 2026-10-17 |
 | P | [Publish: Integrations](https://www.hacs.xyz/docs/publish/integration/) | Commit 0cde9495ac, 2026-02-28 |
 | D | [Include default repositories](https://www.hacs.xyz/docs/publish/include/) | Commit b712a540c2, 2026-10-17 |
-| A | [HACS Action, Doku](https://www.hacs.xyz/docs/publish/action/) und [action.yml](https://github.com/hacs/action/blob/1ebf01c408/action.yml) | Doku b712a540c2, Action 1ebf01c408, 2026-06-08 |
-| V | [HACS-Prüfcode](https://github.com/hacs/integration/tree/79c9f2a436/custom_components/hacs) (`validate/`, `utils/validate.py`, `repositories/`) | Commit 79c9f2a436, 2026-11-30 (neuer als Release 2.0.5) |
+| A | [HACS Action, docs](https://www.hacs.xyz/docs/publish/action/) and [action.yml](https://github.com/hacs/action/blob/1ebf01c408/action.yml) | Docs b712a540c2, action 1ebf01c408, 2026-06-08 |
+| V | [HACS validation code](https://github.com/hacs/integration/tree/79c9f2a436/custom_components/hacs) (`validate/`, `utils/validate.py`, `repositories/`) | Commit 79c9f2a436, 2026-11-30 (newer than release 2.0.5) |
 | F | [hassfest Action](https://github.com/home-assistant/actions/tree/26d56ed1a1/hassfest) | Commit 26d56ed1a1, 2024-08-28 |
 
-## HACS: Pflicht im Repository
-| Prüfung | Regel | Quelle | Status |
+## HACS: required in the repository
+| Check | Rule | Source | Status |
 | --- | --- | --- | --- |
-| Genau eine Integration | Nur `custom_components/voiceport/`. Bei mehreren verwaltet HACS nur die erste | P, V | `tests/test_hacs.py` |
-| Laufzeitdateien | Alle in `custom_components/voiceport/`. HACS installiert nur diesen Ordner, `firmware/` daneben stört nicht | P, V | erfüllt, Sichtprüfung 2026-12-19 |
-| `hacs.json` im Stamm | `name` ist Pflicht, unbekannte Schlüssel sind ungültig. `content_in_root` nicht setzen | G, V | `tests/test_hacs.py` |
-| `manifest.json` | `domain`, `documentation`, `issue_tracker`, `codeowners`, `name`, `version`. `documentation` und `issue_tracker` müssen gültige URLs sein | P, V | `tests/test_manifest.py`. Die URLs sind gültig, das Repo ist seit 0.5.0 öffentlich |
-| `README.md` im Stamm | Mit Anleitung zur Nutzung | G, V | erfüllt, `tests/test_readme.py` |
-| Branding | Mindestens `custom_components/voiceport/brand/icon.png`. Der Prüfcode akzeptiert ersatzweise einen Eintrag in home-assistant/brands (dort kein `voiceport`) | P, V | `tests/test_hacs.py` |
-| `categories` im Manifest | 1 bis 3 bekannte Werte ohne Doppelte, für den Marketplace. Bekannte Werte: `integration_category` in `homeassistant/strings.json` | V, H | gesetzt seit 0.5.0, `tests/test_manifest.py` |
+| Exactly one integration | Only `custom_components/voiceport/`. With several, HACS manages only the first | P, V | `tests/test_hacs.py` |
+| Runtime files | All in `custom_components/voiceport/`. HACS only installs this folder, `firmware/` next to it does no harm | P, V | fulfilled, visual check 2026-12-19 |
+| `hacs.json` in the root | `name` is required, unknown keys are invalid. Do not set `content_in_root` | G, V | `tests/test_hacs.py` |
+| `manifest.json` | `domain`, `documentation`, `issue_tracker`, `codeowners`, `name`, `version`. `documentation` and `issue_tracker` must be valid URLs | P, V | `tests/test_manifest.py`. The URLs are valid, the repo has been public since 0.5.0 |
+| `README.md` in the root | With instructions for use | G, V | fulfilled, `tests/test_readme.py` |
+| Branding | At least `custom_components/voiceport/brand/icon.png`. The validation code alternatively accepts an entry in home-assistant/brands (no `voiceport` there) | P, V | `tests/test_hacs.py` |
+| `categories` in the manifest | 1 to 3 known values without duplicates, for the Marketplace. Known values: `integration_category` in `homeassistant/strings.json` | V, H | set since 0.5.0, `tests/test_manifest.py` |
 
-## HACS: Empfehlung
-| Punkt | Hinweis | Quelle |
+## HACS: recommended
+| Item | Note | Source |
 | --- | --- | --- |
-| `homeassistant` in `hacs.json` | Gesetzt auf 2026.12.2, siehe „CI: HACS“ | G |
-| GitHub-Releases | Bevorzugt, für benutzerdefinierte Repos nicht Pflicht. Ein Tag allein reicht nicht | G, P |
-| Gemeinsame Versionierung | HACS nimmt das neueste Nicht-Vorabrelease des ganzen Repos als Version. Ein reines Firmware-Release erschiene so als Integrationsupdate. Entscheidung: ein Release je Version, siehe „Pakete“ | V, eigene Ableitung |
-| `zip_release` | Nicht gesetzt, siehe „Pakete“. Falls doch, ist `filename` Pflicht | G, V |
-| CI | `hacs/action` mit `category: integration` und hassfest bei Push, PR und täglich. Kein `ignore` | A, F |
-| CI-Versionen | Auch der Tag 22.5.0 der HACS Action lädt das Image `main`, hassfest lädt sein Image ohne Tag. Ein fester Action-Stand friert die Prüfungen also nicht ein | A, F |
-| My-Link | Link zum Hinzufügen des Repos in die README | G |
+| `homeassistant` in `hacs.json` | Set to 2026.12.2, see "CI: HACS" | G |
+| GitHub releases | Preferred, not required for custom repos. A tag alone is not enough | G, P |
+| Shared versioning | HACS takes the latest non-pre-release of the whole repo as the version. A firmware-only release would therefore appear as an integration update. Decision: one release per version, see "Packages" | V, own conclusion |
+| `zip_release` | Not set, see "Packages". If set, `filename` is required | G, V |
+| CI | `hacs/action` with `category: integration` and hassfest on push, PR and daily. No `ignore` | A, F |
+| CI versions | Even tag 22.5.0 of the HACS Action loads the image `main`, hassfest loads its image without a tag. A pinned action version therefore does not freeze the checks | A, F |
+| My link | Link for adding the repo in the README | G |
 
-## HACS: externe Schritte
-Nicht durch Dateien im Projekt erfüllbar. Nachweis jeweils über GitHub, Ausführung nur durch Daniel oder mit Freigabe.
+## HACS: external steps
+Cannot be fulfilled by files in the project. Evidence through GitHub in each case, carried out only by Daniel or with approval.
 
-| Schritt | Nötig für | Quelle | Status |
+| Step | Needed for | Source | Status |
 | --- | --- | --- | --- |
-| Repo auf GitHub öffentlich. Privat kann HACS es nicht nutzen und die HACS Action bricht sofort ab | Pflicht | G | erfüllt 2026-12-19 |
-| Beschreibung und Topics gesetzt | Pflicht | G, V | erfüllt 2026-12-19 |
-| Issues aktiviert, Repo nicht archiviert | Pflicht für bestandene HACS Action | D, V | erfüllt 2026-12-19 |
-| Lizenz gewählt, von GitHub erkannt und OSI-anerkannt. Auswahl trifft der Eigentümer | Pflicht für bestandene HACS Action | D, V | erfüllt 2026-12-19: MIT, siehe „Release 0.5.0“ |
-| hassfest auf GitHub grün (`.github/workflows/hassfest.yml`) | Nachweis | F | [grün 2026-12-19, 0.6.0](https://github.com/ringind/voiceport/actions/runs/50511529986) |
-| Tests auf GitHub grün (`.github/workflows/tests.yml`) | Nachweis | eigene Vorgabe | [grün 2026-12-19, 0.6.0](https://github.com/ringind/voiceport/actions/runs/50511529981), 475 Tests unter Linux |
-| HACS Action auf GitHub grün | Nachweis | A | [grün 2026-12-19, 0.6.0](https://github.com/ringind/voiceport/actions/runs/50511530024), alle Prüfungen ohne `ignore` |
-| Installation über HACS in sauberem HA | Nachweis laut HA.md | eigene Vorgabe | in Daniels HA installiert, siehe „Release 0.6.0“. In leerem HA offen |
+| Repo public on GitHub. HACS cannot use a private one and the HACS Action aborts immediately | Required | G | fulfilled 2026-12-19 |
+| Description and topics set | Required | G, V | fulfilled 2026-12-19 |
+| Issues enabled, repo not archived | Required for a passing HACS Action | D, V | fulfilled 2026-12-19 |
+| License chosen, recognized by GitHub and OSI-approved. The owner makes the choice | Required for a passing HACS Action | D, V | fulfilled 2026-12-19: MIT, see "Release 0.5.0" |
+| hassfest green on GitHub (`.github/workflows/hassfest.yml`) | Evidence | F | [green 2026-12-19, 0.6.0](https://github.com/ringind/voiceport/actions/runs/50511529986) |
+| Tests green on GitHub (`.github/workflows/tests.yml`) | Evidence | own rule | [green 2026-12-19, 0.6.0](https://github.com/ringind/voiceport/actions/runs/50511529981), 475 tests on Linux |
+| HACS Action green on GitHub | Evidence | A | [green 2026-12-19, 0.6.0](https://github.com/ringind/voiceport/actions/runs/50511530024), all checks without `ignore` |
+| Installation through HACS in a clean HA | Evidence according to HA.md | own rule | installed in Daniel's HA, see "Release 0.6.0". Open in an empty HA |
 
-Nur für den Standardkatalog zusätzlich (D): beide Actions ohne Fehler und ohne `ignore`, danach ein vollständiges GitHub-Release, Domain nicht in HA Core (auch nicht im nächsten Release), PR an `hacs/default` durch Eigentümer oder Hauptmitwirkende, alphabetisch einsortiert, von eigenem Branch und nicht von einem Organisationskonto. Die Prüfung dauert laut HACS Monate. Stand 2026-12-19 ist `voiceport` weder in HA Core (dev) noch in home-assistant/brands vergeben. Die Core-Aufnahme ist davon unabhängig.
+Additionally, only for the default catalog (D): both actions without errors and without `ignore`, then a full GitHub release, domain not in HA Core (nor in the next release), PR to `hacs/default` by the owner or a main contributor, sorted alphabetically, from an own branch and not from an organization account. According to HACS the review takes months. As of 2026-12-19, `voiceport` is taken neither in HA Core (dev) nor in home-assistant/brands. Inclusion in Core is independent of this.
 
-## Bronze: Quellen und Geltung (Karte 03, abgerufen 2026-12-19)
-Bronze ist internes Qualitätsziel, keine offizielle Einstufung. Es umfasst 20 Regeln.
+## Bronze: sources and scope (card 03, retrieved 2026-12-19)
+Bronze is an internal quality target, not an official rating. It comprises 20 rules.
 
-| Kürzel | Quelle | Stand |
+| Code | Source | As of |
 | --- | --- | --- |
-| Q | [Regelübersicht](https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/), Regeltext je ID unter `rules/<id>` ([Quelltext](https://github.com/home-assistant/developers.home-assistant/tree/50b518898989b67bb76b69827f227aa6f0acd32a/docs/core/integration-quality-scale)) | Commit 50b5188989, 2026-10-16 |
+| Q | [Rule overview](https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/), rule text per ID under `rules/<id>` ([source text](https://github.com/home-assistant/developers.home-assistant/tree/50b518898989b67bb76b69827f227aa6f0acd32a/docs/core/integration-quality-scale)) | Commit 50b5188989, 2026-10-16 |
 | K | [hassfest quality_scale.py](https://github.com/home-assistant/core/blob/2026.12.2/script/hassfest/quality_scale.py) | Tag 2026.12.2 |
-| T | [Custom integration localization](https://developers.home-assistant.io/docs/internationalization/custom_integration/) | Commit wie Q |
+| T | [Custom integration localization](https://developers.home-assistant.io/docs/internationalization/custom_integration/) | Commit as Q |
 
-- Laut K prüft hassfest die Quality Scale nur bei Core-Integrationen. Ein grüner hassfest-Lauf belegt Bronze hier also nicht, Nachweise kommen aus eigenen Tests und Sichtprüfung.
-- Keine `quality_scale.yaml` anlegen, diese Tabelle ersetzt sie.
-- Laut T gilt für Custom Integrationen `translations/en.json` statt `strings.json`, ohne Platzhalter wie `[%key:...%]`. Das betrifft auch `data_description`.
+- According to K, hassfest only checks the quality scale for Core integrations. A green hassfest run therefore does not prove Bronze here, evidence comes from own tests and visual checks.
+- Do not create a `quality_scale.yaml`, this table replaces it.
+- According to T, custom integrations use `translations/en.json` instead of `strings.json`, without placeholders such as `[%key:...%]`. This also affects `data_description`.
 
-## Bronze: anwendbare Regeln
-Testnamen sind Vorschläge für `tests/`. „Karte“ nennt, wo der Nachweis voraussichtlich entsteht.
+## Bronze: applicable rules
+Test names are suggestions for `tests/`. "Card" says where the evidence is expected.
 
-| Regel | Prüfmethode und Testidee für VoicePort | Karte | Status |
+| Rule | Check method and test idea for VoicePort | Card | Status |
 | --- | --- | --- | --- |
-| `brands` | Dateitest: `custom_components/voiceport/brand/icon.png` existiert und ist ein lesbares PNG. Für Custom ersetzt der lokale Ordner das Brands-Repo (B) | 31 | erfüllt: `tests/test_hacs.py` |
-| `common-modules` | Sichtprüfung: Coordinator nur in `coordinator.py`, gemeinsame Basisentität nur in `entity.py`. Ohne Coordinator oder Basisklasse nichts anlegen | 12, 15 | erfüllt, Sichtprüfung 2026-12-19: kein Coordinator (VoicePort fragt nichts ab) und nur eine Entität in number.py, daher weder `coordinator.py` noch `entity.py`. Bei neuen Entitäten erneut prüfen |
-| `config-flow` | Flow startet über die UI (`SOURCE_USER`). Test vergleicht Formularfelder mit `data` und `data_description` in `translations/en.json`. Satellit liegt in `entry.data`, Zielplayer in `entry.options` | 09, 11 | erfüllt: Einrichtung in `tests/test_config_flow.py`, Zielplayer in `tests/test_options.py` |
-| `config-flow-test-coverage` | `pytest --cov=custom_components/voiceport --cov-fail-under=100`. Fälle: Erfolg mit geprüfter `unique_id`, Duplikat, jeder Fehler mit anschließend erfolgreichem Abschluss, Options-Flow. Reauth und Reconfigure nur, falls vorhanden | 09, 11 | erfüllt: 100 % am 2026-12-19 mit Options-Flow. Pfad statt Modulname angeben, sonst lädt Coverage HA doppelt und Tests scheitern |
-| `docs-high-level-description` | Sichtprüfung README: Zweck, Grenzen und Link zum Voice PE | 33 | erfüllt: README, Sichtprüfung 2026-12-19 |
-| `docs-installation-instructions` | README Schritt für Schritt in leerem HA nachvollziehen, einschließlich Voraussetzungen und Firmware | 33, 35 | Anleitung geschrieben (33), Durchlauf offen (35, Firmware 36) |
-| `docs-removal-instructions` | README-Anleitung zum Entfernen von Eintrag, HACS-Paket und Firmware ausführen, danach keine Reste in der Registry | 33, 35 | Anleitung geschrieben (33), Durchlauf offen (35, Firmware 36) |
-| `entity-unique-id` | Registry-Test: Jede Entität hat eine `unique_id`, sie bleibt nach Reload gleich und ist bei zwei Satelliten verschieden | 12 | erfüllt: `tests/test_number.py` |
-| `has-entity-name` | Test: `has_entity_name` ist bei jeder Entität wahr, der Anzeigename kommt aus der Übersetzung | 12, 28 | erfüllt: `tests/test_number.py` und `tests/test_translations.py`. In 28 kam keine Entität dazu |
-| `runtime-data` | Test: Nach Setup ist `entry.runtime_data` typisiert gesetzt, zwei Einträge teilen keinen Zustand. Suche nach `hass.data[DOMAIN]` zeigt keinen Eintragsstatus | 10 | `tests/test_init.py`, Typ `VoicePortConfigEntry` in `__init__.py` |
-| `test-before-configure` | Flow prüft, ob der gewählte Satellit existiert und geeignet ist. Test: fehlender oder ungeeigneter Satellit ergibt Formularfehler und keinen Eintrag | 09 | `tests/test_config_flow.py` |
-| `test-before-setup` | Test: vorübergehend fehlender Satellit ergibt `SETUP_RETRY` (`ConfigEntryNotReady`), dauerhaft ungültige Konfiguration `SETUP_ERROR` (`ConfigEntryError`). Alternative laut Q: Setup fortsetzen und Entitäten als nicht verfügbar melden | 10 | `tests/test_init.py`, `SETUP_ERROR` entfällt, siehe „Lebenszyklus“ |
-| `unique-config-entry` | Test: Zweite Einrichtung desselben Voice PE bricht mit `already_configured` ab, ein anderer Voice PE ist möglich | 09 | `tests/test_config_flow.py` |
+| `brands` | File test: `custom_components/voiceport/brand/icon.png` exists and is a readable PNG. For custom integrations the local folder replaces the brands repo (B) | 31 | fulfilled: `tests/test_hacs.py` |
+| `common-modules` | Visual check: coordinator only in `coordinator.py`, shared base entity only in `entity.py`. Without a coordinator or base class, create nothing | 12, 15 | fulfilled, visual check 2026-12-19: no coordinator (VoicePort polls nothing) and only one entity in number.py, so neither `coordinator.py` nor `entity.py`. Check again with new entities |
+| `config-flow` | Flow starts through the UI (`SOURCE_USER`). A test compares form fields with `data` and `data_description` in `translations/en.json`. The satellite is in `entry.data`, the target player in `entry.options` | 09, 11 | fulfilled: setup in `tests/test_config_flow.py`, target player in `tests/test_options.py` |
+| `config-flow-test-coverage` | `pytest --cov=custom_components/voiceport --cov-fail-under=100`. Cases: success with checked `unique_id`, duplicate, every error followed by successful completion, options flow. Reauth and reconfigure only if present | 09, 11 | fulfilled: 100% on 2026-12-19 with options flow. Give the path instead of the module name, otherwise coverage loads HA twice and tests fail |
+| `docs-high-level-description` | Visual check of the README: purpose, limits and link to the Voice PE | 33 | fulfilled: README, visual check 2026-12-19 |
+| `docs-installation-instructions` | Follow the README step by step in an empty HA, including requirements and firmware | 33, 35 | guide written (33), run-through open (35, firmware 36) |
+| `docs-removal-instructions` | Carry out the README instructions for removing the entry, HACS package and firmware, then no remains in the registry | 33, 35 | guide written (33), run-through open (35, firmware 36) |
+| `entity-unique-id` | Registry test: every entity has a `unique_id`, it stays the same after a reload and differs between two satellites | 12 | fulfilled: `tests/test_number.py` |
+| `has-entity-name` | Test: `has_entity_name` is true for every entity, the display name comes from the translation | 12, 28 | fulfilled: `tests/test_number.py` and `tests/test_translations.py`. No entity was added in 28 |
+| `runtime-data` | Test: after setup `entry.runtime_data` is set and typed, two entries share no state. A search for `hass.data[DOMAIN]` shows no entry state | 10 | `tests/test_init.py`, type `VoicePortConfigEntry` in `__init__.py` |
+| `test-before-configure` | The flow checks whether the selected satellite exists and is suitable. Test: a missing or unsuitable satellite gives a form error and no entry | 09 | `tests/test_config_flow.py` |
+| `test-before-setup` | Test: a temporarily missing satellite gives `SETUP_RETRY` (`ConfigEntryNotReady`), a permanently invalid configuration `SETUP_ERROR` (`ConfigEntryError`). Alternative according to Q: continue setup and report entities as unavailable | 10 | `tests/test_init.py`, `SETUP_ERROR` not applicable, see "Lifecycle" |
+| `unique-config-entry` | Test: a second setup of the same Voice PE aborts with `already_configured`, another Voice PE is possible | 09 | `tests/test_config_flow.py` |
 
-## Bronze: bedingte Regeln und Ausnahmen
-Jede Ausnahme ist im Regeltext (Q) vorgesehen. Entfällt die Begründung, gilt die Prüfmethode.
+## Bronze: conditional rules and exceptions
+Every exception is provided for in the rule text (Q). If the reason no longer applies, the check method does.
 
-| Regel | Derzeitige Begründung | Prüfmethode, falls sie greift | Status |
+| Rule | Current reason | Check method if it applies | Status |
 | --- | --- | --- | --- |
-| `action-setup` | Noch keine eigene Aktion beschlossen, hängt vom Transport ab (Karte 06) | Test: Aktion ist nach `async_setup` ohne geladenen Eintrag registriert und meldet dann `ServiceValidationError` | bedingt |
-| `docs-actions` | Wie `action-setup` | Abgleich: jede Aktion und jeder Parameter aus `services.yaml` steht in der README | bedingt |
-| `entity-event-setup` | Gilt nur, wenn Entitäten selbst Ereignisse abonnieren. Die Sprachpegel-Entität braucht das nach jetzigem Plan nicht | Test: Abo erst in `async_added_to_hass`, nach Entfernen und Reload keine verbliebenen Listener (Karte 10) | bedingt |
-| `appropriate-polling` | Geplant sind Zustandsereignisse statt Abfragen | Suche nach `update_interval`, `SCAN_INTERVAL` und `should_poll`. Bei Treffern Intervall begründen und testen | Ausnahme, nach Karte 18 erneut prüfen |
-| `dependency-transparency` | Keine externen Python-Pakete geplant | Test: `requirements` im Manifest fehlt oder ist leer. Sonst je Paket OSI-Lizenz, PyPI, öffentliche CI und Release-Tag belegen | Ausnahme, ab Karte 08 prüfen |
-| `docs-triggers` | Keine eigenen Auslöser geplant | Test: keine `trigger.py` und keine `triggers.yaml`. Sonst je Auslöser eine Seite | Ausnahme |
-| `docs-conditions` | Keine eigenen Bedingungen geplant | Test: keine `condition.py` und keine `conditions.yaml`. Sonst je Bedingung eine Seite | Ausnahme |
+| `action-setup` | No own action decided yet, depends on the transport (card 06) | Test: the action is registered after `async_setup` without a loaded entry and then raises `ServiceValidationError` | conditional |
+| `docs-actions` | As `action-setup` | Comparison: every action and every parameter from `services.yaml` is in the README | conditional |
+| `entity-event-setup` | Only applies if entities subscribe to events themselves. According to the current plan the speech volume entity does not need this | Test: subscription only in `async_added_to_hass`, no remaining listeners after removal and reload (card 10) | conditional |
+| `appropriate-polling` | State events are planned instead of polling | Search for `update_interval`, `SCAN_INTERVAL` and `should_poll`. Justify and test the interval if found | Exception, check again after card 18 |
+| `dependency-transparency` | No external Python packages planned | Test: `requirements` in the manifest is missing or empty. Otherwise document OSI license, PyPI, public CI and release tag per package | Exception, check from card 08 |
+| `docs-triggers` | No own triggers planned | Test: no `trigger.py` and no `triggers.yaml`. Otherwise one page per trigger | Exception |
+| `docs-conditions` | No own conditions planned | Test: no `condition.py` and no `conditions.yaml`. Otherwise one page per condition | Exception |
 
-Über Bronze hinaus verlangt HA.md sauberes Entladen (Silber-Regel `config-entry-unloading`): `test_reload_keeps_one_listener` in `tests/test_init.py` zeigt, dass Reload und Unload keine doppelten oder verwaisten Listener hinterlassen. Gegenprobe am 2026-12-19: Ohne `async_on_unload` scheitert der Test.
+Beyond Bronze, HA.md requires clean unloading (Silver rule `config-entry-unloading`): `test_reload_keeps_one_listener` in `tests/test_init.py` shows that reload and unload leave no duplicate or orphaned listeners. Cross-check on 2026-12-19: without `async_on_unload` the test fails.
 
-## Lebenszyklus (Karte 10, 2026-12-19)
-- **Gerät nicht erreichbar:** Der Eintrag lädt trotzdem. Das Gerät steht weiter in der Registry, VoicePort wartet nur auf dessen Ereignisse und muss zum Laden nichts abfragen.
-- **Gerät fehlt, ist kein Voice PE oder der Satellit ist deaktiviert:** `ConfigEntryNotReady`, HA versucht es selbst erneut, höchstens etwa alle 10 Minuten. Sofort geht es über „Neu laden“.
-- **Kein `ConfigEntryError`:** Jeder dieser Zustände kann sich ohne neue Einrichtung beheben, etwa durch erneutes Hinzufügen in ESPHome. Beim Hinzufügen entsteht das Gerät vor der Satelliten-Entität, ein endgültiger Fehler bliebe dann hängen.
-- **Neue Geräte-ID:** Maßgeblich ist die MAC (`unique_id`). Beim Laden wird `entry.data["device_id"]` auf das aktuelle Gerät gesetzt. Nur das Gerät mit ESPHome-Satellit zählt, andere Integrationen können dieselbe MAC führen.
-- **Änderung im Betrieb:** Wird die Satelliten-Entität entfernt, umbenannt, verschoben oder deaktiviert, lädt der Eintrag neu.
-- **Regel für neue Listener:** Immer über `entry.async_on_unload` anmelden. Zustand nur in `entry.runtime_data`.
+## Lifecycle (card 10, 2026-12-19)
+- **Device unreachable:** The entry loads anyway. The device is still in the registry, VoicePort only waits for its events and does not need to query anything to load.
+- **Device missing, not a Voice PE or the satellite is disabled:** `ConfigEntryNotReady`, HA retries by itself, at most about every 10 minutes. "Reload" does it immediately.
+- **No `ConfigEntryError`:** Each of these states can be resolved without a new setup, for example by adding the device in ESPHome again. When adding, the device is created before the satellite entity, and a final error would then get stuck.
+- **New device ID:** The MAC (`unique_id`) is decisive. On loading, `entry.data["device_id"]` is set to the current device. Only the device with an ESPHome satellite counts, other integrations can have the same MAC.
+- **Change during operation:** If the satellite entity is removed, renamed, moved or disabled, the entry reloads.
+- **Rule for new listeners:** Always register through `entry.async_on_unload`. State only in `entry.runtime_data`.
 
-## Zielplayer (Karte 11, 2026-12-19)
-- **Speicherort:** `entry.options["media_player"]` als Entitäts-ID, zur Laufzeit `entry.runtime_data.media_player_entity_id`. `None` heißt: noch nichts gewählt, dann nichts umleiten.
-- **Auswahl:** Alle `media_player` in HA außer denen des Voice PE selbst, die über den internen Lautsprecher spielen. Gruppen, die den Voice PE enthalten, werden nicht erkannt. Mehrere Einträge dürfen denselben Player nutzen.
-- **Reload:** `OptionsFlowWithReload` lädt nach geänderter Auswahl neu. Deshalb keinen `add_update_listener` verwenden, HA wirft sonst einen Fehler.
-- **Fehlendes Ziel:** Gelöscht, deaktiviert oder ohne Zustand und Registry-Eintrag (`async_target_exists` in target.py). Der Eintrag bleibt geladen, HA zeigt den Reparaturhinweis `media_player_missing`, der von selbst verschwindet. Nicht verfügbar (`unavailable`) gilt nicht als fehlend, das muss die Wiedergabe selbst behandeln.
-- **HA-Start:** Geurteilt wird erst bei `CoreState.running`. `hass.is_running` reicht nicht, es gilt schon während des Starts.
-- **Umbenennen:** Die Auswahl folgt der neuen Entitäts-ID, solange der Eintrag geladen ist. Sonst erscheint der Hinweis.
+## Target player (card 11, 2026-12-19)
+- **Storage:** `entry.options["media_player"]` as entity ID, at runtime `entry.runtime_data.media_player_entity_id`. `None` means: nothing selected yet, so redirect nothing.
+- **Selection:** All `media_player` entities in HA except those of the Voice PE itself, which play through the internal speaker. Groups containing the Voice PE are not detected. Several entries may use the same player.
+- **Reload:** `OptionsFlowWithReload` reloads after a changed selection. So do not use `add_update_listener`, HA would raise an error.
+- **Missing target:** Deleted, disabled or without state and registry entry (`async_target_exists` in target.py). The entry stays loaded, HA shows the repair issue `media_player_missing`, which disappears by itself. Not available (`unavailable`) does not count as missing, playback has to handle that itself.
+- **HA start:** Judged only at `CoreState.running`. `hass.is_running` is not enough, it is already true during startup.
+- **Renaming:** The selection follows the new entity ID as long as the entry is loaded. Otherwise the issue appears.
 
-## Sprachlautstärke (Karte 12, 2026-12-19)
-- **Entität:** `SpeechVolumeNumber` in number.py, am Gerät des Voice PE, 0 bis 100 % in ganzen Schritten, `unique_id` ist `<MAC>-speech_volume`.
-- **Speicherort:** `entry.options["speech_volume"]` (`CONF_SPEECH_VOLUME`), einzige Quelle auch für die Wiedergabe. Nicht `RestoreNumber`: HA verwirft wiederhergestellte Zustände nach 7 Tagen ohne Entität und sichert sie nur alle 15 Minuten.
-- **Nie gesetzt:** Schlüssel fehlt, Zustand `unknown`. Es gibt keinen erfundenen Standardwert. Immer auf `None` prüfen, nie auf Wahrheitswert, denn 0 ist gültig. Vorschlag für 16 und 19: ohne Wert die Lautstärke des Players nicht ändern.
-- **Änderung:** Gilt sofort und ohne Reload, laufende Ausgaben werden nicht unterbrochen. Wert daher erst bei der Wiedergabe lesen, nicht in `runtime_data` kopieren.
+## Speech volume (card 12, 2026-12-19)
+- **Entity:** `SpeechVolumeNumber` in number.py, on the device of the Voice PE, 0 to 100% in whole steps, `unique_id` is `<MAC>-speech_volume`.
+- **Storage:** `entry.options["speech_volume"]` (`CONF_SPEECH_VOLUME`), the only source, also for playback. Not `RestoreNumber`: HA discards restored states after 7 days without an entity and only saves them every 15 minutes.
+- **Never set:** Key missing, state `unknown`. There is no invented default. Always check for `None`, never for truthiness, because 0 is valid. Suggestion for 16 and 19: without a value, do not change the volume of the player.
+- **Change:** Applies immediately and without a reload, running output is not interrupted. So only read the value at playback, do not copy it to `runtime_data`.
 
-## Eingang (Karte 13, 2026-12-19)
-- **Ort:** `async_listen` in incoming.py prüft beide Ereignisse aus protocol.md und gibt `SpeechRequest` (Geräte-ID, ID, URL) oder die Stopp-ID weiter. Doppelte IDs erkennt erst die Warteschlange.
-- **Fremde Satelliten:** Still übergangen, denn jeder Eintrag hört nur auf sein Gerät.
-- **URL:** Ursprung über `is_hass_url` von HA (intern, extern, Cloud, lokale IP, Supervisor), also Schema, Host und Port. Pfad genau `/api/tts_proxy/<Token>.<Endung>`, ohne Query und Fragment.
-- **Protokoll:** Eine Warnung mit Eintragstitel und festem Grund, nie mit Feldinhalten. Die URL fehlt auch in `repr(SpeechRequest)`. HA selbst schreibt Busereignisse auf DEBUG vollständig mit, das kann VoicePort nicht verhindern (Hinweis in README, Karte 33).
-- **Abgelehnte Antwort:** Mit gültiger ID, aber unbrauchbarer URL erhält das Gerät `error` (seit 22). Ohne gültige ID ist keine Meldung möglich, das Gerät endet nach 5 s selbst.
-- **Keine `dependencies: esphome`:** VoicePort importiert nichts aus ESPHome und braucht keine Ladereihenfolge, Geräte und Entitäten stehen in den Registries. Neu prüfen, falls Code `homeassistant.components.esphome` importiert.
+## Input (card 13, 2026-12-19)
+- **Location:** `async_listen` in incoming.py checks both events from protocol.md and passes on `SpeechRequest` (device ID, ID, URL) or the stop ID. Only the queue detects duplicate IDs.
+- **Foreign satellites:** Silently skipped, because every entry only listens to its device.
+- **URL:** Origin through `is_hass_url` of HA (internal, external, cloud, local IP, supervisor), so scheme, host and port. Path exactly `/api/tts_proxy/<token>.<extension>`, without query and fragment.
+- **Log:** One warning with the entry title and a fixed reason, never with field contents. The URL is also missing in `repr(SpeechRequest)`. HA itself logs bus events completely at DEBUG, which VoicePort cannot prevent (note in the README, card 33).
+- **Rejected response:** With a valid ID but an unusable URL the device receives `error` (since 22). Without a valid ID no report is possible, the device ends by itself after 5 s.
+- **No `dependencies: esphome`:** VoicePort imports nothing from ESPHome and needs no loading order, devices and entities are in the registries. Check again if code imports `homeassistant.components.esphome`.
 
-## Warteschlange (Karte 14, 2026-12-19)
-- **Ort:** `SpeechQueue` in queue.py, eine Instanz für alle Einträge in `hass.data[DATA_QUEUE]`. Das ist bewusst kein Eintragsstatus: Nur so teilen sich zwei Satelliten ein Ziel, und nach einem Reload wartet Neues, bis der alte Auftrag den Player wiederhergestellt hat.
-- **Ablauf:** Je Auftrag eine Hintergrundaufgabe, je Zielplayer (Entitäts-ID) ein `asyncio.Lock`, Reihenfolge nach Eingang. Verschiedene Player laufen parallel. Gruppen mit gemeinsamen Lautsprechern gelten als verschiedene Player und werden nicht erkannt.
-- **Wiedergabe:** `async_play_speech` in speech.py (seit 22). Sie kehrt erst zurück, wenn der Player wiederhergestellt ist, denn danach ist er für den nächsten Auftrag frei.
-- **Abbruch:** Stopp und Entladen des Eintrags brechen die Aufgabe genau einmal ab, die Wiederherstellung in `finally` läuft dadurch durch. Nur das Beenden von HA kann zusätzlich abbrechen. Ein Stopp gilt nur für das eigene Gerät.
-- **Grenzen:** 60 s Wartezeit (`MAX_WAIT`), höchstens 4 offene Aufträge je Gerät (`MAX_OPEN`), 32 gemerkte IDs je Gerät (`MAX_KNOWN_IDS`). Die IDs überstehen einen Reload, aber keinen Neustart von HA. Die 300 s für die Wiedergabe stehen in playback.py (18).
-- **Fehler:** Protokolliert wird nur der Typ der Ausnahme, Text und Traceback könnten die URL enthalten. Statusmeldungen siehe „Orchestrierung“.
-- **Ohne Zielplayer:** Die Antwort wird nicht eingereiht, das Gerät erhält `error` (seit 22).
+## Queue (card 14, 2026-12-19)
+- **Location:** `SpeechQueue` in queue.py, one instance for all entries in `hass.data[DATA_QUEUE]`. This is deliberately not entry state: only this way do two satellites share a target, and after a reload new jobs wait until the old one has restored the player.
+- **Sequence:** One background task per job, one `asyncio.Lock` per target player (entity ID), in order of arrival. Different players run in parallel. Groups with shared speakers count as different players and are not detected.
+- **Playback:** `async_play_speech` in speech.py (since 22). It only returns once the player is restored, because then it is free for the next job.
+- **Cancellation:** Stop and unloading the entry cancel the task exactly once, so the restore in `finally` runs through. Only shutting down HA can cancel in addition. A stop only applies to the own device.
+- **Limits:** 60 s waiting time (`MAX_WAIT`), at most 4 open jobs per device (`MAX_OPEN`), 32 remembered IDs per device (`MAX_KNOWN_IDS`). The IDs survive a reload but not a restart of HA. The 300 s for playback are in playback.py (18).
+- **Errors:** Only the type of the exception is logged, text and traceback could contain the URL. Status reports see "Orchestration".
+- **Without a target player:** The response is not queued, the device receives `error` (since 22).
 
-## Player-Zustand (Karte 15, 2026-12-19)
-- **Ort:** `async_capture_player` in player_state.py liefert einen unveränderlichen `PlayerSnapshot` aus dem HA-Zustand. Er ruft keine Aktion auf.
-- **Zeitpunkt:** Erst erfassen, wenn der Player für den Auftrag frei ist (in `async_play_speech`), nicht beim Einreihen. Sonst würde der Stand während einer anderen Ansage gesichert.
-- **Kein Ergebnis:** `None`, wenn der Player fehlt oder `unavailable` ist. Bei `unknown` gibt es einen Stand mit diesem Status, Karte 16 muss ihn als unsicher behandeln.
-- **Fehlende Werte:** Bleiben `None`, ebenso unbrauchbare (Text statt Zahl, negativ, NaN). Auf `None` prüfen, nie auf Wahrheitswert: Pegel 0, Position 0 und `False` bei Mute sind gültig. Ausgeschaltete Player melden in HA fast nichts.
-- **Position:** HA speichert nur die letzte Meldung und deren Zeitpunkt. Nur bei `playing` kommt die Zeit seither hinzu, höchstens bis zur Dauer. Fehlt bei `playing` der Zeitpunkt, ist die Position `None`, denn sie könnte Minuten alt sein. Abweichendes Wiedergabetempo wird nicht berücksichtigt, HA meldet es nicht.
-- **Medium:** ID und Typ. Die ID kann eine URL mit Token sein, fehlt deshalb in `repr` und darf nicht ins Protokoll. Eine vorhandene ID heißt nicht, dass sich das Medium damit wieder starten lässt, das entscheidet Karte 16.
+## Player state (card 15, 2026-12-19)
+- **Location:** `async_capture_player` in player_state.py returns an immutable `PlayerSnapshot` from the HA state. It calls no action.
+- **Time:** Only capture when the player is free for the job (in `async_play_speech`), not when queuing. Otherwise the state during another announcement would be saved.
+- **No result:** `None` if the player is missing or `unavailable`. With `unknown` there is a snapshot with this state, card 16 must treat it as uncertain.
+- **Missing values:** Stay `None`, as do unusable ones (text instead of number, negative, NaN). Check for `None`, never for truthiness: volume 0, position 0 and `False` for mute are valid. Players that are off report almost nothing in HA.
+- **Position:** HA only stores the last report and its time. Only with `playing` is the time since then added, at most up to the duration. If the time is missing with `playing`, the position is `None`, because it could be minutes old. A different playback speed is not considered, HA does not report it.
+- **Media:** ID and type. The ID can be a URL with a token, so it is missing in `repr` and must not go into the log. An existing ID does not mean that the media can be started again with it, card 16 decides that.
 
-## Strategie (Karte 16, 2026-12-19)
-- **Ort:** `choose_strategy(snapshot, speech_volume)` in strategy.py, reine Funktion ohne Aktionen. `PlayerSnapshot` enthält dafür zusätzlich `supported_features`, `platform`, `is_group` und `assumed_state`.
-- **`ANNOUNCE`:** Nur Integrationen mit eigenem Adapter (`ANNOUNCE_PLATFORMS`, derzeit nur Sonos). Das Merkmal `MEDIA_ANNOUNCE` allein genügt nicht: ESPHome und OwnTone (`forked_daapd`) nehmen keinen Pegel an, Gruppen melden es schon, wenn nur ein Mitglied es kann. Bei Sprachlautstärke 0 gilt `SKIP`.
-- **`PLAY`:** `idle` oder `off`, es läuft nichts. Ausgeschaltete Player melden keinen Pegel, er ist dann erst nach dem Start lesbar (19, 20). Ein vorher ausgeschalteter Player wird danach wieder ausgeschaltet (20).
-- **`RESTORE`:** Laufendes Audio mit erneut abspielbarer ID (http, https oder `media-source`). Mit Dauer sind `SEEK` und eine Position nötig, ohne Dauer gilt es als Livestream und beginnt neu. Pausiertes ist seit Karte 20 `SKIP`.
-- **`SKIP`:** Alles andere, der Player bleibt unverändert: nicht verfügbar, `unknown`, unklares `on`, App-eigene IDs wie `spotify:`, von HA signierte URLs, Playlists, Video, HA-Gruppen, angenommener Zustand (`assumed_state`). Ebenso jeder aktive Player, der eine Warteschlange haben kann (`QUEUE_FEATURES`), denn HA meldet deren Inhalt nicht und die Antwort würde sie ersetzen.
-- **Folge:** Während Musik auf einem Player ohne native Ansage läuft, entfällt die Antwort oft. Das ist gewollt und gehört in die README (33).
-- **Sprachlautstärke `None`:** Pegel nicht ändern. Ist ein Wert gesetzt, lässt er sich aber nicht setzen oder bei aktiver Wiedergabe nicht wiederherstellen, gilt `SKIP`.
+## Strategy (card 16, 2026-12-19)
+- **Location:** `choose_strategy(snapshot, speech_volume)` in strategy.py, a pure function without actions. For this `PlayerSnapshot` additionally contains `supported_features`, `platform`, `is_group` and `assumed_state`.
+- **`ANNOUNCE`:** Only integrations with an own adapter (`ANNOUNCE_PLATFORMS`, currently only Sonos). The feature `MEDIA_ANNOUNCE` alone is not enough: ESPHome and OwnTone (`forked_daapd`) accept no volume, groups report it even if only one member supports it. With speech volume 0, `SKIP` applies.
+- **`PLAY`:** `idle` or `off`, nothing is playing. Players that are off report no volume, it can then only be read after the start (19, 20). A player that was off before is turned off again afterwards (20).
+- **`RESTORE`:** Playing audio with an ID that can be played again (http, https or `media-source`). With a duration, `SEEK` and a position are needed, without a duration it counts as a live stream and starts anew. Paused media has been `SKIP` since card 20.
+- **`SKIP`:** Everything else, the player stays unchanged: unavailable, `unknown`, unclear `on`, app-specific IDs such as `spotify:`, URLs signed by HA, playlists, video, HA groups, assumed state (`assumed_state`). Also every active player that can have a queue (`QUEUE_FEATURES`), because HA does not report its content and the response would replace it.
+- **Consequence:** While music plays on a player without native announcements, the response is often skipped. This is intended and belongs in the README (33).
+- **Speech volume `None`:** Do not change the volume. If a value is set but cannot be applied, or cannot be restored during active playback, `SKIP` applies.
 
-## Native Ansage (Karte 17, 2026-12-19)
-Quellen: [HA-Doku Sonos](https://www.home-assistant.io/integrations/sonos/), Code `sonos/media_player.py` in Core 2026.12.2, [sonos-websocket](https://github.com/jjlawren/sonos-websocket) (Stand `main`, HA nutzt 0.2.0). Nur gelesen, nicht an einem echten Lautsprecher geprüft.
-- **Ort:** `async_announce_sonos(hass, entity_id, url, speech_volume)` in announce.py.
-- **Aktion:** Nur `media_player.play_media` mit `announce: true` und `extra.volume` (1 bis 100). Sonos senkt die Musik selbst ab und stellt sie wieder her. Kein `volume_set`. Bei Sprachlautstärke `None` fehlt `extra`, dann wählt Sonos den Pegel.
-- **Medientyp `url`, nicht `music`:** Für Ansagen wertet Sonos den Typ nicht aus. Lehnt der Lautsprecher die Ansage mit `globalError` ab, versucht HA eine normale Wiedergabe. Mit `music` würde sie die Musik ersetzen, mit `url` bricht HA mit `invalid_content_type` ab. Bei HA-Updates erneut prüfen.
-- **Pegel 0:** sonos-websocket lässt ihn weg, die Antwort wäre hörbar. Deshalb `SKIP` in der Strategie und zusätzlich `ValueError` im Adapter.
-- **Rückkehr:** Bedeutet nur, dass der Lautsprecher die Ansage angenommen hat, nicht ihr Ende (18).
-- **Fehler:** Werden weitergereicht. Die Meldung von Sonos kann die TTS-URL enthalten, daher nie protokollieren (queue.py nennt nur den Typ).
-- **Audioformat (23 bis 26):** Sonos nimmt für Ansagen nur MP3 und WAV an. HA richtet das TTS-Format nach dem Ansageformat, das der Voice PE meldet. Bei FLAC versucht HA es trotzdem und schreibt dabei die URL als Warnung ins Protokoll. Die Firmware sollte deshalb MP3 oder WAV melden.
-- **Abbruch (seit 27):** `async_cancel_sonos` drückt bei Stopp am Voice PE oder beim Entladen die HA-Taste „cancel announcement“ (Button-Entität am selben Gerät, `translation_key` `cancel_announcement`). Sie ist in HA standardmäßig deaktiviert. Ohne sie spricht Sonos zu Ende, Hinweis in die README (33). Nur mit nachgebildeter Taste getestet.
-- **Weitere Adapter, nicht umgesetzt:** Music Assistant `announce_volume` (1 bis 100), Squeezebox `announce_volume` (über 0 bis 1, 0 wird abgelehnt), Bang & Olufsen `overlay_absolute_volume` (0 wird ignoriert). Diese Player fallen bis dahin unter die übrigen Regeln, bei laufender Warteschlange also `SKIP`. In Daniels HA gibt es Sonos und Music Assistant.
+## Native announcement (card 17, 2026-12-19)
+Sources: [HA docs for Sonos](https://www.home-assistant.io/integrations/sonos/), code `sonos/media_player.py` in Core 2026.12.2, [sonos-websocket](https://github.com/jjlawren/sonos-websocket) (as of `main`, HA uses 0.2.0). Only read, not checked on a real speaker.
+- **Location:** `async_announce_sonos(hass, entity_id, url, speech_volume)` in announce.py.
+- **Action:** Only `media_player.play_media` with `announce: true` and `extra.volume` (1 to 100). Sonos lowers the music itself and restores it. No `volume_set`. With speech volume `None`, `extra` is missing and Sonos chooses the volume.
+- **Media type `url`, not `music`:** Sonos does not evaluate the type for announcements. If the speaker rejects the announcement with `globalError`, HA tries normal playback. With `music` it would replace the music, with `url` HA aborts with `invalid_content_type`. Check again with HA updates.
+- **Volume 0:** sonos-websocket leaves it out, and the response would be audible. Hence `SKIP` in the strategy and additionally `ValueError` in the adapter.
+- **Return:** Only means that the speaker has accepted the announcement, not its end (18).
+- **Errors:** Are passed on. The message from Sonos can contain the TTS URL, so never log it (queue.py only names the type).
+- **Audio format (23 to 26):** Sonos only accepts MP3 and WAV for announcements. HA chooses the TTS format by the announcement format that the Voice PE reports. With FLAC, HA tries anyway and writes the URL to the log as a warning. The firmware should therefore report MP3 or WAV.
+- **Cancellation (since 27):** On a stop on the Voice PE or when unloading, `async_cancel_sonos` presses the HA button "cancel announcement" (button entity on the same device, `translation_key` `cancel_announcement`). It is disabled in HA by default. Without it Sonos speaks to the end, note in the README (33). Only tested with a simulated button.
+- **Other adapters, not implemented:** Music Assistant `announce_volume` (1 to 100), Squeezebox `announce_volume` (above 0 to 1, 0 is rejected), Bang & Olufsen `overlay_absolute_volume` (0 is ignored). Until then these players fall under the other rules, so `SKIP` with a running queue. Daniel's HA has Sonos and Music Assistant.
 
-## Wiedergabeende (Karte 18, 2026-12-19)
-Quellen: `sonos/media_player.py` in Core 2026.12.2, [sonos-websocket](https://github.com/jjlawren/sonos-websocket) (Stand `main`), [Sonos `audioClipStatus`](https://docs.sonos.com/reference/audioclipstatus). Nur gelesen und mit nachgebildeten Zuständen getestet, kein echter Player.
-- **Ort:** playback.py, zwei Funktionen mit Ergebnis `Outcome`. Nur `FINISHED` ist belegter Erfolg.
-- **Sonos, `async_play_announcement(play, duration)`:** Sonos selbst meldet das Ende (`audioClipStatus`), HA abonniert das aber nicht, und der Zustand beschreibt nur die Musik. Daher nie `FINISHED`. Mit bekannter Dauer bleibt der Player für Dauer plus 1 s belegt (bis 36: 3 s), dann `UNCONFIRMED`. Ohne Dauer 300 s, dann `TIMEOUT`. Eine eigene Verbindung zum Lautsprecher wäre ein Eingriff in HA-Interna und ist nicht umgesetzt.
-- **Übrige Player, `async_play_media(hass, before, play, on_start)`:** Hört schon vor der Aktion zu, damit kurzes Audio nicht verloren geht. `before` ist der Stand vor der Antwort, `play` darf die Musik selbst pausieren.
-- **Start:** `playing`. War vorher Musik aktiv, zusätzlich eine andere Medien-ID, denn verspätete Meldungen der Musik sehen sonst gleich aus. `buffering` zählt nicht. `on_start` läuft höchstens einmal.
-- **Ende:** `idle` nach dem Start ist `FINISHED`. `off`, `unavailable`, entfernter Player oder fremdes Medium sind `INTERRUPTED`. `paused` beendet nur mit bekannter Dauer, siehe „Orchestrierung“.
-- **Grenzen:** 20 s bis zum Start (`START_TIMEOUT`, mit 60 s Warteschlange unter den 90 s des Geräts), danach 300 s (`MAX_PLAYBACK`). Bei `TIMEOUT` kann die Antwort noch laufen, der Aufrufer muss sie stoppen.
-- **Nicht erkennbar:** Stoppt jemand die Antwort, melden viele Player ebenfalls `idle`. Das ist seit 22 an der Dauer erkennbar, ohne sie gilt es als `FINISHED`. Player, die nur abgefragt werden, können kurzes Audio ganz übersehen, oder eine unveränderte Medien-ID melden. Dann `TIMEOUT`, nie falscher Erfolg.
-- **Fehler und Abbruch:** Fehler der Aktion werden weitergereicht, der Listener wird immer entfernt.
+## End of playback (card 18, 2026-12-19)
+Sources: `sonos/media_player.py` in Core 2026.12.2, [sonos-websocket](https://github.com/jjlawren/sonos-websocket) (as of `main`), [Sonos `audioClipStatus`](https://docs.sonos.com/reference/audioclipstatus). Only read and tested with simulated states, no real player.
+- **Location:** playback.py, two functions with the result `Outcome`. Only `FINISHED` is proven success.
+- **Sonos, `async_play_announcement(play, duration)`:** Sonos itself reports the end (`audioClipStatus`), but HA does not subscribe to it, and the state only describes the music. So never `FINISHED`. With a known duration the player stays occupied for the duration plus 1 s (until 36: 3 s), then `UNCONFIRMED`. Without a duration 300 s, then `TIMEOUT`. An own connection to the speaker would interfere with HA internals and is not implemented.
+- **Other players, `async_play_media(hass, before, play, on_start)`:** Listens even before the action so that short audio is not missed. `before` is the state before the response, `play` may pause the music itself.
+- **Start:** `playing`. If music was active before, also a different media ID, because late reports of the music otherwise look the same. `buffering` does not count. `on_start` runs at most once.
+- **End:** `idle` after the start is `FINISHED`. `off`, `unavailable`, a removed player or foreign media are `INTERRUPTED`. `paused` only ends with a known duration, see "Orchestration".
+- **Limits:** 20 s until the start (`START_TIMEOUT`, with the 60 s queue below the 90 s of the device), then 300 s (`MAX_PLAYBACK`). With `TIMEOUT` the response may still be playing, the caller must stop it.
+- **Not detectable:** If someone stops the response, many players also report `idle`. Since 22 this can be detected by the duration, without it counts as `FINISHED`. Players that are only polled can miss short audio completely or report an unchanged media ID. Then `TIMEOUT`, never false success.
+- **Errors and cancellation:** Errors of the action are passed on, the listener is always removed.
 
-## Generische Ausgabe (Karte 19, 2026-12-19)
-Nur gegen eine nachgebildete `MediaPlayerEntity` in Test-HA geprüft, kein echter Player.
-- **Ort:** `async_play_response(hass, before, strategy, url, speech_volume, changes, on_start)` in output.py, Ergebnis `Outcome` aus Karte 18. Nur `PLAY` und `RESTORE`, sonst `ValueError` ohne Aktion.
-- **Reihenfolge:** Pause, `volume_set`, Stummschaltung aufheben, `play_media`. So ist die Musik nicht mit dem neuen Pegel zu hören.
-- **Pause:** Nur bei `playing` oder `buffering`. Ohne `PAUSE` wird `STOP` genutzt (viele Radios). Fehlt beides, ersetzt die Antwort das Medium direkt, der neue Pegel ist dann kurz mit der Musik hörbar.
-- **Stummschaltung:** War der Player stumm, wird er für die Antwort hörbar, außer bei Sprachlautstärke 0 oder `None`. Ist er stumm, kann aber `VOLUME_MUTE` nicht, gilt in der Strategie `SKIP`: Ein Pegelwechsel kann die Stummschaltung aufheben, und sie ließe sich nicht wiederherstellen. Unbekannt (`None`) zählt als nicht stumm.
-- **Pegel:** Stimmt er gerundet schon, entfällt `volume_set`. Ist er vorher unbekannt (meist `off`), wird zuerst gespielt und der Pegel danach gesichert und gesetzt, höchstens 5 s lang (`VOLUME_TIMEOUT`) und nur bei aktivem Player. Der Anfang der Antwort ist dann im alten Pegel zu hören. Wird er nicht gemeldet, bleibt er unverändert, und der Player bleibt bei kurzen Antworten bis zu 5 s belegt.
-- **`Changes`:** Vom Aufrufer angelegt und vor jeder Aktion gefüllt, gilt deshalb auch nach Fehler oder Abbruch. `interrupted`, `played` (Antwort kann laufen), `volume_level` (alter Pegel, `None` heißt nicht geändert), `speech_level` (gesetzter Pegel, seit 21), `unmuted`. Karte 20 nimmt nur das zurück, was darin steht.
-- **`play_media`:** Typ `music`, ohne `announce`, da Pegel und Rückkehr hier selbst gesteuert werden.
+## Generic output (card 19, 2026-12-19)
+Only checked against a simulated `MediaPlayerEntity` in a test HA, no real player.
+- **Location:** `async_play_response(hass, before, strategy, url, speech_volume, changes, on_start)` in output.py, result `Outcome` from card 18. Only `PLAY` and `RESTORE`, otherwise `ValueError` without an action.
+- **Order:** Pause, `volume_set`, unmute, `play_media`. This way the music is not heard at the new volume.
+- **Pause:** Only with `playing` or `buffering`. Without `PAUSE`, `STOP` is used (many radios). If both are missing, the response replaces the media directly, and the new volume is then briefly audible with the music.
+- **Mute:** If the player was muted, it becomes audible for the response, except with speech volume 0 or `None`. If it is muted but cannot do `VOLUME_MUTE`, `SKIP` applies in the strategy: a volume change can unmute it, and the mute could not be restored. Unknown (`None`) counts as not muted.
+- **Volume:** If it already matches after rounding, `volume_set` is dropped. If it is unknown before (usually `off`), playback comes first and the volume is then saved and set, for at most 5 s (`VOLUME_TIMEOUT`) and only with an active player. The beginning of the response is then heard at the old volume. If it is not reported, it stays unchanged, and with short responses the player stays occupied for up to 5 s.
+- **`Changes`:** Created by the caller and filled before every action, so it also applies after an error or cancellation. `interrupted`, `played` (response may be playing), `volume_level` (old volume, `None` means not changed), `speech_level` (volume set, since 21), `unmuted`. Card 20 only undoes what is in it.
+- **`play_media`:** Type `music`, without `announce`, because volume and restore are controlled here.
 
-## Rückkehr (Karte 20, 2026-12-19)
-Nur gegen eine nachgebildete `MediaPlayerEntity` in Test-HA geprüft, kein echter Player.
-- **Ort:** `async_play_and_restore(hass, before, strategy, url, speech_volume, on_start)` in restore.py umschließt `async_play_response` mit `finally` und legt `Changes` selbst an. Karte 22 ruft für `PLAY` und `RESTORE` nur diese Funktion auf. Ergebnis, Fehler und Abbruch bleiben die der Antwort, kommen aber erst nach der Rückkehr.
-- **Reihenfolge:** Antwort stoppen (nur nach Fehler, Abbruch oder `TIMEOUT`), Pegel, Stummschaltung, Medium, Position. Die Stummschaltung folgt auf den Pegel, weil `volume_set` sie aufheben kann.
-- **Pausierte Musik:** Auf Playern ohne native Ansage jetzt `SKIP`, die Antwort entfällt. Sie würde das pausierte Medium ersetzen, und HA kann es nicht laden, ohne es zu starten. Kurz starten und sofort pausieren verstößt gegen „startet nie“. Zusätzlich startet restore.py nur Medien, die vorher `playing` oder `buffering` waren. Sonos ist nicht betroffen. Gehört in die README (33).
-- **Medium:** Nach einer Antwort wird das alte per `play_media` neu gestartet. Kam es nicht zur Antwort und war nur pausiert, genügt `media_play`, nach `STOP` wird neu gestartet.
-- **Position:** Nur mit Dauer und Position über 0. `media_seek` wartet, bis der Player das alte Medium als `playing` meldet, höchstens 5 s (`LOAD_TIMEOUT`), und wird danach trotzdem versucht. Der Anfang des Mediums kann kurz zu hören sein.
-- **Ausgeschalteter Player:** Wird nach der Antwort wieder ausgeschaltet, sofern er `TURN_OFF` kann.
-- **Fremde Nutzung:** Bei `INTERRUPTED`, oder wenn nach dem Ende schon etwas anderes läuft, gehen nur Pegel und Stummschaltung zurück, sofern der Benutzer sie nicht selbst geändert hat (siehe „Benutzereingriff“).
-- **Fehler:** Jeder Schritt hat 10 s (`ACTION_TIMEOUT`) und wird einzeln abgefangen, die übrigen folgen trotzdem. Scheitert der Pegel, startet die Musik also im Pegel der Sprache. Protokolliert wird nur der Typ, die Meldung könnte eine URL enthalten.
-- **Grenze:** Ist der Player nicht verfügbar, ist keine Rückkehr möglich, es gibt nur eine Warnung. Kommt er später zurück, behält er den Pegel der Sprache.
+## Restore (card 20, 2026-12-19)
+Only checked against a simulated `MediaPlayerEntity` in a test HA, no real player.
+- **Location:** `async_play_and_restore(hass, before, strategy, url, speech_volume, on_start)` in restore.py wraps `async_play_response` with `finally` and creates `Changes` itself. For `PLAY` and `RESTORE`, card 22 only calls this function. Result, errors and cancellation stay those of the response but only arrive after the restore.
+- **Order:** Stop the response (only after an error, cancellation or `TIMEOUT`), volume, mute, media, position. Mute follows the volume because `volume_set` can unmute.
+- **Paused music:** Now `SKIP` on players without native announcements, the response is dropped. It would replace the paused media, and HA cannot load it without starting it. Starting briefly and pausing immediately violates "never starts". In addition, restore.py only starts media that were `playing` or `buffering` before. Sonos is not affected. Belongs in the README (33).
+- **Media:** After a response the old one is restarted with `play_media`. If the response did not happen and it was only paused, `media_play` is enough, after `STOP` it is restarted.
+- **Position:** Only with a duration and a position above 0. `media_seek` waits until the player reports the old media as `playing`, at most 5 s (`LOAD_TIMEOUT`), and is then tried anyway. The beginning of the media may be heard briefly.
+- **Player that was off:** Is turned off again after the response if it supports `TURN_OFF`.
+- **Use by others:** With `INTERRUPTED`, or if something else is already playing after the end, only volume and mute are restored, unless the user has changed them (see "User changes").
+- **Errors:** Every step has 10 s (`ACTION_TIMEOUT`) and is caught individually, the others follow anyway. If the volume fails, the music therefore starts at the speech volume. Only the type is logged, the message could contain a URL.
+- **Limit:** If the player is unavailable, no restore is possible, there is only a warning. If it comes back later, it keeps the speech volume.
 
-## Benutzereingriff (Karte 21, 2026-12-19)
-Nur gegen eine nachgebildete `MediaPlayerEntity` in Test-HA geprüft, kein echter Player.
-- **Ort:** `VolumeWatch` in user_change.py hört während `async_play_and_restore` mit und entscheidet vor der Rückkehr. Den Quellenwechsel erkennt `async_play_media` in playback.py. Für Karte 22 ändert sich an den Aufrufen nichts. Sonos (native Ansage) ist nicht betroffen, dort setzt VoicePort keinen Pegel zurück.
-- **Pegel:** Er geht zurück, wenn der Player zuletzt den gesetzten oder den alten Wert meldet oder gar nichts. Runden Player auf eigene Stufen, gilt der erste gemeldete Wert höchstens 5 Prozentpunkte neben dem gesetzten als der eigene (`STEP_TOLERANCE`). Jeder andere letzte Wert ist die Wahl des Benutzers und bleibt, auch für die Musik danach.
-- **Stummschaltung:** War der Player vorher stumm, wird er es wieder, außer der Benutzer hat während der Antwort stumm und wieder laut geschaltet. Schaltet der Benutzer stumm, bleibt es dabei: Weil `volume_set` die Stummschaltung aufheben kann, folgt ihm `volume_mute`. Kann der Player das nicht, bleibt der Pegel der Sprache. Bei Sprachlautstärke 0 zählt eine gemeldete Stummschaltung nicht, Player melden Pegel 0 auch so.
-- **Quelle:** Wechselt sie während der Antwort, ist das Ergebnis `INTERRUPTED`: keine Musik, nur der eigene Pegel geht zurück. Die Antwort kann selbst eine Quelle wählen, deshalb zählt ein erster Wechsel bis 2 s nach dem Start als ihr eigener (`SOURCE_SETTLE`). Die Rückkehr zur alten Quelle zusammen mit `idle` ist ein normales Ende. Vor der Antwort gilt jede andere Quelle als Wahl.
-- **Grenzen:** Nicht erkennbar sind ein Pegel bis 5 Punkte neben dem gesetzten, wenn der Player den gesetzten nie gemeldet hat, ein Quellenwechsel in den ersten 2 s (dann droht `TIMEOUT` mit Neustart der Musik) und Änderungen, die der Player erst nach der Rückkehr meldet.
-- **Stopp und Pause am Player:** Gelöst in 22, siehe „Orchestrierung“.
+## User changes (card 21, 2026-12-19)
+Only checked against a simulated `MediaPlayerEntity` in a test HA, no real player.
+- **Location:** `VolumeWatch` in user_change.py listens during `async_play_and_restore` and decides before the restore. `async_play_media` in playback.py detects the source change. For card 22 nothing changes in the calls. Sonos (native announcement) is not affected, VoicePort resets no volume there.
+- **Volume:** It is restored if the player last reports the set value, the old value or nothing at all. If players round to their own steps, the first reported value at most 5 percentage points away from the set one counts as our own (`STEP_TOLERANCE`). Any other last value is the user's choice and stays, also for the music afterwards.
+- **Mute:** If the player was muted before, it is muted again, unless the user muted and unmuted it during the response. If the user mutes, it stays that way: because `volume_set` can unmute, `volume_mute` follows it. If the player cannot do this, the speech volume stays. With speech volume 0 a reported mute does not count, players also report volume 0 that way.
+- **Source:** If it changes during the response, the result is `INTERRUPTED`: no music, only our own volume is restored. The response can select a source itself, so a first change up to 2 s after the start counts as its own (`SOURCE_SETTLE`). The return to the old source together with `idle` is a normal end. Before the response, any other source counts as a choice.
+- **Limits:** Not detectable are a volume up to 5 points away from the set one if the player never reported the set one, a source change in the first 2 s (then `TIMEOUT` with a restart of the music is likely) and changes that the player only reports after the restore.
+- **Stop and pause on the player:** Solved in 22, see "Orchestration".
 
-## Orchestrierung (Karte 22, 2026-12-19)
-Nur in Test-HA geprüft, mit nachgebildetem Player und nachgebildeter ESPHome-Aktion. Kein echter Player, kein Voice PE.
-- **Ort:** `async_play_speech` in speech.py erfasst den Player, wählt die Strategie und ruft den Adapter auf. status.py meldet an das Gerät, duration.py misst die Dauer. `__init__.py` verbindet alles mit der Warteschlange. Die Sprachlautstärke wird erst beim Abspielen gelesen.
-- **Eine Endmeldung je ID:** Nur die Warteschlange meldet, das Ende an genau einer Stelle (`finally` in `_async_run`), also nach der Wiederherstellung. Doppelte IDs melden nichts. Abgelehntes (URL, kein Player, zu viele offen) meldet einmal `error` über `async_reject` oder `async_add`.
-- **Zuordnung:** `FINISHED` und `UNCONFIRMED` ergeben `finished`: Sonos hat die Ansage angenommen und hatte Zeit, sie zu spielen, mehr ist nicht belegbar. `STOPPED`, `INTERRUPTED` und Stopp am Gerät ergeben `stopped`. `TIMEOUT`, `SKIP`, Ausnahmen und ein verschwundener Player ergeben `error`.
-- **`playing`:** Bei Sonos nach Annahme der Ansage, sonst wenn der Player den Start meldet.
-- **Versand:** Aktion `esphome.<name>_voiceport_status`, der Name steht als `device_name` im ESPHome-Eintrag. Gleicher Auftrag der Reihe nach, im Hintergrund, 5 s je Meldung (`SEND_TIMEOUT`), keine Wiederholung. Die Wiedergabe wartet nie darauf.
-- **Dauer:** `async_measure_duration` lädt die Antwort parallel zur Wiedergabe über dieselbe geprüfte URL und zählt MP3-Frames oder WAV-Bytes. Höchstens 60 s und 32 MB, ohne Weiterleitung. Eigener kleiner Parser, weil gestreamte Dateien keine Länge nennen und so weder `tts` noch `mutagen` als Abhängigkeit nötig sind. Mit ffmpeg erzeugte MP3 (CBR, VBR) und WAV stimmten auf 0,07 s. FLAC bleibt unbekannt, die Firmware soll MP3 oder WAV melden (23 bis 26). Erreicht HA seine eigene URL nicht, bleibt die Dauer ebenfalls unbekannt.
-- **Sonos:** Belegt für Dauer plus 1 s (bis 36: 3 s). Nur bei unbekannter Dauer weiter 300 s, dann `error`.
-- **Stopp am Player:** `idle` mehr als 2 s (`STOP_TOLERANCE`) vor dem frühestmöglichen Ende ist `STOPPED`: Die Musik bleibt aus, nur Pegel und Stummschaltung gehen zurück. Wer am Player stoppt, will dort Ruhe. Ein Stopp am Voice PE gilt nur der Antwort, danach läuft die Musik weiter.
-- **Pause am Player:** Nach 10 s (`PAUSE_LIMIT`) ebenso `STOPPED`. Begann die Pause erst am Ende, gilt sie als `FINISHED` und die Musik kommt zurück, denn manche Player bleiben dort pausiert.
-- **Grenzen:** Ohne Dauer bleibt es beim alten Verhalten (Stopp gilt als Ende, Pause endet nach 300 s). Bricht ein Player die Antwort selbst früh ab, sieht das wie ein Stopp aus, die Musik bleibt dann aus. Antworten unter 2 s gelten immer als beendet.
-- **Stopp während der Rückkehr:** Brach sie bisher ab, der Pegel der Sprache konnte bleiben. restore.py schirmt sie jetzt ab.
-- **Stopp einer Sonos-Ansage:** Seit 27 über die Taste von HA, siehe „Native Ansage“.
+## Orchestration (card 22, 2026-12-19)
+Only checked in a test HA, with a simulated player and a simulated ESPHome action. No real player, no Voice PE.
+- **Location:** `async_play_speech` in speech.py captures the player, chooses the strategy and calls the adapter. status.py reports to the device, duration.py measures the duration. `__init__.py` connects everything with the queue. The speech volume is only read at playback.
+- **One final report per ID:** Only the queue reports, the end in exactly one place (`finally` in `_async_run`), so after the restore. Duplicate IDs report nothing. Rejected jobs (URL, no player, too many open) report `error` once through `async_reject` or `async_add`.
+- **Mapping:** `FINISHED` and `UNCONFIRMED` give `finished`: Sonos accepted the announcement and had time to play it, more cannot be proven. `STOPPED`, `INTERRUPTED` and a stop on the device give `stopped`. `TIMEOUT`, `SKIP`, exceptions and a vanished player give `error`.
+- **`playing`:** On Sonos after the announcement is accepted, otherwise when the player reports the start.
+- **Sending:** Action `esphome.<name>_voiceport_status`, the name is `device_name` in the ESPHome entry. Same job in order, in the background, 5 s per report (`SEND_TIMEOUT`), no repetition. Playback never waits for it.
+- **Duration:** `async_measure_duration` loads the response in parallel with playback through the same checked URL and counts MP3 frames or WAV bytes. At most 60 s and 32 MB, without redirects. A small own parser, because streamed files state no length and neither `tts` nor `mutagen` is then needed as a dependency. MP3 (CBR, VBR) and WAV created with ffmpeg matched to within 0.07 s. FLAC stays unknown, the firmware should report MP3 or WAV (23 to 26). If HA cannot reach its own URL, the duration also stays unknown.
+- **Sonos:** Occupied for the duration plus 1 s (until 36: 3 s). Only with an unknown duration still 300 s, then `error`.
+- **Stop on the player:** `idle` more than 2 s (`STOP_TOLERANCE`) before the earliest possible end is `STOPPED`: the music stays off, only volume and mute are restored. Whoever stops on the player wants silence there. A stop on the Voice PE only applies to the response, then the music continues.
+- **Pause on the player:** After 10 s (`PAUSE_LIMIT`) also `STOPPED`. If the pause only began at the end, it counts as `FINISHED` and the music returns, because some players stay paused there.
+- **Limits:** Without a duration the old behavior stays (a stop counts as the end, a pause ends after 300 s). If a player aborts the response early itself, this looks like a stop, and the music then stays off. Responses under 2 s always count as finished.
+- **Stop during the restore:** Until now it aborted the restore, and the speech volume could stay. restore.py now shields it.
+- **Stop of a Sonos announcement:** Since 27 through the button of HA, see "Native announcement".
 
-## Texte (Karte 28, 2026-12-19)
-Quellen: [Translations](https://contributors.home-assistant.io/core/integrations/translations/) (Nachfolger von T, alte Links leiten um) und hassfest `translations.py` (Zweig `dev`), beide abgerufen 2026-12-19.
-- **Dateien:** `translations/en.json` ist Pflicht und vollständig, `de.json` freiwillig. Kein `strings.json`, keine Verweise `[%key:...%]`. Fehlt ein Schlüssel oder weichen Platzhalter ab, zeigt HA den englischen Text.
-- **Nachweis:** `tests/test_translations.py` liest die verwendeten Schlüssel aus dem Code und vergleicht sie in beiden Richtungen mit beiden Sprachen, prüft gleiche Platzhalter und lädt die Texte über HA. Formularfelder prüfen `test_config_flow.py` und `test_options.py` an `en.json`, die Schlüsselgleichheit überträgt das auf `de.json`.
-- **hassfest** prüft bei Custom Integrationen nur `en.json`. Wichtige Textregeln (kein HTML, keine URL, keine Platzhalter in einfachen Anführungszeichen) prüft der Test deshalb für beide Sprachen. hassfest selbst läuft erst in der CI.
-- **Neue Texte:** Schlüssel im Code als feste Texte schreiben, sonst schlägt der Test fehl. Deutsch mit „du“ und „Mediaplayer“. Protokolleinträge bleiben englisch.
+## Texts (card 28, 2026-12-19)
+Sources: [Translations](https://contributors.home-assistant.io/core/integrations/translations/) (successor of T, old links redirect) and hassfest `translations.py` (branch `dev`), both retrieved 2026-12-19.
+- **Files:** `translations/en.json` is required and complete, `de.json` voluntary. No `strings.json`, no references `[%key:...%]`. If a key is missing or placeholders differ, HA shows the English text.
+- **Evidence:** `tests/test_translations.py` reads the used keys from the code and compares them in both directions with both languages, checks for equal placeholders and loads the texts through HA. `test_config_flow.py` and `test_options.py` check form fields against `en.json`, the equality of keys transfers this to `de.json`.
+- **hassfest** only checks `en.json` for custom integrations. The test therefore checks important text rules (no HTML, no URL, no placeholders in single quotes) for both languages. hassfest itself only runs in CI.
+- **New texts:** Write keys in the code as fixed strings, otherwise the test fails. Write `en.json` first, then `de.json`. German uses "du" and "Mediaplayer". Log entries stay English.
 
-## Fehlerdiagnose (Karte 29, 2026-12-19)
-Nur in Test-HA geprüft, nicht am Gerät und nicht mit echten Playern.
-- **Grund:** `check_player` in strategy.py ergibt eine Strategie oder einen `SkipReason`. Dessen Wert ist zugleich der Text im Protokoll (INFO, „not played on“). `choose_strategy` gibt weiter nur `SKIP` zurück.
-- **Optionen:** Abgelehnt wird nur, was nie geht (`UNSUPPORTED`: Gruppe, kein `PLAY_MEDIA`, `assumed_state`). Ausgeschaltete und nicht verfügbare Player bleiben wählbar, weil manche ihre Merkmale erst eingeschaltet melden.
-- **Reparaturhinweis:** `async_check_support` in target.py prüft bei jeder Antwort. `media_player_unsupported` oder, falls nur die Lautstärke nicht setzbar ist, `media_player_no_volume`. Beide teilen eine Hinweis-ID. Er verschwindet bei der nächsten Antwort, die der Player grundsätzlich spielen kann, und beim Entladen. Warteschlange, Pause und Ähnliches stehen nur im Protokoll, weil sie vom Moment abhängen.
-- **Verbindung:** Eigene Protokolltexte für fremde URL (Netzwerkeinstellungen), keinen Start in `START_TIMEOUT` (Player erreicht die interne URL nicht), Voice PE offline und Voice PE ohne VoicePort-Firmware. Fehler und Wartezeit nennen jetzt den Player.
-- **Diagnosedaten:** diagnostics.py nimmt nur einzeln aufgezählte Werte auf, nie ganze Zustände. Von Medien nur, ob ID, Dauer und Position vorhanden sind, freie Inhaltstypen als `other`. Ohne MAC, Titel, Quelle und Namen des Geräts, die Entitäts-ID des Players ist enthalten. Neue Felder nur so ergänzen.
-- **Protokoll:** Von Ausnahmen nur der Typ, nie Text oder Traceback, denn sie können die URL enthalten. HA selbst schreibt Busereignisse samt URL auf DEBUG, das kann VoicePort nicht verhindern (README, 33).
-- **Grenze:** Mit Original-Firmware kommen keine Ereignisse, also auch keine Meldung. Erkennbar nur in den Diagnosedaten (`has_voiceport_firmware`).
+## Troubleshooting (card 29, 2026-12-19)
+Only checked in a test HA, not on the device and not with real players.
+- **Reason:** `check_player` in strategy.py returns a strategy or a `SkipReason`. Its value is also the text in the log (INFO, "not played on"). `choose_strategy` still only returns `SKIP`.
+- **Options:** Only what never works is rejected (`UNSUPPORTED`: group, no `PLAY_MEDIA`, `assumed_state`). Players that are off or unavailable stay selectable, because some only report their features when on.
+- **Repair issue:** `async_check_support` in target.py checks with every response. `media_player_unsupported` or, if only the volume cannot be set, `media_player_no_volume`. Both share one issue ID. It disappears with the next response that the player can play in principle, and when unloading. Queue, pause and similar are only in the log because they depend on the moment.
+- **Connection:** Own log texts for a foreign URL (network settings), no start within `START_TIMEOUT` (player cannot reach the internal URL), Voice PE offline and Voice PE without VoicePort firmware. Errors and waiting time now name the player.
+- **Diagnostics:** diagnostics.py only includes individually listed values, never whole states. For media only whether ID, duration and position are present, free content types as `other`. Without MAC, title, source and device name, the entity ID of the player is included. Only add new fields this way.
+- **Log:** Only the type of exceptions, never text or traceback, because they can contain the URL. HA itself writes bus events including the URL at DEBUG, which VoicePort cannot prevent (README, 33).
+- **Limit:** With the original firmware no events arrive, so no message either. Only visible in the diagnostics (`has_voiceport_firmware`).
 
-## CI: hassfest (Karte 30, 2026-12-19)
-Quellen: F (erneut geprüft, Stand unverändert) und [actions/checkout](https://github.com/actions/checkout) v7.0.1, 2026-07-20.
-- **Ort:** `.github/workflows/hassfest.yml`. Läuft bei Push, PR, täglich 04:23 UTC und von Hand.
-- **Rechte:** Auf oberster Ebene keine (`permissions: {}`), der Job erhält nur `contents: read` für das Auschecken. `persist-credentials: false`, keine Secrets, kein `pull_request_target`.
-- **Feste Stände:** Beide Actions sind per Commit-SHA festgelegt. Das hassfest-Image lädt die Action ohne Tag, neue HA-Regeln greifen also ohne Änderung hier. Ein roter täglicher Lauf kann daher von HA kommen. Die SHAs vor einem Release von Hand abgleichen.
-- **Lokal geprüft:** `tests/test_workflows.py` (Rechte, SHAs, Auslöser, gilt auch für weitere Workflows) und einmalig das [JSON-Schema für Workflows](https://json.schemastore.org/github-workflow.json), ohne Fehler.
-- **Nicht geprüft:** hassfest selbst. Docker lief lokal nicht, und der Ordner ist kein Git-Repository. Der externe Lauf steht unter „HACS: externe Schritte“.
+## CI: hassfest (card 30, 2026-12-19)
+Sources: F (checked again, unchanged) and [actions/checkout](https://github.com/actions/checkout) v7.0.1, 2026-07-20.
+- **Location:** `.github/workflows/hassfest.yml`. Runs on push, PR, daily at 04:23 UTC and by hand.
+- **Permissions:** None at the top level (`permissions: {}`), the job only gets `contents: read` for the checkout. `persist-credentials: false`, no secrets, no `pull_request_target`.
+- **Pinned versions:** Both actions are pinned by commit SHA. The action loads the hassfest image without a tag, so new HA rules apply without a change here. A red daily run can therefore come from HA. Compare the SHAs by hand before a release.
+- **Checked locally:** `tests/test_workflows.py` (permissions, SHAs, triggers, also applies to further workflows) and once the [JSON schema for workflows](https://json.schemastore.org/github-workflow.json), without errors.
+- **Not checked:** hassfest itself. Docker was not running locally, and the folder is not a Git repository. The external run is under "HACS: external steps".
 
-## CI: HACS (Karte 31, 2026-12-19)
-Quellen: A und V, erneut geprüft, Stände unverändert.
-- **Ort:** `.github/workflows/hacs.yml`, täglich 04:38 UTC, sonst Auslöser und Rechte wie hassfest. Kein `ignore`.
-- **Kein Checkout:** Die Action liest das Repository über die GitHub-API, geprüft wird also der gepushte Stand. `comment: "false"`, damit die Action kein Schreibrecht auf PRs braucht.
-- **Fester Stand:** SHA 1ebf01c408, neuer als Tag 22.5.0. Das Image `main` bleibt beweglich.
-- **Rot, solange das Repo privat ist:** Die Action bricht dann absichtlich ab. Der Workflow überspringt das nicht. Danach fehlen noch Lizenz, Beschreibung und Topics.
-- **Mindestversion 2026.12.2:** Einzige getestete HA-Version. Senken erst nach Tests mit einer älteren Version, Untergrenze 2026.3 wegen `brand/`.
-- **Symbol:** Eigene Grafik, Quelle `docs/icon.svg`. Neu erzeugen: `rsvg-convert -w 256 -h 256 docs/icon.svg -o custom_components/voiceport/brand/icon.png`, ebenso mit 512 für `icon@2x.png`.
-- **Nicht geprüft:** Der Original-Prüfcode von HACS lief lokal nicht, seine Regeln sind gelesen und in `tests/test_hacs.py` nachgebildet. `hacs.yml` ist seit Karte 32 auch gegen das GitHub-JSON-Schema geprüft.
+## CI: HACS (card 31, 2026-12-19)
+Sources: A and V, checked again, unchanged.
+- **Location:** `.github/workflows/hacs.yml`, daily at 04:38 UTC, otherwise triggers and permissions as hassfest. No `ignore`.
+- **No checkout:** The action reads the repository through the GitHub API, so the pushed state is checked. `comment: "false"`, so that the action needs no write permission for PRs.
+- **Pinned version:** SHA 1ebf01c408, newer than tag 22.5.0. The image `main` stays movable.
+- **Red as long as the repo is private:** The action then aborts on purpose. The workflow does not skip this. After that, license, description and topics are still missing.
+- **Minimum version 2026.12.2:** The only tested HA version. Only lower it after tests with an older version, lower limit 2026.3 because of `brand/`.
+- **Icon:** Own graphic, source `docs/icon.svg`. Generate again: `rsvg-convert -w 256 -h 256 docs/icon.svg -o custom_components/voiceport/brand/icon.png`, likewise with 512 for `icon@2x.png`.
+- **Not checked:** The original validation code of HACS did not run locally, its rules were read and reproduced in `tests/test_hacs.py`. Since card 32 `hacs.yml` is also checked against the GitHub JSON schema.
 
-## CI: Tests (Karte 32, 2026-12-19)
-Quelle: [astral-sh/setup-uv](https://github.com/astral-sh/setup-uv) v10.4.2, 2026-12-03.
-- **Ort:** `.github/workflows/tests.yml`, täglich 04:53 UTC, sonst Auslöser und Rechte wie hassfest.
-- **Gleicher Befehl:** Der Workflow führt den ersten Befehlsblock aus `tests/README.md` wortgleich aus. `test_tests_run_like_local` schlägt fehl, sobald beide abweichen. Befehle also immer an beiden Stellen ändern.
-- **HA-Version:** Nur 2026.12.2, gesperrt mit Hashes in `tests/requirements.txt`. Das ist zugleich die Mindestversion in `hacs.json`. Neue HA-Versionen prüft die CI nicht von selbst, Wechsel siehe `tests/README.md`.
-- **uv:** Fest auf 0.10.4, der lokal geprüften Version. Kein Cache, damit jeder Lauf leer beginnt.
-- **Lokal geprüft:** Die drei Befehle in einer sauberen Kopie ohne `.venv` (macOS) und alle drei Workflows gegen das JSON-Schema von GitHub.
-- **Nicht geprüft:** Lauf unter Linux. Docker lief lokal nicht, und der Ordner ist kein Git-Repository. Fehlende Systempakete würden erst auf GitHub auffallen.
-- **Keine Abdeckungsschwelle in der CI:** Am 2026-12-19 fehlen zwei Zeilen (`announce.py` 61, `satellite.py` 49). `config_flow.py` steht bei 100 %.
+## CI: tests (card 32, 2026-12-19)
+Source: [astral-sh/setup-uv](https://github.com/astral-sh/setup-uv) v10.4.2, 2026-12-03.
+- **Location:** `.github/workflows/tests.yml`, daily at 04:53 UTC, otherwise triggers and permissions as hassfest.
+- **Same command:** The workflow runs the first command block from `tests/README.md` word for word. `test_tests_run_like_local` fails as soon as they differ. So always change commands in both places.
+- **HA version:** Only 2026.12.2, locked with hashes in `tests/requirements.txt`. This is also the minimum version in `hacs.json`. CI does not check new HA versions by itself, for changing see `tests/README.md`.
+- **uv:** Fixed to 0.10.4, the locally checked version. No cache, so that every run starts empty.
+- **Checked locally:** The three commands in a clean copy without `.venv` (macOS) and all three workflows against the JSON schema of GitHub.
+- **Not checked:** Run on Linux. Docker was not running locally, and the folder is not a Git repository. Missing system packages would only show on GitHub.
+- **No coverage threshold in CI:** On 2026-12-19 two lines are missing (`announce.py` 61, `satellite.py` 49). `config_flow.py` is at 100%.
 
-## Installationsanleitung (Karte 33, 2026-12-19)
-Quellen: [Marketplace in HA](https://www.home-assistant.io/integrations/marketplace/), [HA 2026.11](https://www.home-assistant.io/blog/2026/11/04/release-202611/), [HACS](https://www.hacs.xyz/docs/use/repositories/dashboard/), ESPHome 2026.6.0 (Quellcode), abgerufen 2026-12-19.
-- **HACS heißt jetzt Marketplace:** Seit HA 2026.11 ist HACS in HA eingebaut und lässt sich dort nicht mehr getrennt installieren. Da VoicePort 2026.12.2 verlangt, beschreibt die README nur den Marketplace. `hacs.json` und öffentliches Repo bleiben Pflicht, eigene Repos brauchen ein verbundenes GitHub-Konto.
-- **Folge für 34, 35 und 37:** Die HACS-Regeln oben stammen aus der HACS-Doku. Abgleich mit dem Marketplace: siehe „Pakete“. Deutsche Menütexte seit Karte 35 in HA 2026.12.2 abgelesen („HA-Abnahme“). Laut Doku öffnet ein HACS-Link den Marketplace, mit diesem Repo erst nach Veröffentlichung prüfbar.
-- **Reihenfolge:** Testansage (`tts.speak`), Integration, Firmware. Beim Entfernen umgekehrt. Ohne Integration wäre die VoicePort-Firmware stumm.
-- **Kein Test über `assist_satellite.announce`:** Entfällt mit dieser Firmware (audio.md).
-- **`--device SERIAL`:** Beschränkt das Flashen auf USB, damit kein anderes Gerät im Netz getroffen wird.
-- **Einstellungen nach dem Flashen:** Laut Quellcode liegt `nvs` hinter den App-Partitionen und der HA-Schlüssel dort unter fester Kennung. WLAN-Daten aus der App haben eine andere Kennung als die aus `secrets.yaml`. **Am Gerät widerlegt (36):** Von 2026.9.2 kommend wird `nvs` beim ersten Start gelöscht, siehe firmware/README.md, „Rückweg“.
-- **Nachweis:** `tests/test_readme.py` (Verweise, Abschnitte, Versionen, Namen, Firmware-Befehle). Nichts davon in einem leeren HA, mit Player oder am Gerät ausgeführt.
+## Installation guide (card 33, 2026-12-19)
+Sources: [Marketplace in HA](https://www.home-assistant.io/integrations/marketplace/), [HA 2026.11](https://www.home-assistant.io/blog/2026/11/04/release-202611/), [HACS](https://www.hacs.xyz/docs/use/repositories/dashboard/), ESPHome 2026.6.0 (source code), retrieved 2026-12-19.
+- **HACS is now called Marketplace:** Since HA 2026.11 HACS is built into HA and can no longer be installed separately there. Since VoicePort requires 2026.12.2, the README only describes the Marketplace. `hacs.json` and a public repo remain required, custom repos need a connected GitHub account.
+- **Consequence for 34, 35 and 37:** The HACS rules above are from the HACS docs. Comparison with the Marketplace: see "Packages". German menu texts read in HA 2026.12.2 since card 35 ("HA acceptance"). According to the docs a HACS link opens the Marketplace, with this repo this can only be checked after publication.
+- **Order:** Test announcement (`tts.speak`), integration, firmware. Reversed when removing. Without the integration the VoicePort firmware would be silent.
+- **No test through `assist_satellite.announce`:** Not available with this firmware (audio.md).
+- **`--device SERIAL`:** Limits flashing to USB so that no other device on the network is hit.
+- **Settings after flashing:** According to the source code `nvs` is behind the app partitions and the HA key is there under a fixed identifier. Wi-Fi credentials from the app have a different identifier than those from `secrets.yaml`. **Disproved on the device (36):** Coming from 2026.9.2, `nvs` is erased on the first start, see firmware/README.md, "Back to the original firmware".
+- **Evidence:** `tests/test_readme.py` (links, sections, versions, names, firmware commands). Nothing of this was carried out in an empty HA, with a player or on the device.
 
-## Pakete (Karte 34, 2026-12-19)
-Quelle: Marketplace-Code in HA 2026.12.2 (`homeassistant/components/marketplace`, `repositories/base.py`, `repositories/integration.py`, `utils/validate.py`), lokal gelesen.
-- **Keine zusätzlichen Paketregeln gefunden:** Der Marketplace liest aus `hacs.json` dieselben Schlüssel und verlangt die Datei im Stamm. Nach dem Entpacken prüft er `manifest.json` (Domain, ladbare Version). Beides ist erfüllt.
-- **Bau:** `python tools/package.py` schreibt nach `dist/` (in `.gitignore`). Veröffentlicht nichts. Gleicher Inhalt und gleiche Python-Umgebung ergeben dieselben Bytes.
-- **`voiceport.zip`:** Inhalt von `custom_components/voiceport/` ohne Überordner, so wie `zip_release` ihn erwartet. Von Hand nach `custom_components/voiceport/` entpacken.
-- **`voiceport-firmware.zip`:** Nur Quellen und Doku, einzeln benannt in `FIRMWARE_FILES`. Neue Firmwaredateien dort eintragen. Kein fertiges Abbild, denn es enthielte WLAN-Daten (firmware/README.md).
-- **`zip_release` bleibt aus:** Der Marketplace lädt dann das Repository-Archiv und entnimmt nur `custom_components/voiceport/`. So hängt die Installation nicht an einem Release-Anhang, der fehlen könnte.
-- **Release-Schema:** Ein GitHub-Release je Version für beide Teile, Tag gleich der Version im Manifest (`0.1.0`, ohne `v`), beide Archive als Anhang. `version` im Manifest und `voiceport_version` müssen gleich sein, sonst bricht der Bau ab. Veröffentlichen nur durch Daniel (37).
-- **Secrets:** Unerwartete Dateitypen in der Integration und Funde der Mustersuche (`SECRETS`) brechen den Bau ab. Die Suche erkennt nur bekannte Muster.
-- **Lizenz:** Die `LICENSE` im Stamm kommt automatisch in beide Archive.
-- **Nachweis:** `tests/test_package.py`: Inhalt, Trennung, Import aller Module aus dem entpackten Archiv in eigenem Prozess, Entnahme mit dem Code des Marketplace aus einem nachgebildeten Repository-Archiv. Das entpackte Firmware-Archiv ergibt mit Beispielwerten und `esphome config` (2026.6.0) „Configuration is valid!“, nicht kompiliert und nicht geflasht.
-- **Nicht geprüft:** Installation über die Marketplace-Oberfläche und von GitHub, erst mit öffentlichem Repo möglich.
+## Packages (card 34, 2026-12-19)
+Source: Marketplace code in HA 2026.12.2 (`homeassistant/components/marketplace`, `repositories/base.py`, `repositories/integration.py`, `utils/validate.py`), read locally.
+- **No additional package rules found:** The Marketplace reads the same keys from `hacs.json` and requires the file in the root. After unpacking it checks `manifest.json` (domain, loadable version). Both are fulfilled.
+- **Build:** `python tools/package.py` writes to `dist/` (in `.gitignore`). Publishes nothing. The same content and the same Python environment give the same bytes.
+- **`voiceport.zip`:** Content of `custom_components/voiceport/` without a parent folder, as `zip_release` expects it. Unpack by hand to `custom_components/voiceport/`.
+- **`voiceport-firmware.zip`:** Only sources and docs, named individually in `FIRMWARE_FILES`. Add new firmware files there. No finished image, because it would contain Wi-Fi credentials (firmware/README.md).
+- **`zip_release` stays off:** The Marketplace then loads the repository archive and only takes `custom_components/voiceport/`. So the installation does not depend on a release attachment that could be missing.
+- **Release scheme:** One GitHub release per version for both parts, tag same as the version in the manifest (`0.1.0`, without `v`), both archives attached. `version` in the manifest and `voiceport_version` must be equal, otherwise the build aborts. Publishing only by Daniel (37).
+- **Secrets:** Unexpected file types in the integration and hits of the pattern search (`SECRETS`) abort the build. The search only detects known patterns.
+- **License:** The `LICENSE` in the root is automatically included in both archives.
+- **Evidence:** `tests/test_package.py`: content, separation, import of all modules from the unpacked archive in an own process, extraction with the Marketplace code from a simulated repository archive. With example values and `esphome config` (2026.6.0) the unpacked firmware archive gives "Configuration is valid!", not compiled and not flashed.
+- **Not checked:** Installation through the Marketplace UI and from GitHub, only possible with a public repo.
 
-## HA-Abnahme (Karte 35, 2026-12-19)
-Echtes HA Core 2026.12.2 (Python 3.14.3, macOS) in eigener Umgebung mit leerer Konfiguration, nur auf 127.0.0.1 und ohne Netzwerksuche. Weder Daniels HA noch der Voice PE waren beteiligt, nichts geflasht.
-- **Aufbau:** VoicePort 0.1.0 aus `dist/voiceport.zip`, inhaltsgleich mit dem Quellordner. Das Gerät war die Dialogprobe (`firmware/probe/dialog.yaml`, ESPHome 2026.6.0) als Programm auf dem Rechner mit echten Fristen und `project.name` des Voice PE, eingebunden über die echte ESPHome-Integration. STT, TTS und Player waren Testattrappen. Der Player lud die Antwort per HTTP und spielte sie 5 s zum Schein ab, kein Ton.
-- **Listener-Messung:** Eine Hilfsintegration zählte direkt in HA die VoicePort-Listener auf dem Ereignisbus, die Beobachter für Zustand und Registry sowie Tasks und Timer.
+## HA acceptance (card 35, 2026-12-19)
+Real HA Core 2026.12.2 (Python 3.14.3, macOS) in an own environment with an empty configuration, only on 127.0.0.1 and without network discovery. Neither Daniel's HA nor the Voice PE was involved, nothing flashed.
+- **Structure:** VoicePort 0.1.0 from `dist/voiceport.zip`, same content as the source folder. The device was the dialog probe (`firmware/probe/dialog.yaml`, ESPHome 2026.6.0) as a program on the computer with real time limits and the `project.name` of the Voice PE, integrated through the real ESPHome integration. STT, TTS and player were test dummies. The player loaded the response by HTTP and pretended to play it for 5 s, no sound.
+- **Listener measurement:** A helper integration counted the VoicePort listeners on the event bus, the observers for state and registry, and tasks and timers directly in HA.
 
-| Prüfung | Ergebnis |
+| Check | Result |
 | --- | --- |
-| Installation von Hand, Neustart | geladen, keine Fehler, nur der übliche Hinweis auf eine eigene Integration |
-| Einrichten | Eintrag angelegt. Falsches Gerät: `not_voice_pe`, zweiter Versuch: `already_configured`, unbekannter Player: `media_player_not_found` |
-| Listener mit Player | 2 am Bus, 3 Beobachter, 0 Tasks, 0 Timer |
-| Frage ohne Musik | Antwort bei 45 %, danach 22 %, Satellit bereit, Gerät meldet `finished` |
-| Frage mit Musik | Pause, Antwort bei 45 %, dasselbe Medium an alter Stelle bei 22 % |
-| Stopp am Gerät | Musik zurück, Gerät meldet `stopped` |
-| Neu laden während der Antwort, danach 20-mal | Player wiederhergestellt, Listener unverändert |
-| Deaktivieren | alles 0 |
-| HA beenden während der Antwort | Player vor dem Ende wiederhergestellt. Das Gerät wurde dabei ebenfalls beendet, die Endmeldung ist hier daher nicht belegt |
-| Neustart, Gerät aus | Eintrag geladen, Player und 45 % erhalten, Gerät verbindet sich später wieder |
-| Player umbenannt, deaktiviert, wieder da | Eintrag folgt, Reparaturhinweis erscheint und verschwindet |
-| Entfernen während der Antwort | Player wiederhergestellt, alles 0, Entität und Hinweise weg, ESPHome-Gerät bleibt |
-| Frage ohne Integration | keine Wiedergabe, Gerät nach Ablauf der Frist wieder bereit |
-| Voice PE in ESPHome entfernt und neu hinzugefügt | `setup_retry` mit 0 Listenern, nach „Neu laden“ antwortet er wieder |
-| Entfernen über die Oberfläche, Ordner gelöscht, Neustart | alles 0, keine Meldung zu VoicePort im Protokoll |
+| Installation by hand, restart | loaded, no errors, only the usual notice about a custom integration |
+| Setup | entry created. Wrong device: `not_voice_pe`, second attempt: `already_configured`, unknown player: `media_player_not_found` |
+| Listeners with player | 2 on the bus, 3 observers, 0 tasks, 0 timers |
+| Question without music | response at 45%, then 22%, satellite idle, device reports `finished` |
+| Question with music | pause, response at 45%, same media at the old position at 22% |
+| Stop on the device | music back, device reports `stopped` |
+| Reload during the response, then 20 times | player restored, listeners unchanged |
+| Disable | all 0 |
+| Shut down HA during the response | player restored before the end. The device was also shut down, so the final report is not proven here |
+| Restart, device off | entry loaded, player and 45% kept, device reconnects later |
+| Player renamed, disabled, back again | entry follows, repair issue appears and disappears |
+| Remove during the response | player restored, all 0, entity and issues gone, ESPHome device stays |
+| Question without the integration | no playback, device idle again after the limit |
+| Voice PE removed in ESPHome and added again | `setup_retry` with 0 listeners, after "Reload" it answers again |
+| Removal through the UI, folder deleted, restart | all 0, no message about VoicePort in the log |
 
-- **Verbleibt absichtlich:** Nach dem Entfernen bleibt bis zum Neustart ein leeres Warteschlangenobjekt (`voiceport_queue`) ohne Listener. HA selbst merkt sich gelöschte Entitäten.
-- **Datenschutz:** Im geprüften HA-Protokoll (VoicePort auf DEBUG, Rest INFO) stand keine TTS-Adresse. Der `recorder:`-Ausschluss aus der README wirkt: `esphome.voiceport_tts` fehlt in der Datenbank, `esphome.voiceport_stop` steht darin.
-- **README korrigiert:** „Einstellungen > Werkzeuge > Aktionen“ statt „Entwicklerwerkzeuge“, „Über Link hinzufügen“, „Diagnosedaten herunterladen“. Am Code war keine Änderung nötig.
-- **Nicht geprüft:** Installation über den Marketplace (nur Menü und Risikohinweis gesehen), echter Player, Ton, Sonos, HA OS.
+- **Stays on purpose:** After removal an empty queue object (`voiceport_queue`) without listeners stays until the restart. HA itself remembers deleted entities.
+- **Privacy:** The checked HA log (VoicePort at DEBUG, rest INFO) contained no TTS address. The `recorder:` exclusion from the README works: `esphome.voiceport_tts` is missing in the database, `esphome.voiceport_stop` is in it.
+- **German README corrected:** "Einstellungen > Werkzeuge > Aktionen" instead of "Entwicklerwerkzeuge", "Über Link hinzufügen", "Diagnosedaten herunterladen". No change to the code was needed.
+- **Not checked:** Installation through the Marketplace (only menu and warning seen), real player, sound, Sonos, HA OS.
 
 ## Release 0.5.0 (2026-12-19)
-Von Daniel beauftragt, vorgezogen aus Karte 37. Beim Release waren Karte 38 (Gerätetest) und folgende noch offen.
-- **Lizenz MIT:** Daniel hat die Wahl überlassen. Verträglich mit HA (Apache 2.0) und beiden ESPHome-Teilen (GPLv3, MIT), von GitHub erkannt und OSI-anerkannt. VoicePort enthält keinen Code dieser Projekte (Sichtprüfung). Pflichten für gebaute Firmware: firmware/README.md, „Lizenz“.
-- **Inhalt:** Ein Release für beide Teile, Tag `0.5.0`, Anhänge `voiceport.zip` und `voiceport-firmware.zip`. Firmware nur als Quellen (WLAN-Daten, GPLv3).
-- **Karte 38 ist enthalten:** Code fertig und getestet, ab Werk aus, beim Release am Gerät noch nicht geprüft. Steht so im Release-Text und in der README von 0.5.0. Seit dem Gerätetest (siehe „Musik beim Zuhören“) ist der Hinweis in der README auf `main` entfernt.
-- **SHA-256:** Das GitHub-Repository nutzt SHA-256 als Git-Format. Klonen mit aktuellem Git geht ohne Zutun, ein neues lokales Repo braucht `git init --object-format=sha256`. Der Marketplace erkennt nur 40-stellige Commit-Kennungen als Commit (`utils/url.py`, `GIT_SHA`). Installation per Release-Tag ist davon nicht betroffen, die Auswahl eines einzelnen Commits vermutlich schon.
-- **Nächstes Release:** Version in manifest.json und firmware/voiceport.yaml heben, pushen, CI abwarten, `python tools/package.py`, `gh release create <Version> dist/voiceport.zip dist/voiceport-firmware.zip`.
-- **Nicht geprüft:** Installation über die Marketplace-Oberfläche.
+Requested by Daniel, brought forward from card 37. At the release, card 38 (device test) and following were still open.
+- **MIT license:** Daniel left the choice open. Compatible with HA (Apache 2.0) and both ESPHome parts (GPLv3, MIT), recognized by GitHub and OSI-approved. VoicePort contains no code from these projects (visual check). Obligations for built firmware: firmware/README.md, "License".
+- **Content:** One release for both parts, tag `0.5.0`, attachments `voiceport.zip` and `voiceport-firmware.zip`. Firmware only as sources (Wi-Fi credentials, GPLv3).
+- **Card 38 is included:** Code finished and tested, off by default, not yet checked on the device at the release. Stated so in the release text and in the README of 0.5.0. Since the device test (see "Music while listening") the note is removed from the README on `main`.
+- **SHA-256:** The GitHub repository uses SHA-256 as its Git format. Cloning with a current Git works without further steps, a new local repo needs `git init --object-format=sha256`. The Marketplace only recognizes 40-digit commit IDs as a commit (`utils/url.py`, `GIT_SHA`). Installation by release tag is not affected, selecting a single commit probably is.
+- **Next release:** Raise the version in manifest.json and firmware/voiceport.yaml, push, wait for CI, `python tools/package.py`, `gh release create <version> dist/voiceport.zip dist/voiceport-firmware.zip`. Release texts are in English.
+- **Not checked:** Installation through the Marketplace UI.
 
-## Gerätetest (Karte 36, 2026-12-19)
-Voice PE mit VoicePort 0.1.0 (ESPHome 2026.6.0), HA 2026.12.2, Sonos One („C Büro 2“), Sprachlautstärke 20 %, HA-Cloud für STT und TTS. Gehört hat Daniel, Zeiten aus HA-Protokoll und Pipeline-Läufen.
+## Device test (card 36, 2026-12-19)
+Voice PE with VoicePort 0.1.0 (ESPHome 2026.6.0), HA 2026.12.2, Sonos One ("C Büro 2"), speech volume 20%, HA Cloud for STT and TTS. Daniel listened, times from the HA log and pipeline runs.
 
-| Fall | Ergebnis | Messung |
+| Case | Result | Measurement |
 |---|---|---|
-| Ohne Musik | in Ordnung | Antwort 14:12:06 bis 14:12:13, laut genug |
-| Mit Musik | in Ordnung, Musik läuft weiter | Player bleibt `playing`. Ende der Frage erst nach 9,3 s Audio erkannt, ohne Musik 1,7 s |
-| Pausierte Musik | in Ordnung, bleibt pausiert | Player bleibt `paused` |
-| Abbruch per Taste | in Ordnung | Durchsage und Satellit enden 14:14:37 |
-| Folgefrage, erster Versuch | fehlgeschlagen | siehe unten |
-| Folgefrage, nach Änderung | in Ordnung | Antwort auf die Rückfrage erkannt (15:17:09), gleiche Konversation, Folgeantwort gespielt |
-| Ausfall: VoicePort-Eintrag deaktiviert | in Ordnung, still, rote LED | Frage 15:18:37, keine Durchsage am Lautsprecher, Gerät nach 5,0 s wieder bereit. Eintrag seit 15:19:42 wieder aktiv |
+| Without music | fine | response 14:12:06 to 14:12:13, loud enough |
+| With music | fine, music continues | player stays `playing`. End of the question only detected after 9.3 s of audio, without music 1.7 s |
+| Paused music | fine, stays paused | player stays `paused` |
+| Cancel with the button | fine | announcement and satellite end 14:14:37 |
+| Follow-up question, first attempt | failed | see below |
+| Follow-up question, after the change | fine | answer to the follow-up question recognized (15:17:09), same conversation, follow-up response played |
+| Failure: VoicePort entry disabled | fine, silent, red LED | question 15:18:37, no announcement on the speaker, device idle again after 5.0 s. Entry active again since 15:19:42 |
 
-- **Folgefrage:** Das Mikrofon öffnete von selbst mit derselben Konversation. Sprache kam erst nach 5,4 s, dann `stt-stream-failed`, rote LED. Vermutung, nicht belegt: Die Cloud-Erkennung bricht nach rund 5 s Stille am Anfang ab.
-- **Ende einer Sonos-Ansage:** Mit `audioClipStatus` direkt am Lautsprecher gemessen: `DONE` 0,1 s nach der Länge der Datei (drei Läufe, WAV 2,89 s). Neu erzeugte TTS beginnt bis 0,9 s später. Die Zugabe von 3 s war also zu lang, jetzt 1 s. Im Nachtest schwankte das: Einmal meldete VoicePort das Ende 0,8 s vor `DONE`, einmal 0,4 s danach. Das Mikrofon kann also kurz vor dem Ende der Durchsage aufgehen. Im Test störte das nicht. Sicher wäre nur die Endmeldung des Lautsprechers.
-- **Nicht geprüft:** Ausfall von Home Assistant oder des Players selbst, andere Player als Sonos, Rückweg zur Original-Firmware, ob die Stimme gezielt Stopp-Wort oder Wake Word auslösen kann (in den Testläufen kam es nicht vor).
-- **Wake Word:** Nach dem Flashen gilt „Okay Nabu“, damals in HA nicht wählbar (firmware/audio.md, „Folgen ohne Player“, 2). Lösung: Karte 39.
-- **Musik beim Zuhören:** VoicePort senkt oder pausiert die Musik nach dem Aktivierungswort nicht, das ist nicht vorgesehen. Folge ist das späte Ende der Frage. Daniel möchte sie beim Zuhören leiser, optional schaltbar: Karte 38, siehe unten.
+- **Follow-up question:** The microphone opened by itself with the same conversation. Speech only came after 5.4 s, then `stt-stream-failed`, red LED. Assumption, not proven: cloud recognition aborts after about 5 s of silence at the beginning.
+- **End of a Sonos announcement:** Measured directly on the speaker with `audioClipStatus`: `DONE` 0.1 s after the length of the file (three runs, WAV 2.89 s). Newly generated TTS starts up to 0.9 s later. The margin of 3 s was therefore too long, now 1 s. In the follow-up test this varied: once VoicePort reported the end 0.8 s before `DONE`, once 0.4 s after. So the microphone can open shortly before the end of the announcement. It did not cause problems in the test. Only the final report of the speaker would be certain.
+- **Not checked:** Failure of Home Assistant or the player itself, players other than Sonos, way back to the original firmware, whether the voice can specifically trigger the stop word or wake word (it did not happen in the test runs).
+- **Wake word:** After flashing it is "Okay Nabu", at that time not selectable in HA (firmware/audio.md, "Consequences without a player", 2). Solution: card 39.
+- **Music while listening:** VoicePort does not lower or pause the music after the wake word, this is not provided for. The consequence is the late end of the question. Daniel wants it quieter while listening, optionally switchable: card 38, see below.
 
-## Musik beim Zuhören (Karte 38, 2026-12-19)
-In Test-HA mit nachgebildetem Player und am Gerät mit Daniel geprüft (Messung am Ende des Abschnitts).
-- **Ort:** ducking.py. `async_duck_while_listening` beobachtet die Satelliten-Entität, `PlayerDucking` ändert den Pegel. Eine Instanz je Player in `hass.data[DATA_DUCKING]`, gemeinsam für alle Einträge: Sonst hielte ein zweiter Satellit den gesenkten Pegel für den alten.
-- **Schalter:** `entry.options["duck_music"]` (`CONF_DUCK_MUSIC`), bei neuen Einträgen seit 0.7.0 an (Wunsch von Daniel, 2026-12-20). Einträge mit gewähltem Player behalten ihren Wert, ohne Wert gilt aus. Ändern lädt den Eintrag neu.
-- **Auslöser:** Zustand `listening` des Satelliten, von HA ab Beginn der Spracherkennung bis zur Verarbeitung gemeldet. Jeder andere Zustand stellt zurück, auch Abbruch, Fehler und `unavailable`. Rückfragen sind ein neues `listening`. Spätestens nach 60 s kommt der Pegel zurück (`MAX_LISTENING`).
-- **Pegel:** 30 % des alten Werts (`DUCK_FACTOR`), mindestens 1 %. Beispiel: 22 % wird 7 %. Auch bei Sonos per `volume_set`.
-- **Unberührt:** Player spielt nicht, ist stumm, meldet keinen Pegel oder ist schon bei 1 %, kann `VOLUME_SET` nicht, ist eine HA-Gruppe oder hat einen angenommenen Zustand.
-- **Vor der Antwort:** `async_release` läuft vor dem Erfassen des Players und wartet höchstens 10 s auf den alten Pegel, auch wenn ihn ein anderer Eintrag gesenkt hat. Gesenkt wird nur mit dem Lock der Warteschlange, also nie während einer Antwort. Hört danach noch ein zweiter Satellit zu, bleibt die Musik für ihn laut.
-- **Benutzereingriff:** `VolumeWatch` wie bei der Rückkehr. Eine gewählte Lautstärke bleibt, eine Stummschaltung auch.
-- **Fehler:** Zurückgestellt wird bis zu zweimal, jeweils mit 5 s Warten auf die Meldung des Players. Fällt der Player leise aus, folgt der Pegel nach seiner Rückkehr, höchstens 10 Minuten lang. Beim Beenden von HA wird ebenfalls zurückgestellt.
-- **Grenzen:** Stürzt HA beim Zuhören ab, bleibt die Musik leise. Ebenso, wenn beide Versuche scheitern (Warnung im Protokoll). Musik, die erst während des Zuhörens startet, wird nicht gesenkt.
-- **Nachweis:** `tests/test_ducking.py` (35 Fälle) für an, aus, keine Musik, Abbruch, Fehler, Benutzereingriff, Rückfrage, Antwort und zwei Satelliten.
-- **Gerätetest (15:40 bis 15:42):** Sonos One, HA 2026.12.2, kurz nach einem Neustart von HA. Daniel: alles in Ordnung. Zeiten aus HA-Verlauf und Pipeline-Läufen, sie zeigen, wann HA den neuen Pegel meldet:
+## Music while listening (card 38, 2026-12-19)
+Checked in a test HA with a simulated player and on the device with Daniel (measurement at the end of the section).
+- **Location:** ducking.py. `async_duck_while_listening` observes the satellite entity, `PlayerDucking` changes the volume. One instance per player in `hass.data[DATA_DUCKING]`, shared by all entries: otherwise a second satellite would take the lowered volume for the old one.
+- **Switch:** `entry.options["duck_music"]` (`CONF_DUCK_MUSIC`), on for new entries since 0.7.0 (Daniel's request, 2026-12-20). Entries with a selected player keep their value, without a value it is off. Changing it reloads the entry.
+- **Trigger:** State `listening` of the satellite, reported by HA from the start of speech recognition until processing. Any other state restores, including cancellation, errors and `unavailable`. Follow-up questions are a new `listening`. The volume returns after 60 s at the latest (`MAX_LISTENING`).
+- **Volume:** 30% of the old value (`DUCK_FACTOR`), at least 1%. Example: 22% becomes 7%. With Sonos too through `volume_set`.
+- **Untouched:** The player is not playing, is muted, reports no volume or is already at 1%, cannot do `VOLUME_SET`, is an HA group or has an assumed state.
+- **Before the response:** `async_release` runs before the player is captured and waits at most 10 s for the old volume, even if another entry lowered it. Lowering only happens with the lock of the queue, so never during a response. If a second satellite is still listening afterwards, the music stays loud for it.
+- **User changes:** `VolumeWatch` as with the restore. A chosen volume stays, a mute too.
+- **Errors:** Restoring is tried up to twice, each time waiting 5 s for the player's report. If the player fails while quiet, the volume follows after its return, for at most 10 minutes. It is also restored when HA shuts down.
+- **Limits:** If HA crashes while listening, the music stays quiet. Likewise if both attempts fail (warning in the log). Music that only starts while listening is not lowered.
+- **Evidence:** `tests/test_ducking.py` (35 cases) for on, off, no music, cancellation, errors, user changes, follow-up question, response and two satellites.
+- **Device test (15:40 to 15:42):** Sonos One, HA 2026.12.2, shortly after a restart of HA. Daniel: everything fine. Times from HA history and pipeline runs, they show when HA reports the new volume:
 
-| Fall | Pegel | leiser nach `listening` | zurück nach dessen Ende |
+| Case | Volume | quieter after `listening` | back after its end |
 |---|---|---|---|
-| Erste Frage, Spracherkennung fehlgeschlagen (`stt-stream-failed`) | 10 → 3 → 10 % | 5,8 s | 3,1 s |
-| Frage mit Musik, beantwortet | 23 → 7 → 23 % | 2,7 s | 1,5 s, 3,0 s vor dem Ende der Verarbeitung |
-| Abbruch beim Zuhören | 10 → 3 → 10 % | 0,6 s | 0,5 s |
-| Musik pausiert, zwei Läufe | unverändert 10 %, bleibt pausiert | | |
+| First question, speech recognition failed (`stt-stream-failed`) | 10 → 3 → 10% | 5.8 s | 3.1 s |
+| Question with music, answered | 23 → 7 → 23% | 2.7 s | 1.5 s, 3.0 s before the end of processing |
+| Canceled while listening | 10 → 3 → 10% | 0.6 s | 0.5 s |
+| Music paused, two runs | unchanged 10%, stays paused | | |
 
-- **Ende der Frage:** Mit leiser Musik nach 5,5 s Audio erkannt (Karte 36 mit lauter Musik: 9,3 s). Je ein Lauf, andere Sätze, also nur ein Anhaltspunkt.
-- **Am Gerät nicht belegt:** Rückfrage. In den ausgewerteten Läufen mit Musik gab es keine (`continue_conversation` war `false`). Sie löst dasselbe `listening` aus und ist automatisch getestet.
-- **Offen für Karte 40:** Das Absenken war anfangs langsam und wurde mit jedem Lauf schneller. Ursache nicht untersucht, HA war gerade erst neu gestartet.
+- **End of the question:** Detected after 5.5 s of audio with quiet music (card 36 with loud music: 9.3 s). One run each, different sentences, so only an indication.
+- **Not proven on the device:** Follow-up question. There was none in the evaluated runs with music (`continue_conversation` was `false`). It triggers the same `listening` and is tested automatically.
+- **Open for card 40:** Lowering was slow at first and got faster with every run. Cause not investigated, HA had only just been restarted.
 
-## Aktivierungswörter (Karte 39, 2026-12-19)
-Beide Felder der ESPHome-Integration über `wake_words.py`, Erklärung in firmware/audio.md, „Aktivierungswörter“. Daniel wollte zwei Wörter wie im Original.
-- **Vorversuch:** Ein eigenes Auswahlfeld in der Firmware war gebaut, geflasht, in HA wählbar und überstand einen Neustart des Geräts. Es ist verworfen und nicht mehr in der Firmware.
-- **Eingespielt:** 16:55 HA neu gestartet, Voice PE mit der Firmware ohne das Feld geflasht. Beide Felder sind verfügbar („keins“ und drei Wörter), das Zusatzfeld ist aus HA verschwunden.
-- **Zwei Wörter:** „Hey Jarvis“ und „Okay Nabu“ gewählt, das Gerät meldet beide als aktiv (`assist_satellite/get_configuration`).
-- **Befund:** Waren die Felder vorher nie verfügbar, zeigte das erste „keins“, obwohl „Hey Jarvis“ aktiv war. `wake_words.py` fragt in diesem Fall jetzt ein zweites Mal, dann übernimmt ESPHome das aktive Wort. Nur automatisch getestet, in Daniels HA ab dem nächsten Neustart geladen.
-- **Sprachtest (17:27 bis 17:28):** Nach dem Neustart des Geräts reagierten laut Daniel beide Wörter. HA zeigt dazu zwei beantwortete Anfragen am Voice PE. Die erste Frage verstand die Cloud-Erkennung falsch („This is“), die zweite richtig. Dazwischen öffnete das Gerät wegen der Rückfrage des Assistenten das Mikrofon, nach 2 s endete dieser Lauf.
-- **Nicht am Gerät geprüft:** „keins“ im zweiten Feld und ob das zweite Wort „Assistent 2“ startet. Bei Daniel sind beide derzeit derselbe Assistent (EnhancedGPT, „Bevorzugt“), und HA protokolliert das gesprochene Wort nicht.
+## Wake words (card 39, 2026-12-19)
+Both fields of the ESPHome integration through `wake_words.py`, explanation in firmware/audio.md, "Wake words". Daniel wanted two words as in the original.
+- **Preliminary attempt:** An own select field in the firmware was built, flashed, selectable in HA and survived a restart of the device. It was rejected and is no longer in the firmware.
+- **Installed:** 16:55 HA restarted, Voice PE flashed with the firmware without the field. Both fields are available ("No wake word" and three words), the additional field has disappeared from HA.
+- **Two words:** "Hey Jarvis" and "Okay Nabu" selected, the device reports both as active (`assist_satellite/get_configuration`).
+- **Finding:** If the fields had never been available before, the first one showed "No wake word" although "Hey Jarvis" was active. In this case `wake_words.py` now asks a second time, then ESPHome adopts the active word. Only tested automatically, loaded in Daniel's HA from the next restart.
+- **Speech test (17:27 to 17:28):** After the restart of the device both words responded according to Daniel. HA shows two answered requests on the Voice PE for this. Cloud recognition misunderstood the first question ("This is"), the second correctly. In between, the device opened the microphone because of the assistant's follow-up question, this run ended after 2 s.
+- **Not checked on the device:** "No wake word" in the second field and whether the second word starts "Assistant 2". With Daniel both are currently the same assistant (EnhancedGPT, "Preferred"), and HA does not log the spoken word.
 
 ## Release 0.6.0 (2026-12-19)
-Von Daniel beauftragt, nach den bestandenen Prüfungen der Karten 38 und 39.
-- **Inhalt:** Zwei Aktivierungswörter (Karte 39), Anleitungen auf aktuellem Stand, neuer README-Abschnitt „Aktualisieren“. Die Firmware unterscheidet sich von 0.5.0 nur in der Versionsnummer, neu flashen ist nicht nötig.
-- **Vorher geprüft:** 475 Tests lokal und auf GitHub, hassfest und HACS Action grün (Links unter „HACS: externe Schritte“), Firmware aus dem Archiv mit Beispielwerten: „Configuration is valid!“ (nicht kompiliert). HA 2026.12.2, Voice-PE-Basis 26.9.0 und die festen Stände der Actions sind weiterhin aktuell. Neu in der HACS-Doku ist eine Seite zum Umzug in den Marketplace (Commit 4f06a5bd11), nicht auf neue Regeln durchgesehen.
-- **Marketplace:** Repository in Daniels HA (2026.12.2, HA OS) als Integration hinzugefügt und 0.6.0 installiert, gesteuert über die Schnittstelle statt über die Oberfläche. Die automatische Erkennung nennt für das Repo „integration“ und „plugin“, gewählt ist Integration. Der Marketplace hat den von Hand kopierten Ordner (Manifest 0.1.0) ersetzt, der Inhalt ist gleich mit diesem Repo.
-- **Nach dem Neustart (17:43):** 0.6.0 ist geladen, der Marketplace meldet „installiert“. Eintrag, Player, Sprachlautstärke 20 %, „Musik beim Zuhören“ und beide Aktivierungswörter sind unverändert, der Voice PE ist verbunden (Firmware 0.5.0). Im Protokoll steht keine Meldung von VoicePort selbst.
-- **Nicht geprüft:** Sprachanfrage nach dem Neustart, Klickweg in der Oberfläche, Installation in leerem HA, Update von einer Marketplace-Version auf die nächste.
+Requested by Daniel, after the passed checks of cards 38 and 39.
+- **Content:** Two wake words (card 39), guides up to date, new README section on updating. The firmware only differs from 0.5.0 in the version number, flashing again is not necessary.
+- **Checked before:** 475 tests locally and on GitHub, hassfest and HACS Action green (links under "HACS: external steps"), firmware from the archive with example values: "Configuration is valid!" (not compiled). HA 2026.12.2, Voice PE base 26.9.0 and the pinned versions of the actions are still current. New in the HACS docs is a page about moving to the Marketplace (commit 4f06a5bd11), not reviewed for new rules.
+- **Marketplace:** Repository added as an integration in Daniel's HA (2026.12.2, HA OS) and 0.6.0 installed, controlled through the API instead of the UI. The automatic detection names "integration" and "plugin" for the repo, integration is selected. The Marketplace replaced the folder copied by hand (manifest 0.1.0), the content is the same as this repo.
+- **After the restart (17:43):** 0.6.0 is loaded, the Marketplace reports it as installed. Entry, player, speech volume 20%, "Lower music while listening" and both wake words are unchanged, the Voice PE is connected (firmware 0.5.0). The log contains no message from VoicePort itself.
+- **Not checked:** Voice request after the restart, click path in the UI, installation in an empty HA, update from one Marketplace version to the next.
 
-## Performance (Karte 40, 2026-12-19)
-Vor den Änderungen: HA 2026.12.2, Assistent „EnhancedGPT“ (eigener Agent, leitet an OpenAI weiter), HA-Cloud für STT und TTS, Sonos One. Zeiten aus HA-Verlauf und protokollierten Aktionen, 12 beantwortete Anfragen von 14:11 bis 17:28.
+## Performance (card 40, 2026-12-19)
+Before the changes: HA 2026.12.2, assistant "EnhancedGPT" (own agent, forwards to OpenAI), HA Cloud for STT and TTS, Sonos One. Times from HA history and logged actions, 12 answered requests from 14:11 to 17:28.
 
-| Abschnitt | Werte in s |
+| Section | Values in s |
 |---|---|
-| Erkannte Frage bis fertiger Antworttext (`processing` bis `responding`) | 2,3 bis 9,4, Median 4,4 |
-| `responding` bis Aufruf von `play_media` (11 Anfragen, einmal war VoicePort deaktiviert) | 0,08 bis 0,63 |
-| `play_media` bis Annahme durch Sonos (dieselben 11) | 0,02 bis 0,85, zweimal 1,6 und 2,7 |
-| Musik leiser: `listening` bis Aufruf von `volume_set` (3 Läufe) | unter 0,02 |
-| Musik leiser: Aufruf bis Meldung des neuen Pegels in HA | 5,8, 2,7, 0,6 |
+| Recognized question to finished response text (`processing` to `responding`) | 2.3 to 9.4, median 4.4 |
+| `responding` to call of `play_media` (11 requests, once VoicePort was disabled) | 0.08 to 0.63 |
+| `play_media` to acceptance by Sonos (the same 11) | 0.02 to 0.85, twice 1.6 and 2.7 |
+| Music quieter: `listening` to call of `volume_set` (3 runs) | under 0.02 |
+| Music quieter: call to report of the new volume in HA | 5.8, 2.7, 0.6 |
 
-- **Engpass:** Der Agent. VoicePort wartet auf `TTS_END`, also auf den ganzen Text.
-- **Streaming in HA:** Ab mehr als 60 Zeichen Antworttext meldet HA `tts_start_streaming` und die URL aus `RUN_START` liefert Ton, während der Text entsteht (`assist_pipeline/default_pipeline.py`, `STREAM_RESPONSE_CHARS`). HA-Cloud-TTS kann das. Das Original startet damit den internen Player, die VoicePort-Firmware wertet das Ereignis nicht aus. Aus dem Quellcode abgeleitet.
-- **Musik leiser:** VoicePort ruft die Aktion sofort auf. Die Verzögerung liegt dahinter, bei Sonos oder bei der Rückmeldung an HA. Wann es hörbar leiser wird, ist noch nicht gemessen.
-- **Folge für schnelleres Antworten:** `async_release` wartet vor jeder Antwort, bis HA den alten Pegel meldet (bis 10 s). Das fiel bisher nicht auf, weil der Agent länger brauchte.
+- **Bottleneck:** The agent. VoicePort waits for `TTS_END`, so for the whole text.
+- **Streaming in HA:** From more than 60 characters of response text HA reports `tts_start_streaming` and the URL from `RUN_START` delivers audio while the text is being created (`assist_pipeline/default_pipeline.py`, `STREAM_RESPONSE_CHARS`). HA Cloud TTS can do this. The original starts the internal player with it, the VoicePort firmware does not evaluate the event. Derived from the source code.
+- **Music quieter:** VoicePort calls the action immediately. The delay is behind it, at Sonos or in the report to HA. When it gets audibly quieter has not been measured yet.
+- **Consequence for faster responses:** Before every response `async_release` waits until HA reports the old volume (up to 10 s). This was not noticeable so far because the agent took longer.
 
-**Messrunde vorher** (Daniel, 17:53 bis 17:56, sechs Fragen ohne Auffälligkeit). Quellen: `assist_pipeline/pipeline_debug`, protokollierte Aktionen, `audioClipStatus` und `playerVolume` direkt am Lautsprecher (nur gelesen). Sekunden, Uhren von Mac und HA auf etwa 0,2 s gleich.
+**Measurement round before** (Daniel, 17:53 to 17:56, six questions without anything unusual). Sources: `assist_pipeline/pipeline_debug`, logged actions, `audioClipStatus` and `playerVolume` directly on the speaker (only read). Seconds, clocks of the Mac and HA equal to about 0.2 s.
 
-| Frage | Text erkannt bis erstes Textstück | bis `tts_start_streaming` | bis Text fertig | `play_media` bis Ton an der Box | Text erkannt bis Ton |
+| Question | Text recognized to first piece of text | to `tts_start_streaming` | to text finished | `play_media` to sound on the speaker | Text recognized to sound |
 |---|---|---|---|---|---|
-| Uhrzeit, ohne Musik | 3,29 | entfällt (17 Zeichen) | 3,55 | 1,16 | 4,86 |
-| Himmel, ohne Musik | 1,42 | 1,49 | 2,01 | 0,53 | 2,59 |
-| Lichter, ohne Musik | 2,48 | 2,61 | 3,53 | 1,50 | 5,27 |
-| Uhrzeit, mit Musik | 3,03 | entfällt | 3,27 | 0,58 | 4,05 |
-| Himmel, mit Musik | 1,68 | 1,71 | 2,52 | 0,57 | 3,25 |
-| Lichter, mit Musik | 2,70 | 2,78 | 3,02 | 1,85 | 5,08 |
+| Time, without music | 3.29 | not applicable (17 characters) | 3.55 | 1.16 | 4.86 |
+| Sky, without music | 1.42 | 1.49 | 2.01 | 0.53 | 2.59 |
+| Lights, without music | 2.48 | 2.61 | 3.53 | 1.50 | 5.27 |
+| Time, with music | 3.03 | not applicable | 3.27 | 0.58 | 4.05 |
+| Sky, with music | 1.68 | 1.71 | 2.52 | 0.57 | 3.25 |
+| Lights, with music | 2.70 | 2.78 | 3.02 | 1.85 | 5.08 |
 
-- **Größter Anteil:** der Agent. Selbst die Uhrzeit braucht über 3 s, weil er dafür zwei Runden dreht.
-- **Früher Start:** spart bei diesen kurzen Antworten rechnerisch höchstens 0,2 bis 1 s, bei langen mehr.
-- **Musik leiser:** Die Box ändert den Pegel 24 bis 52 ms nach `volume_set`. HA meldet ihn erst 0,3 bis 1,0 s später. Die 5,8 s oben waren die Meldung, nicht der Ton.
-- **Ende der Sprache:** In HA ist unter „Labs“ die neue Spracherkennung eingeschaltet (`stt_v2`, Soniox über Home Assistant Link, deckt Deutsch ab). Sie erkennt das Ende selbst (`requires_external_vad: false`). In allen sieben Läufen vom 2026-12-20 kam das Ende zusammen mit ihrem Text, nicht aus der „Sprechpausen-Erkennung“ (0,7 s bei „default“). Die frühere Schätzung, „aggressive“ spare 0,45 s, ist damit hinfällig. Daniel hat „aggressive“ abgelehnt. Wie lange nach dem letzten Wort das Ende erkannt wird, ist nicht gemessen.
-- **`finished`** kam zwischen 0,89 s zu früh und 0,56 s zu spät gegenüber dem echten Ende an der Box.
+- **Largest share:** the agent. Even the time takes over 3 s because it makes two rounds for it.
+- **Early start:** With these short responses it saves at most 0.2 to 1 s by calculation, more with long ones.
+- **Music quieter:** The speaker changes the volume 24 to 52 ms after `volume_set`. HA only reports it 0.3 to 1.0 s later. The 5.8 s above were the report, not the sound.
+- **End of speech:** In HA the new speech recognition is turned on under "Labs" (`stt_v2`, Soniox through Home Assistant Link, covers German). It detects the end itself (`requires_external_vad: false`). In all seven runs of 2026-12-20 the end came together with its text, not from the detection of finished speech (0.7 s with "default"). The earlier estimate that "aggressive" saves 0.45 s is therefore obsolete. Daniel rejected "aggressive". How long after the last word the end is detected has not been measured.
+- **`finished`** came between 0.89 s too early and 0.56 s too late compared with the real end on the speaker.
 
-**Maßnahmen**
+**Measures**
 
-| Maßnahme | Ort | Aktiv |
+| Measure | Where | Active |
 |---|---|---|
-| Antwort schon bei `tts_start_streaming` übergeben (firmware/audio.md, „Früher Start“) | Firmware | seit 2026-12-19, 18:10 |
-| Einfache Befehle beantwortet HA selbst: Assistent „EnhancedGPT schnell“ mit `prefer_local_intents`, sonst gleich | HA, nur Voice PE | seit 2026-12-19, 18:10 |
-| Vor einer Ansage nicht mehr auf die Meldung des alten Pegels warten, nur auf die Annahme (`async_release`) | Integration | erst nach Installation und HA-Neustart |
-| Ende der Antwort ab dem ersten Ton aus HA zählen statt ab der Annahme (`audio_since`) | Integration | erst nach Installation und HA-Neustart |
+| Hand over the response already at `tts_start_streaming` (firmware/audio.md, "Early start") | Firmware | since 2026-12-19, 18:10 |
+| HA answers simple commands itself: assistant "EnhancedGPT schnell" with `prefer_local_intents`, otherwise the same | HA, only Voice PE | since 2026-12-19, 18:10 |
+| Before an announcement no longer wait for the report of the old volume, only for the acceptance (`async_release`) | Integration | only after installation and HA restart |
+| Count the end of the response from the first audio from HA instead of from the acceptance (`audio_since`) | Integration | only after installation and HA restart |
 
-- **Bis dahin:** Bei langen Antworten kann `finished` durch den frühen Start etwas früher kommen als vorher. Bei einer Rückfrage könnte das Mikrofon öffnen, während die Box noch spricht.
-- **Grenze von `prefer_local_intents`:** Zustandsfragen und „Spiele …“ gehen weiter an den Agenten.
-- **Nicht geprüft:** Verhalten der Sonos, wenn der Ton mitten in der Antwort stockt.
-- **Nachweis am Rechner:** 479 Tests, Dialogprobe ohne Fehler. Sie fand einen verlorenen Stopp kurz vor dem Ende des Agenten, behoben.
+- **Until then:** With long responses `finished` can come slightly earlier than before because of the early start. With a follow-up question the microphone could open while the speaker is still talking.
+- **Limit of `prefer_local_intents`:** State questions and "Play …" still go to the agent.
+- **Not checked:** Behavior of Sonos if the audio stalls in the middle of the response.
+- **Evidence on the computer:** 479 tests, dialog probe without errors. It found a lost stop shortly before the end of the agent, fixed.
 
-**Messrunde nachher, Teil 1** (Daniel, 2026-12-20, 08:25 bis 08:27, ohne Musik, je eine Messung). Verglichen wird „Text erkannt bis Aufruf von `play_media`“. Den Ton an der Box hat der Mitschnitt nicht erfasst, er lief nicht mehr.
+**Measurement round after, part 1** (Daniel, 2026-12-20, 08:25 to 08:27, without music, one measurement each). Compared is "text recognized to call of `play_media`". The recording did not capture the sound on the speaker, it was no longer running.
 
-| Frage | vorher | nachher | Grund |
+| Question | before | after | Reason |
 |---|---|---|---|
-| Uhrzeit | 3,70 s | 1,43 s | HA antwortet selbst |
-| Himmel | 2,06 s | 1,89 s | Übergabe 0,49 s vor `TTS_END`, der Agent brauchte bis zum ersten Text 0,25 s länger als vorher |
+| Time | 3.70 s | 1.43 s | HA answers itself |
+| Sky | 2.06 s | 1.89 s | handover 0.49 s before `TTS_END`, the agent took 0.25 s longer than before until the first text |
 
-- **Früher Start am Gerät:** ein Auftrag, `finished` nach 14,5 s, danach bereit.
-- **Echo Show 8 als zweiter Satellit:** Beide Geräte hören dasselbe Aktivierungswort. Einmal gewann der Echo Show und beantwortete die Frage, HA verwarf die Anfrage der Voice PE (`duplicate_wake_up_detected`).
+- **Early start on the device:** one job, `finished` after 14.5 s, then idle.
+- **Echo Show 8 as a second satellite:** Both devices listen to the same wake word. Once the Echo Show won and answered the question, HA discarded the request of the Voice PE (`duplicate_wake_up_detected`).
 
-**Messrunde nachher, Teil 2** (Daniel, 2026-12-20, 08:27 bis 08:31, je eine Messung, Lichter und Himmel mit Werten von 2026-12-19 verglichen). Sekunden, mit Ton an der Box.
+**Measurement round after, part 2** (Daniel, 2026-12-20, 08:27 to 08:31, one measurement each, lights and sky compared with values from 2026-12-19). Seconds, with sound on the speaker.
 
-| Frage | Text erkannt bis Ton, vorher | nachher | Übergabe vor `TTS_END` | `play_media` bis Ton |
+| Question | Text recognized to sound, before | after | Handover before `TTS_END` | `play_media` to sound |
 |---|---|---|---|---|
-| Lange Geschichte (4129 Zeichen), ohne Musik | nicht gemessen | 1,60 | 5,47 | 0,66 |
-| Lichter, ohne Musik | 5,27 | 5,14 | 0,26 | 1,25 |
-| Himmel, mit Musik | 3,25 | 2,16 | 0,22 | 0,77 |
-| Lichter, mit Musik | 5,08 | 4,69 | 0,23 | 1,91 |
+| Long story (4129 characters), without music | not measured | 1.60 | 5.47 | 0.66 |
+| Lights, without music | 5.27 | 5.14 | 0.26 | 1.25 |
+| Sky, with music | 3.25 | 2.16 | 0.22 | 0.77 |
+| Lights, with music | 5.08 | 4.69 | 0.23 | 1.91 |
 
-- **Früher Start:** lohnt sich bei langen Antworten (über 5 s), bei kurzen 0,2 bis 0,5 s. Der Rest der Unterschiede schwankt mit dem Agenten.
-- **Lichter:** weiter am langsamsten, der Agent braucht 2,6 bis 3,8 s bis zum ersten Text.
-- **Stopp:** Aktivierungswort stoppte drei Antworten, darunter die Geschichte. Die Box verstummte 16 bis 53 ms nach dem Abbruch durch VoicePort.
-- **Musik leiser:** 13 bis 20 ms nach `volume_set`, lauter 44 bis 295 ms.
-- **`finished`** kam mit der alten Integration 0,32 und 0,97 s zu früh. Das behebt `audio_since`, sobald die neue Integration läuft.
-- **Uhrzeit mit Musik:** nicht gemessen, einmal wurde „Spätestens.“ erkannt.
-- **Protokoll:** keine Meldungen von VoicePort.
+- **Early start:** worthwhile for long responses (over 5 s), for short ones 0.2 to 0.5 s. The rest of the differences varies with the agent.
+- **Lights:** still the slowest, the agent takes 2.6 to 3.8 s until the first text.
+- **Stop:** The wake word stopped three responses, including the story. The speaker fell silent 16 to 53 ms after the cancellation by VoicePort.
+- **Music quieter:** 13 to 20 ms after `volume_set`, louder 44 to 295 ms.
+- **`finished`** came 0.32 and 0.97 s too early with the old integration. `audio_since` fixes this as soon as the new integration is running.
+- **Time with music:** not measured, once "Spätestens." was recognized.
+- **Log:** no messages from VoicePort.
 
-**Ohne Pause nach dem Aktivierungswort sprechen** (Frage von Daniel, 2026-12-20, nur geprüft, nichts geändert)
-- Dafür sorgt nicht Soniox, sondern „Next-generation voice“ in HA Labs. Bei Daniel eingeschaltet, `voice_support` ist geladen. Die Funktion braucht die Beta-Firmware des Voice PE.
-- VoicePort baut auf 26.9.0 und ESPHome 2026.6.0 auf. Dort spielt das Gerät den Aktivierungston, wartet 300 ms und nimmt erst dann auf. Was vorher gesagt wird, fehlt.
-- Ab ESPHome 2026.12.0 hält `wake_word_audio` (in der Basis 26.12.0, Vorabversion: 1500 ms Puffer) den Ton rund um das Wort vor. Aktivierungston und Wartezeit entfallen dann.
-- **Nötig:** Basis 26.12.0 und ESPHome 2026.12.1 übernehmen, `dialog.h` (geschützte Felder), `wake_words.py` und die Proben prüfen, flashen.
-- **Risiko:** Vorabversion. Laut home-assistant/core, Issue 197655, wird ein echtes „Okay Nabu“ mit 26.11.0 gelegentlich abgelehnt.
+**Speaking without a pause after the wake word** (Daniel's question, 2026-12-20, only checked, nothing changed)
+- This is not done by Soniox but by "Next-generation voice" in HA Labs. Turned on in Daniel's HA, `voice_support` is loaded. The function needs the beta firmware of the Voice PE.
+- VoicePort is based on 26.9.0 and ESPHome 2026.6.0. There the device plays the wake sound, waits 300 ms and only then records. What is said before is missing.
+- From ESPHome 2026.12.0, `wake_word_audio` (in the base 26.12.0, pre-release: 1500 ms buffer) keeps the audio around the word. The wake sound and waiting time are then dropped.
+- **Needed:** Adopt base 26.12.0 and ESPHome 2026.12.1, check `dialog.h` (protected fields), `wake_words.py` and the probes, flash.
+- **Risk:** Pre-release. According to home-assistant/core, issue 197655, a real "Okay Nabu" is occasionally rejected with 26.11.0.
 
-**Umgesetzt am 2026-12-20** (mit Daniels Ja): Basis 26.12.0, ESPHome 2026.12.1, um 08:45 geflasht.
-- **Am Rechner:** Dialogprobe 54 von 54, davon fünf neue für Antworten, die beim Schließen des Mikrofons eintreffen. Protokollprobe ohne Fehler, 479 Tests.
-- **Am Gerät:** verbunden, Aktivierungswörter, Assistenten und Empfindlichkeit erhalten. Geräteprotokoll: „Wake word audio requested“ und „Buffering wake word audio“. Sprachtest siehe unten.
-- **Nebenwirkung:** Music Assistant führt den Voice PE zusätzlich als neuen Player (`media_player.wz_ha_voice_pe_2`), der bisherige besteht weiter.
-- **Zurück:** Die vorige Firmware liegt auf Daniels Mac in `firmware/build/vor-26.12/`, der Quellstand ist Commit 353db96.
+**Implemented on 2026-12-20** (with Daniel's yes): base 26.12.0, ESPHome 2026.12.1, flashed at 08:45.
+- **On the computer:** Dialog probe 54 of 54, including five new ones for responses that arrive while the microphone is closing. Protocol probe without errors, 479 tests.
+- **On the device:** connected, wake words, assistants and sensitivity kept. Device log: "Wake word audio requested" and "Buffering wake word audio". Speech test see below.
+- **Side effect:** Music Assistant additionally lists the Voice PE as a new player (`media_player.wz_ha_voice_pe_2`), the previous one still exists.
+- **Back:** The previous firmware is on Daniel's Mac in `firmware/build/vor-26.12/`, the source state is commit 353db96.
 
-**Sprachtest mit Daniel, 2026-12-20, 08:47 bis 08:49:** Die ersten zwei bis drei Versuche blieben ohne Antwort, danach funktionierte alles.
-- **Ursache:** Bei den ersten beiden Versuchen lag nach 3,0 und 2,0 s noch kein Prüfergebnis von „Voice Support“ vor, das Gerät brach ab (`satellite_aborted`). Es waren die ersten Prüfungen überhaupt, vorher meldete die App immer „not checked“. Danach dauerte die Prüfung 0,69 bis 1,31 s. Vermutlich braucht die App beim ersten Mal länger, belegt ist das nicht. Zum dritten Versuch (08:47:42) gibt es keine Ereignisse, seine Ursache ist offen. Abgelehnt wurde kein Aktivierungswort.
-- **Gemessen:** fünf Dialoge, alle Fragen richtig erkannt. Uhrzeit: Text erkannt bis `play_media` 0,04 bis 0,07 s, mit „Okay Nabu“ zur leisen Musik 0,80 s. Stopp der Geschichte per Aktivierungswort funktioniert.
-- **Behoben:** Das Gerät wartet jetzt 5 s statt 2 s, HA antwortet dann auch ohne Prüfergebnis. Gebaut und am selben Tag geflasht. Der Fall einer langsamen Prüfung ist mit der neuen Firmware noch nicht vorgekommen.
+**Speech test with Daniel, 2026-12-20, 08:47 to 08:49:** The first two to three attempts had no response, then everything worked.
+- **Cause:** In the first two attempts there was still no verification result from "Voice Support" after 3.0 and 2.0 s, and the device aborted (`satellite_aborted`). They were the first verifications ever, before that the app always reported "not checked". After that the verification took 0.69 to 1.31 s. The app probably takes longer the first time, this is not proven. There are no events for the third attempt (08:47:42), its cause is open. No wake word was rejected.
+- **Measured:** five dialogs, all questions recognized correctly. Time: text recognized to `play_media` 0.04 to 0.07 s, with "Okay Nabu" to quiet music 0.80 s. Stopping the story with the wake word works.
+- **Fixed:** The device now waits 5 s instead of 2 s, HA then responds even without a verification result. Built and flashed on the same day. The case of a slow verification has not yet occurred with the new firmware.
 
 ## Release 0.7.0 (2026-12-20)
-Von Daniel beauftragt, nach dem Sprachtest der Karte 40.
-- **Inhalt:** früher Start langer Antworten, Sprechen ohne Pause (Basis 26.12.0, Vorabversion), zwei Änderungen der Integration (`async_release`, `audio_since`), „Musik beim Zuhören leiser stellen“ bei neuen Einträgen ab Werk an. Neu flashen ist empfohlen, aber nicht Pflicht.
-- **Vorher geprüft:** Tests lokal, Firmware aus dem Archiv mit Beispielwerten: „Configuration is valid!“. Der geflashte Stand ist bis auf die Versionsnummer gleich (das Gerät meldet 0.6.0).
-- **Nicht geprüft:** die neue Integration in HA (wirkt erst nach Update und Neustart), die neue Integration mit der Firmware 0.6.0, HA 2026.12.3.
+Requested by Daniel, after the speech test of card 40.
+- **Content:** early start of long responses, speaking without a pause (base 26.12.0, pre-release), two changes of the integration (`async_release`, `audio_since`), "Lower music while listening" on by default for new entries. Flashing again is recommended but not required.
+- **Checked before:** Tests locally, firmware from the archive with example values: "Configuration is valid!". The flashed state is the same except for the version number (the device reports 0.6.0).
+- **Not checked:** the new integration in HA (only takes effect after update and restart), the new integration with firmware 0.6.0, HA 2026.12.3.

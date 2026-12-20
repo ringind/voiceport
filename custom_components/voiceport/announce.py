@@ -1,4 +1,4 @@
-"""Play a response as a native announcement, see docs/checks.md "Native Ansage".
+"""Play a response as a native announcement, see docs/checks.md "Native announcement".
 
 For Music Assistant see docs/music_assistant.md.
 """

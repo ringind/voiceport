@@ -1,4 +1,4 @@
-"""Prüft, dass Musik nur beim Zuhören leiser ist (Karte 38)."""
+"""Checks that music is only quieter while listening (card 38)."""
 
 import asyncio
 from typing import Any
@@ -40,7 +40,7 @@ def short_ducking(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class Satellite:
-    """Ein eingerichteter Voice PE, dessen Zustand der Test vorgibt."""
+    """A configured Voice PE whose state is set by the test."""
 
     def __init__(self, hass: HomeAssistant, entry: MockConfigEntry, name: str) -> None:
         self.hass, self.entry, self.name = hass, entry, name
@@ -82,12 +82,12 @@ def _volume(hass: HomeAssistant) -> float:
 async def test_lowered_only_while_listening(
     hass: HomeAssistant, player: FakePlayer, satellite: Satellite, end: str
 ) -> None:
-    """Abnahme an, Abbruch: Jedes Ende des Zuhörens stellt den Pegel zurück."""
+    """Acceptance on, cancellation: every end of listening restores the volume."""
     await satellite.settle("listening")
     assert player.calls == [LOW]
     await satellite.settle(end)
     assert player.calls == [LOW, OLD]
-    # Rückfrage: wieder leiser, gleicher alter Pegel.
+    # Follow-up question: quieter again, same old volume.
     await satellite.settle("listening")
     await satellite.settle("idle")
     assert player.calls == [LOW, OLD, LOW, OLD]
@@ -97,7 +97,7 @@ async def test_lowered_only_while_listening(
 async def test_off(
     hass: HomeAssistant, player: FakePlayer, options: dict[str, Any]
 ) -> None:
-    """Abnahme aus: auch bei Einträgen ohne die Option."""
+    """Acceptance off: also for entries without the option."""
     satellite = await _add(hass, **options)
     await satellite.settle("listening")
     await satellite.settle("idle")
@@ -122,7 +122,7 @@ async def test_off(
 async def test_nothing_to_lower(
     player: FakePlayer, satellite: Satellite, values: dict[str, Any]
 ) -> None:
-    """Abnahme keine Musik: Der Player bleibt unberührt."""
+    """Acceptance no music: the player stays untouched."""
     player.change(**values)
     await satellite.settle("listening")
     await satellite.settle("idle")
@@ -132,7 +132,7 @@ async def test_nothing_to_lower(
 async def test_abort_while_lowering(
     hass: HomeAssistant, player: FakePlayer, satellite: Satellite
 ) -> None:
-    """Endet das Zuhören sofort, bleibt nichts leiser."""
+    """If listening ends immediately, nothing stays quieter."""
     satellite.to("listening")
     await satellite.settle("idle")
     assert _volume(hass) == 0.22
@@ -145,7 +145,7 @@ async def test_abort_while_lowering(
         ([{"volume_level": 0.4}], 0.4),
         ([{"volume_level": 0.09}], 0.09),
         ([{"volume_level": 0.4}, {"volume_level": 0.07}], 0.22),
-        # Pausieren ist keine Wahl der Lautstärke.
+        # Pausing is not a choice of volume.
         ([{"state": S.PAUSED}], 0.22),
     ],
 )
@@ -156,7 +156,7 @@ async def test_user_changes_volume(
     reports: list[dict[str, Any]],
     expected: float,
 ) -> None:
-    """Abnahme Benutzereingriff: Die gewählte Lautstärke bleibt."""
+    """Acceptance user change: the chosen volume stays."""
     await satellite.settle("listening")
     for values in reports:
         player.change(**values)
@@ -177,7 +177,7 @@ async def test_user_mutes(
 async def test_user_mutes_without_mute_action(
     player: FakePlayer, satellite: Satellite
 ) -> None:
-    """Die Stummschaltung ginge verloren, also bleibt der Pegel."""
+    """The mute would be lost, so the volume stays."""
     player._attr_supported_features = FULL & ~Feature.VOLUME_MUTE
     player.async_write_ha_state()
     await satellite.settle("listening")
@@ -192,7 +192,7 @@ async def test_rounding_to_zero_is_not_muted(
     satellite: Satellite,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Meldet ein Player mit 15 Stufen 0 und stumm, war das nicht der Benutzer."""
+    """If a player with 15 steps reports 0 and muted, that was not the user."""
 
     async def _set(volume: float) -> None:
         await player._record("volume", volume)
@@ -216,7 +216,7 @@ async def test_action_fails_once(
     caplog: pytest.LogCaptureFixture,
     number: int,
 ) -> None:
-    """Abnahme Fehler: Senken oder Zurückstellen scheitert, der Pegel stimmt."""
+    """Acceptance errors: lowering or restoring fails, the volume is correct."""
     player.fail["volume"] = number
     await satellite.settle("listening")
     await satellite.settle("processing")
@@ -228,7 +228,7 @@ async def test_action_fails_once(
 async def test_action_fails_always(
     player: FakePlayer, satellite: Satellite, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Nach zwei Versuchen ist Schluss, das nächste Zuhören geht wieder."""
+    """After two attempts it is over, the next listening works again."""
     await satellite.settle("listening")
     player.fail["volume"] = 0
     await satellite.settle("idle")
@@ -245,7 +245,7 @@ async def test_action_fails_always(
 async def test_player_returns_later(
     hass: HomeAssistant, player: FakePlayer, satellite: Satellite
 ) -> None:
-    """Fällt der Player leise aus, folgt der alte Pegel nach der Rückkehr."""
+    """If the player fails while quiet, the old volume follows after its return."""
     await satellite.settle("listening")
     player.change(available=False)
     satellite.to("idle")
@@ -270,7 +270,7 @@ async def test_listening_never_ends(
 async def test_unload_and_option_change(
     hass: HomeAssistant, player: FakePlayer, satellite: Satellite
 ) -> None:
-    """Entladen oder Ausschalten beim Zuhören stellt den Pegel zurück."""
+    """Unloading or turning off while listening restores the volume."""
     await satellite.settle("listening")
     result = await hass.config_entries.options.async_init(satellite.entry.entry_id)
     await hass.config_entries.options.async_configure(
@@ -295,7 +295,7 @@ async def test_home_assistant_stops(
 async def test_two_satellites(
     hass: HomeAssistant, player: FakePlayer, satellite: Satellite
 ) -> None:
-    """Erst wenn keiner mehr zuhört, kommt der Pegel von vor dem ersten zurück."""
+    """Only when nobody is listening anymore does the volume from before the first one return."""
     other = await _add(hass, OTHER_MAC)
     await satellite.settle("listening")
     await other.settle("listening")
@@ -316,11 +316,11 @@ async def _respond(
 async def test_old_volume_before_response(
     hass: HomeAssistant, player: FakePlayer, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """Abnahme: Die Antwort sichert den alten Pegel, nicht den leisen."""
+    """Acceptance: the response saves the old volume, not the quiet one."""
     satellite = await _add(hass, speech_volume=45)
     device = await _respond(hass, satellite, aioclient_mock)
     await satellite.settle("listening")
-    # Die Antwort kommt an, bevor der Pegel zurück ist.
+    # The response arrives before the volume is back.
     satellite.to("processing")
     device.send()
     await device.until("playing")
@@ -337,7 +337,7 @@ async def test_announcement_does_not_wait_for_report(
     aioclient_mock: AiohttpClientMocker,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Karte 40: Meldet Sonos den alten Pegel spät, beginnt die Ansage trotzdem."""
+    """Card 40: if Sonos reports the old volume late, the announcement starts anyway."""
     monkeypatch.setattr(strategy, "ANNOUNCE_PLATFORMS", {None})
     monkeypatch.setattr(playback, "ANNOUNCE_MARGIN", 0.01)
     monkeypatch.setattr(ducking, "REPORT_TIMEOUT", 5)
@@ -366,7 +366,7 @@ async def test_announcement_does_not_wait_for_report(
 async def test_music_assistant_waits_for_report(
     hass: HomeAssistant, player: FakePlayer, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """Karte 42: Music Assistant stellt sonst den gesenkten Pegel wieder her."""
+    """Card 42: otherwise Music Assistant restores the lowered volume."""
     mass = MusicAssistant(hass, player)
     satellite = await _add(hass, speech_volume=45)
     device = await _respond(hass, satellite, aioclient_mock)
@@ -390,7 +390,7 @@ async def test_music_assistant_waits_for_report(
 async def test_response_while_other_listens(
     hass: HomeAssistant, player: FakePlayer, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """Die Antwort geht vor, erst danach wird wieder gesenkt."""
+    """The response comes first, only then is the volume lowered again."""
     satellite = await _add(hass, speech_volume=45)
     other = await _add(hass, OTHER_MAC)
     device = await _respond(hass, satellite, aioclient_mock)
@@ -414,7 +414,7 @@ async def test_response_while_other_listens(
 async def test_satellite_renamed(
     hass: HomeAssistant, player: FakePlayer, satellite: Satellite
 ) -> None:
-    """Nach Umbenennen des Satelliten gilt die neue ID."""
+    """After renaming the satellite, the new ID applies."""
     er.async_get(hass).async_update_entity(
         satellite.name, new_entity_id="assist_satellite.neu"
     )

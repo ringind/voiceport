@@ -5,7 +5,7 @@
 
 namespace esphome::voiceport_relay {
 
-// Spielt selbst nichts. voice_assistant ruft control() für jede Antwort und jede Ansage auf.
+// Plays nothing itself. voice_assistant calls control() for every response and every announcement.
 class Relay : public media_player::MediaPlayer, public Component {
  public:
   media_player::MediaPlayerTraits get_traits() override { return {}; }
@@ -21,8 +21,8 @@ class Relay : public media_player::MediaPlayer, public Component {
         this->cancel_trigger_.trigger();
       return;
     }
-    // ESPHome reiht Ansagen ein (ENQUEUE) und spielt ihren Hinweiston davor ohne Befehl. Auch Antworten kommen ohne
-    // Befehl, aber immer von der Sprachausgabe. HA leitet den Hinweiston dagegen über den Umwandler von ESPHome.
+    // ESPHome enqueues announcements (ENQUEUE) and plays their chime before them without a command. Responses also come without
+    // a command, but always from text-to-speech. HA routes the chime through the ESPHome converter instead.
     if (!call.get_command().has_value() && url->find("/api/tts_proxy/") == std::string::npos) {
       this->chime_trigger_.trigger(*url);
     } else {

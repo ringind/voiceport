@@ -1,64 +1,64 @@
-# Firmwarebasis
-Stand 2026-12-20, Version 0.7.0. Neu sind der frühe Start langer Antworten und die Basis 26.12.0 (Karte 40). Am Gerät geprüft in den Karten 36 und 38 bis 40 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „Gerätetest“ und folgende). Die VoicePort-Firmware steht in [voiceport.yaml](voiceport.yaml). Sie spielt Antworten nicht mehr intern ab, sondern übergibt sie an HA ([uebergabe.yaml](uebergabe.yaml)) und hält den Dialog bis zum Ende der externen Ausgabe ([dialog.yaml](dialog.yaml), seit Karte 27, [audio.md](audio.md)).
+# Firmware base
+As of 2026-12-20, version 0.7.0. New are the early start of long responses and the base 26.12.0 (card 40). Checked on the device in cards 36 and 38 to 40 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), "Device test" and following). The VoicePort firmware is in [voiceport.yaml](voiceport.yaml). It no longer plays responses internally but hands them over to HA ([uebergabe.yaml](uebergabe.yaml)) and holds the dialog until the external output has ended ([dialog.yaml](dialog.yaml), since card 27, [audio.md](audio.md)). [Deutsch](https://github.com/ringind/voiceport/blob/main/docs/de/firmware/README.md)
 
-## Referenz
-| Punkt | Wert | Beleg |
+## Reference
+| Item | Value | Evidence |
 | --- | --- | --- |
-| Quelle | `esphome/home-assistant-voice-pe`, Release 26.12.0 vom 2026-12-18, Vorabversion | [Release](https://github.com/esphome/home-assistant-voice-pe/releases/tag/26.12.0) |
+| Source | `esphome/home-assistant-voice-pe`, release 26.12.0 of 2026-12-18, pre-release | [Release](https://github.com/esphome/home-assistant-voice-pe/releases/tag/26.12.0) |
 | Commit | `2d48808b3a5b3be0a236998ca8b5c10830a69d0b` | Tag 26.12.0 |
-| ESPHome | 2026.12.1. Damit baut das Release, `min_version` ist 2026.12.0 | [Release](https://github.com/esphome/home-assistant-voice-pe/releases/tag/26.12.0) |
-| Framework | ESP-IDF 6.1.1 | Bauprotokoll |
-| Build-Datei | `home-assistant-voice.factory.yaml`, Ziel ESP32-S3 | build.yml |
-| XMOS-Firmware | 1.3.1, per MD5 festgelegt | `home-assistant-voice.yaml` |
+| ESPHome | 2026.12.1. The release is built with it, `min_version` is 2026.12.0 | [Release](https://github.com/esphome/home-assistant-voice-pe/releases/tag/26.12.0) |
+| Framework | ESP-IDF 6.1.1 | Build log |
+| Build file | `home-assistant-voice.factory.yaml`, target ESP32-S3 | build.yml |
+| XMOS firmware | 1.3.1, pinned by MD5 | `home-assistant-voice.yaml` |
 
-Seit Karte 40 ist die Basis die Vorabversion 26.12.0 (Entscheidung von Daniel, 2026-12-20), weil erst sie das Sprechen ohne Pause nach dem Aktivierungswort kann ([audio.md](audio.md), „Ohne Pause sprechen“). Das neueste stabile Release ist 26.9.0, die Abschnitte „Original bauen“ und „Rückweg“ beziehen sich darauf. Bei einem neueren stabilen Release Commit (dreimal in `voiceport.yaml`) und ESPHome-Version gemeinsam anheben.
+Since card 40 the base is the pre-release 26.12.0 (Daniel's decision, 2026-12-20), because it is the first that allows speaking without a pause after the wake word ([audio.md](audio.md), "Speaking without a pause"). The latest stable release is 26.9.0, and the sections "Building the original" and "Back to the original firmware" refer to it. When a newer stable release appears, raise the commit (three times in `voiceport.yaml`) and the ESPHome version together.
 
-## Lizenz
-- Code: [ESPHome-Lizenz](https://github.com/esphome/home-assistant-voice-pe/blob/26.12.0/LICENSE). C++ und Laufzeitcode (`.c`, `.cpp`, `.h`, `.hpp`, `.tcc`, `.ino`) unter GPLv3, Python und alles Übrige unter MIT.
-- Töne in `sounds/`: [CC BY 4.0](https://github.com/esphome/home-assistant-voice-pe/blob/26.12.0/sounds/LICENSE.md), © 2024 Clayton Charles Tapp. Namensnennung nötig.
-- VoicePort selbst steht unter der [MIT-Lizenz](../LICENSE). Sie ist mit GPLv3 und MIT verträglich. Dieses Projekt enthält keinen Code der Basis, sondern lädt ihn beim Bauen.
-- Fertige Firmware ist mit dem ESPHome-Laufzeitcode verbunden. Wer sie weitergibt, muss die Pflichten der GPLv3 einhalten (Quellcode anbieten) und die Töne nennen. VoicePort veröffentlicht deshalb und wegen der WLAN-Daten nur Quellen.
+## License
+- Code: [ESPHome license](https://github.com/esphome/home-assistant-voice-pe/blob/26.12.0/LICENSE). C++ and runtime code (`.c`, `.cpp`, `.h`, `.hpp`, `.tcc`, `.ino`) under GPLv3, Python and everything else under MIT.
+- Sounds in `sounds/`: [CC BY 4.0](https://github.com/esphome/home-assistant-voice-pe/blob/26.12.0/sounds/LICENSE.md), © 2024 Clayton Charles Tapp. Attribution required.
+- VoicePort itself is under the [MIT license](../LICENSE). It is compatible with GPLv3 and MIT. This project contains no code of the base but downloads it during the build.
+- Finished firmware is linked with the ESPHome runtime code. Anyone who passes it on must fulfill the obligations of the GPLv3 (offer the source code) and credit the sounds. For this reason, and because of the Wi-Fi credentials, VoicePort only publishes sources.
 
-## VoicePort-Firmware
-Im Ordner `firmware/` ausführen, benötigt `git` und [uv](https://docs.astral.sh/uv/):
+## VoicePort firmware
+Run in the folder `firmware/`, requires `git` and [uv](https://docs.astral.sh/uv/):
 
 ```sh
-cp secrets.example.yaml secrets.yaml   # danach eigene WLAN-Daten eintragen
+cp secrets.example.yaml secrets.yaml   # then enter your own Wi-Fi credentials
 uvx --python 3.13 --from esphome==2026.12.1 esphome config voiceport.yaml
 uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.yaml
 ```
 
-Die Beispielwerte reichen für `config` und `compile`. `secrets.yaml` und `.esphome/` stehen in `.gitignore`. Die erzeugte Firmware und `.esphome/` enthalten die WLAN-Daten, selbst gebaute Abbilder also nicht weitergeben. `esphome run` und `esphome upload` flashen und sind nur mit Freigabe von Daniel erlaubt.
+The example values are enough for `config` and `compile`. `secrets.yaml` and `.esphome/` are in `.gitignore`. The generated firmware and `.esphome/` contain the Wi-Fi credentials, so do not pass on images you built yourself. `esphome run` and `esphome upload` flash the device. When working on this project, they are only allowed with Daniel's approval.
 
-Entscheidungen:
-- **Basis ist `home-assistant-voice.yaml`, nicht die `factory`-Datei.** Diese bietet Updates auf die Original-Firmware an, die VoicePort überschreiben würden. Dafür entfällt auch die WLAN-Einrichtung per Bluetooth und USB (Improv), die WLAN-Daten kommen aus `secrets.yaml`.
-- **Festgelegt auf Commits** sind Basis, Töne, `voice_kit` und die Modelle `hey_jarvis`, `hey_mycroft` und `vad`. `okay_nabu` hat eine Versionsangabe im Link. Nicht festgelegt bleiben das Modell `stop` (Link ohne Version) und transitive Python-Pakete.
-- **`dev` wird noch geladen, aber nicht benutzt.** Den Eintrag der Basis für `voice_kit` kann ESPHome nicht ersetzen, nur ergänzen. Der spätere Eintrag hat Vorrang. Fehlt `voice_kit` einmal auf `dev`, schlägt `config` fehl.
-- **`project.name` bleibt** wie im Original, daran erkennt die Integration das Gerät. `project.version` ist die VoicePort-Version. Gerätename und API-Schlüssel (von HA gesetzt) sind unverändert aus der Basis.
-- **Keine interne Sprache (Karten 24 und 41):** `voice_assistant` nutzt statt `external_media_player` den stummen `vp_relay` ([components/voiceport_relay](components/voiceport_relay/media_player.py)). Alle Stellen, an denen `voice_assistant.cpp` Antworten oder Ansagen abspielt, landen dort und gehen an VoicePort. Ein `speaker:` ist nicht gesetzt. Bis 0.7.0 war gar kein Player zugeordnet, Ansagen entfielen deshalb: [audio.md](audio.md), „Ansagen“.
-- **Töne, Timer und Musik bleiben.** Sie nutzen `external_media_player` direkt. Dazu gehört der Hinweis `error_cloud_expired` (8 s, bei `cloud-auth-failed`, also abgelaufener Cloud-Anmeldung). Laut Kommentar der Basis leitet er den Nutzer an, ist also vermutlich gesprochen (nicht angehört). Er ist eine Fehlermeldung des Geräts, keine Antwort, und bleibt deshalb.
-- **Ansageformat MP3 statt FLAC:** HA erzeugt die Antwort im gemeldeten Ansageformat, auch ohne Zuordnung zum Player (`_update_tts_format` in `assist_satellite.py`). Sonos nimmt nur MP3 und WAV, MP3 ist kleiner. Eingebaute Töne spielen weiter, weil jede Datei ihren eigenen Typ trägt. Beide Decoder bleiben eingebaut.
-- **Ohne Aktivierungston (Karte 40):** Fordert HA den Ton rund um das Aktivierungswort an, entfallen Aktivierungston und Wartezeit, sonst bleibt beides. Die Wartezeit auf die Prüfung ist von 2 s auf 5 s erhöht: [audio.md](audio.md), „Ohne Pause sprechen“.
-- **Neuer Schalter „Timer ringing“:** Ihn bringt die Basis 26.12.0 mit.
-- **Aktivierungswörter:** Die Auswahl läuft über die Felder der ESPHome-Integration: [audio.md](audio.md), „Aktivierungswörter“.
-- **Übergabe (Karte 25):** `on_speech` des stummen Players (bis 0.7.0 `on_tts_end`) ruft `vp_send` auf, das je Antwort eine neue ID vergibt und `esphome.voiceport_tts` sendet. Ablauf, Rückkanal und Fristen: [protocol.md](../docs/protocol.md). `vp_release_satellite` steht seit Karte 27 in `dialog.yaml`, weil es `va` braucht und die Protokollprobe keinen Sprachassistenten hat.
+Decisions:
+- **The base is `home-assistant-voice.yaml`, not the `factory` file.** The latter offers updates to the original firmware, which would overwrite VoicePort. In return, Wi-Fi setup through Bluetooth and USB (Improv) is gone, and the Wi-Fi credentials come from `secrets.yaml`.
+- **Pinned to commits** are the base, sounds, `voice_kit` and the models `hey_jarvis`, `hey_mycroft` and `vad`. `okay_nabu` has a version in its link. Not pinned are the model `stop` (link without a version) and transitive Python packages.
+- **`dev` is still downloaded but not used.** ESPHome cannot replace the base's entry for `voice_kit`, only add to it. The later entry takes precedence. If `voice_kit` is ever missing on `dev`, `config` fails.
+- **`project.name` stays** as in the original, the integration recognizes the device by it. `project.version` is the VoicePort version. The device name and API key (set by HA) are unchanged from the base.
+- **No internal speech (cards 24 and 41):** Instead of `external_media_player`, `voice_assistant` uses the silent `vp_relay` ([components/voiceport_relay](components/voiceport_relay/media_player.py)). All places where `voice_assistant.cpp` plays responses or announcements end up there and go to VoicePort. No `speaker:` is set. Until 0.7.0 no player was assigned at all, so there were no announcements: [audio.md](audio.md), "Announcements".
+- **Sounds, timers and music stay.** They use `external_media_player` directly. This includes the notice `error_cloud_expired` (8 s, on `cloud-auth-failed`, so an expired cloud login). According to a comment in the base it guides the user, so it is probably spoken (not listened to). It is an error message of the device, not a response, and therefore stays.
+- **Announcement format MP3 instead of FLAC:** HA generates the response in the reported announcement format, even without an assignment to the player (`_update_tts_format` in `assist_satellite.py`). Sonos only accepts MP3 and WAV, and MP3 is smaller. Built-in sounds keep playing because every file carries its own type. Both decoders stay included.
+- **No wake sound (card 40):** If HA requests the audio around the wake word, the wake sound and the waiting time are dropped, otherwise both stay. The waiting time for the verification is raised from 2 s to 5 s: [audio.md](audio.md), "Speaking without a pause".
+- **New switch "Timer ringing":** It comes with the base 26.12.0.
+- **Wake words:** They are selected through the fields of the ESPHome integration: [audio.md](audio.md), "Wake words".
+- **Handover (card 25):** `on_speech` of the silent player (until 0.7.0 `on_tts_end`) calls `vp_send`, which assigns a new ID per response and sends `esphome.voiceport_tts`. Sequence, return channel and time limits: [protocol.md](../docs/protocol.md). `vp_release_satellite` has been in `dialog.yaml` since card 27, because it needs `va` and the protocol probe has no voice assistant.
 
-Nachweis Karte 41 (2026-12-20): Vollständiger Build erfolgreich, Flash 35,5 %, RAM 43,4 %. Protokoll- und Dialogprobe am Rechner ohne Fehler. Geflasht am selben Tag.
+Evidence card 41 (2026-12-20): Complete build successful, flash 35.5%, RAM 43.4%. Protocol and dialog probe on the computer without errors. Flashed on the same day.
 
-Nachweis Karte 40 (2026-12-20): Vollständiger Build mit ESPHome 2026.12.1 erfolgreich, Flash 35,5 %, RAM 43,4 %. Geflasht und mit Sprache geprüft (checks.md, „Performance“).
+Evidence card 40 (2026-12-20): Complete build with ESPHome 2026.12.1 successful, flash 35.5%, RAM 43.4%. Flashed and checked with speech (checks.md, "Performance").
 
-Die folgenden Nachweise geben den Stand der jeweiligen Karte wieder, also vor dem ersten Flashen in Karte 36.
+The following evidence reflects the state of the respective card, so before the first flash in card 36.
 
-Nachweis Karte 27 (2026-12-19): Vollständiger Build der endgültigen Fassung mit `dialog.yaml` und `dialog.h` erfolgreich, `firmware.factory.bin` 2.922.912 Bytes, Flash 35,2 %, RAM 22,0 %. Dialogfolgen: audio.md, „Dialog“. Nicht geflasht, nicht am Gerät geprüft.
+Evidence card 27 (2026-12-19): Complete build of the final version with `dialog.yaml` and `dialog.h` successful, `firmware.factory.bin` 2,922,912 bytes, flash 35.2%, RAM 22.0%. Dialog sequences: audio.md, "Dialog". Not flashed, not checked on the device.
 
-Nachweis Karte 25 (2026-12-19): Erster vollständiger Build, `compile` erfolgreich nach 940 s. `firmware.factory.bin` 2.920.672 Bytes, Flash 35,1 %, RAM 21,7 %. Genau eine Übergabe je Antwort: ESPHome löst `on_tts_end` je `TTS_END` einmal aus (`voice_assistant.cpp`, 869 bis 892), in der erzeugten `main.cpp` hängt genau eine Automation daran, und die Probe am Rechner (protocol.md, 22 von 22) sieht je Auftrag ein Ereignis. Nicht geflasht, nicht am Gerät geprüft.
+Evidence card 25 (2026-12-19): First complete build, `compile` successful after 940 s. `firmware.factory.bin` 2,920,672 bytes, flash 35.1%, RAM 21.7%. Exactly one handover per response: ESPHome triggers `on_tts_end` once per `TTS_END` (`voice_assistant.cpp`, 869 to 892), exactly one automation is attached to it in the generated `main.cpp`, and the probe on the computer (protocol.md, 22 of 22) sees one event per job. Not flashed, not checked on the device.
 
-Nachweis Karte 24 (2026-12-19): `config` gültig. Aufgelöste Konfiguration und erzeugte `main.cpp` vorher und nachher verglichen: Inhaltlich entfallen nur `va->set_media_player(...)` und, beim Wechsel von `flac` auf `mp3`, die Angabe `sample_bytes`. Alle Tondateien und Timer-Auslöser sind unverändert. Nicht kompiliert, nicht am Gerät gehört.
+Evidence card 24 (2026-12-19): `config` valid. Resolved configuration and generated `main.cpp` compared before and after: in substance only `va->set_media_player(...)` and, when changing from `flac` to `mp3`, the `sample_bytes` value are gone. All sound files and timer triggers are unchanged. Not compiled, not listened to on the device.
 
-Nachweis Karte 23 (2026-12-19) mit Beispielwerten in einem leeren Ordner: `config` meldet „Configuration is valid!“, in der aufgelösten Konfiguration verweist nur noch der unbenutzte `voice_kit`-Eintrag auf `dev`. ESPHome lädt `voice_kit` aus dem festgelegten Commit (Modulpfad geprüft). `compile --only-generate` erzeugt den Quellcode mit dem richtigen `project.name`. Nicht vollständig kompiliert (siehe Karte 25). Nichts geflasht.
+Evidence card 23 (2026-12-19) with example values in an empty folder: `config` reports "Configuration is valid!", in the resolved configuration only the unused `voice_kit` entry still refers to `dev`. ESPHome loads `voice_kit` from the pinned commit (module path checked). `compile --only-generate` generates the source code with the correct `project.name`. Not fully compiled (see card 25). Nothing flashed.
 
-## Original bauen
-Der Tag allein ist nicht reproduzierbar: `home-assistant-voice.yaml` lädt die Komponente `voice_kit` und 16 Tondateien vom Branch `dev`. Der Befehl stellt diese 17 Verweise auf den Tag um. Im Ordner `firmware/` ausführen, benötigt `git`, `perl` und [uv](https://docs.astral.sh/uv/):
+## Building the original
+The tag alone is not reproducible: `home-assistant-voice.yaml` loads the component `voice_kit` and 16 sound files from the branch `dev`. The command switches these 17 references to the tag. Run in the folder `firmware/`, requires `git`, `perl` and [uv](https://docs.astral.sh/uv/):
 
 ```sh
 git clone --depth 1 --branch 26.9.0 https://github.com/esphome/home-assistant-voice-pe.git build/upstream
@@ -69,26 +69,26 @@ uvx --python 3.13 --from esphome==2026.6.0 esphome config home-assistant-voice.f
 uvx --python 3.13 --from esphome==2026.6.0 esphome compile home-assistant-voice.factory.yaml
 ```
 
-`config` prüft nur, `compile` baut. Beide greifen nicht auf das Gerät zu. `esphome run` und `esphome upload` würden flashen und sind nur mit Freigabe von Daniel erlaubt.
+`config` only checks, `compile` builds. Neither accesses the device. `esphome run` and `esphome upload` would flash and are only allowed with Daniel's approval.
 
-Hier nicht festgelegt sind die Wake-Word-Modelle (zwei ohne Versionsangabe im Link oder nur per Name) und transitive Python-Pakete.
+Not pinned here are the wake word models (two without a version in the link or only by name) and transitive Python packages.
 
-### Nachweis
-2026-12-19 auf macOS (Apple Silicon), Python 3.13.12, ESPHome 2026.6.0, mit den 17 umgestellten Verweisen: `compile` erfolgreich nach 13 Minuten bei leerem Cache. Ergebnis `firmware.factory.bin` 3.312.256 Bytes, offizielles Abbild 3.315.584 Bytes. Nicht bitgleich und nicht am Gerät getestet. Der Build lief in einer festen Python-Umgebung statt über `uvx`, die übrigen Befehle wurden wörtlich geprüft. Platzbedarf rund 5 GB.
+### Evidence
+2026-12-19 on macOS (Apple silicon), Python 3.13.12, ESPHome 2026.6.0, with the 17 switched references: `compile` successful after 13 minutes with an empty cache. Result `firmware.factory.bin` 3,312,256 bytes, official image 3,315,584 bytes. Not bit-identical and not tested on the device. The build ran in a fixed Python environment instead of through `uvx`, the other commands were checked literally. About 5 GB of space needed.
 
-## Rückweg zur Original-Firmware
-Das Werksabbild von 26.9.0 heißt `home-assistant-voice-esp32s3.factory.bin`, SHA-256 `98b7e304e6e91335384a66eaa73aa2bd2dd43c55460cce8694d40e6a7fb9d9da` (laut Release-Manifest). Alternativ das [offizielle Installationsprogramm](https://esphome.github.io/home-assistant-voice-pe/). Der Rückweg ist noch nicht am Gerät erprobt (Karte 36).
+## Back to the original firmware
+The factory image of 26.9.0 is called `home-assistant-voice-esp32s3.factory.bin`, SHA-256 `98b7e304e6e91335384a66eaa73aa2bd2dd43c55460cce8694d40e6a7fb9d9da` (according to the release manifest). Alternatively, use the [official installer](https://esphome.github.io/home-assistant-voice-pe/). The way back has not been tried on the device yet (card 36).
 
-Gesichert am 2026-12-19 vor dem ersten Flashen in `build/rueckweg/` (in `.gitignore`, nur auf Daniels Mac):
-- Werksabbild 26.9.0, Prüfsumme stimmt.
-- `vorher_boot_otadata.bin` (ab 0x0, 64 KB) und `vorher_app1.bin` (ab 0x7d0000, 4 MB): der tatsächliche Stand des Geräts. Aktiv war `app1` mit Version 2026.9.2 (ESPHome 2026.9.0), Abbildprüfsumme gültig. Der Bereich `nvs` (ab 0xf90000, WLAN und HA-Schlüssel) ist bewusst nicht gesichert.
+Backed up on 2026-12-19 before the first flash in `build/rueckweg/` (in `.gitignore`, only on Daniel's Mac):
+- Factory image 26.9.0, checksum matches.
+- `vorher_boot_otadata.bin` (from 0x0, 64 KB) and `vorher_app1.bin` (from 0x7d0000, 4 MB): the actual state of the device. Active was `app1` with version 2026.9.2 (ESPHome 2026.9.0), image checksum valid. The `nvs` area (from 0xf90000, Wi-Fi and HA key) was deliberately not backed up.
 
-**Befund beim Flashen (2026-12-19): `nvs` geht verloren.** Die Firmware 2026.9.2 (ESPHome 2026.9.0) enthält `nvs_sec_provider`, und im Chip liegt ein Schlüssel `HMAC_UP`: Sie speichert `nvs` offenbar verschlüsselt. VoicePort (ESPHome 2026.6.0, `CONFIG_NVS_ENCRYPTION` aus) kann das nicht lesen. `ESP32Preferences::open` löscht `nvs` dann. Beobachtet: Das Gerät nahm nach dem Flashen den HA-Schlüssel nicht mehr an, HA meldete „Verschlüsselung deaktiviert“. Damit sind auch die mit der App eingerichteten WLAN-Daten und die Geräteeinstellungen weg. Nach jedem Rückweg ist das WLAN deshalb neu einzurichten (Bluetooth oder USB). Das Werksabbild 26.9.0 enthält `nvs_sec_provider` nicht.
+**Finding when flashing (2026-12-19): `nvs` is lost.** The firmware 2026.9.2 (ESPHome 2026.9.0) contains `nvs_sec_provider`, and there is a key `HMAC_UP` in the chip: it apparently stores `nvs` encrypted. VoicePort (ESPHome 2026.6.0, `CONFIG_NVS_ENCRYPTION` off) cannot read this. `ESP32Preferences::open` then erases `nvs`. Observed: after flashing, the device no longer accepted the HA key, and HA reported that encryption was disabled. The Wi-Fi credentials set up with the app and the device settings are therefore gone too. So Wi-Fi has to be set up again after every way back (Bluetooth or USB). The factory image 26.9.0 does not contain `nvs_sec_provider`.
 
-Genau den alten Stand zurückspielen, im Ordner `build/rueckweg/` (flasht, nur mit Freigabe, nicht erprobt):
+Restore exactly the old state, in the folder `build/rueckweg/` (flashes, only with approval, not tried):
 
 ```sh
-uvx --python 3.13 --from esptool esptool --chip esp32s3 --port ANSCHLUSS write-flash 0x0 vorher_boot_otadata.bin 0x7d0000 vorher_app1.bin
+uvx --python 3.13 --from esptool esptool --chip esp32s3 --port PORT write-flash 0x0 vorher_boot_otadata.bin 0x7d0000 vorher_app1.bin
 ```
 
-Das Gerät meldet sich am USB mit der Werks-MAC, in HA und im WLAN mit der eigenen MAC aus den eFuses. Beides ist dasselbe Gerät (per `espefuse summary` geprüft). Die Werte stehen nur lokal in `build/rueckweg/GERAET.md`.
+On USB the device reports the factory MAC, in HA and on Wi-Fi its own MAC from the eFuses. Both are the same device (checked with `espefuse summary`). The values are only stored locally in `build/rueckweg/GERAET.md`.

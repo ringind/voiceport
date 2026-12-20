@@ -1,4 +1,4 @@
-"""Prüft die Dauer einer Antwort (Karte 22)."""
+"""Checks the duration of a response (card 22)."""
 
 import logging
 
@@ -13,15 +13,15 @@ from custom_components.voiceport.duration import async_measure_duration, parse_d
 from test_incoming import INTERNAL, LOGGER, PATH, TOKEN, _own_logs
 
 URL = INTERNAL + PATH
-# 128 kbit/s, 44,1 kHz: 417 Bytes, mit Füllbyte 418.
+# 128 kbit/s, 44.1 kHz: 417 bytes, with padding byte 418.
 FRAME = b"\xff\xfb\x90\x00" + bytes(413)
 PADDED = b"\xff\xfb\x92\x00" + bytes(414)
-# Version 2, 64 kbit/s, 24 kHz: 192 Bytes für 24 ms.
+# Version 2, 64 kbit/s, 24 kHz: 192 bytes for 24 ms.
 FRAME_V2 = b"\xff\xf3\x84\x00" + bytes(188)
 
 
 def wav(size: int | None, data: int, extra: bytes = b"") -> bytes:
-    """16 kHz, 16 Bit, mono. Ohne Größe wie beim Streamen."""
+    """16 kHz, 16 bit, mono. Without a size, as when streaming."""
     fmt = b"\x01\x00\x01\x00" + (16000).to_bytes(4, "little")
     fmt += (32000).to_bytes(4, "little") + b"\x02\x00\x10\x00"
     stated = (0xFFFFFFFF if size is None else size).to_bytes(4, "little")
@@ -35,21 +35,21 @@ def wav(size: int | None, data: int, extra: bytes = b"") -> bytes:
         (FRAME * 100, 2.612),
         (PADDED * 100, 2.612),
         (FRAME_V2 * 100, 2.4),
-        # ID3 vorne mit 200 Bytes, ID3v1 hinten.
+        # ID3 in front with 200 bytes, ID3v1 at the end.
         (b"ID3\x04\x00\x00\x00\x00\x01\x48" + bytes(200) + FRAME * 100, 2.612),
         (FRAME * 100 + b"TAG" + bytes(125), 2.612),
-        # Danach folgt etwas Unbekanntes, die Summe wäre zu klein.
+        # Something unknown follows, the sum would be too small.
         (FRAME * 100 + bytes(5000), None),
         (wav(64000, 64000), 2.0),
         (wav(None, 64000), 2.0),
         (wav(0, 64000), 2.0),
-        # Ungerade Blöcke sind aufgefüllt, Angehängtes zählt nicht.
+        # Odd blocks are padded, appended data does not count.
         (wav(64000, 70000, b"LIST\x03\x00\x00\x00abc\x00"), 2.0),
         (wav(0, 0), None),
         (b"RIFF\x00\x00\x00\x00WAVEdata\x04\x00\x00\x00abcd", None),
         (b"RIFF\x00\x00\x00\x00WAVE", None),
         (b"fLaC" + bytes(5000), None),
-        # Kein Layer III, reservierte Version, Bitrate und Abtastrate.
+        # Not layer III, reserved version, bitrate and sample rate.
         (b"\xff\xfd\x90\x00", None),
         (b"\xff\xeb\x90\x00", None),
         (b"\xff\xfb\x00\x00", None),
@@ -75,7 +75,7 @@ async def test_measure(
 async def test_first_audio(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, size: int, calls: int
 ) -> None:
-    """Gemeldet wird einmal der erste Ton, nicht schon der Dateikopf."""
+    """The first audio is reported once, not the file header."""
     aioclient_mock.get(URL, content=wav(None, size))
     heard: list[None] = []
     await async_measure_duration(hass, URL, lambda: heard.append(None))
@@ -100,7 +100,7 @@ async def test_unknown(
     answer: dict,
     reason: str,
 ) -> None:
-    """Jeder Fehler ergibt nur eine unbekannte Dauer, ohne die URL zu verraten."""
+    """Every error only gives an unknown duration, without revealing the URL."""
     caplog.set_level(logging.DEBUG, logger=LOGGER)
     monkeypatch.setattr(duration, "MAX_BYTES", 100)
     aioclient_mock.get(URL, **answer)

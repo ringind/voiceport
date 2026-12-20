@@ -1,4 +1,4 @@
-"""Make the wake word selects of ESPHome work, see firmware/audio.md "Aktivierungswörter".
+"""Make the wake word selects of ESPHome work, see firmware/audio.md "Wake words".
 
 The ESPHome integration reads the wake words only from devices that can play
 announcements. With a VoicePort firmware up to 0.7.0 a Voice PE cannot, so both

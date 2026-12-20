@@ -1,69 +1,69 @@
-# Protokoll zwischen Voice PE und Integration
-Stand 2026-12-19 (Karte 06). Grundlage: [firmware/audio.md](../firmware/audio.md), ESPHome 2026.6.0, HA Core 2026.12.2. Seit Karte 40 läuft die Firmware mit ESPHome 2026.12.1, die Protokollprobe ist damit ohne Fehler wiederholt.
+# Protocol between the Voice PE and the integration
+As of 2026-12-19 (card 06). Based on [firmware/audio.md](../firmware/audio.md), ESPHome 2026.6.0, HA Core 2026.12.2. Since card 40 the firmware runs with ESPHome 2026.12.1, and the protocol probe has been repeated with it without errors.
 
-## Entscheidung
-Das Gerät übergibt, nicht HA. Hinweg ist ein ESPHome-Ereignis, Rückkanal eine ESPHome-Aktion. Beides läuft über die bestehende, verschlüsselte API-Verbindung.
+## Decision
+The device hands over, not HA. The forward path is an ESPHome event, the return channel an ESPHome action. Both use the existing encrypted API connection.
 
-| Weg | Bewertung |
+| Path | Assessment |
 | --- | --- |
-| **Ereignis vom Gerät** (gewählt) | `homeassistant.event` landet auf dem HA-Ereignisbus, HA ergänzt `device_id`. Keine Sonderrechte nötig ([manager.py](https://github.com/home-assistant/core/blob/2026.12.2/homeassistant/components/esphome/manager.py), 353 bis 375) |
-| Aktion vom Gerät aufrufen | Braucht die ESPHome-Option „Aktionen erlauben“, die bei neuen Einträgen aus ist |
-| HA-seitig abgreifen | Die Pipeline-Ereignisse gehen nur an die Satelliten-Entität, `assist_pipeline/pipeline.py` sendet nichts auf den Bus. Es bliebe ein Eingriff in HA-Interna. Eigene Firmware ist ohnehin nötig, um die interne Sprache abzuschalten |
+| **Event from the device** (chosen) | `homeassistant.event` ends up on the HA event bus, HA adds `device_id`. No special permissions needed ([manager.py](https://github.com/home-assistant/core/blob/2026.12.2/homeassistant/components/esphome/manager.py), 353 to 375) |
+| Call an action from the device | Needs the ESPHome option that allows the device to perform actions, which is off for new entries |
+| Tap it on the HA side | The pipeline events only go to the satellite entity, `assist_pipeline/pipeline.py` sends nothing to the bus. That would leave interfering with HA internals. Custom firmware is needed anyway to turn off the internal speech |
 
-Seit Karte 40 starten lange Antworten (über 60 Zeichen) wie im Original schon, während der Agent noch schreibt ([audio.md](../firmware/audio.md), „Früher Start“).
+Since card 40, long responses (over 60 characters) start while the agent is still writing, as with the original ([audio.md](../firmware/audio.md), "Early start").
 
-## Hinweg: `esphome.voiceport_tts`
-Ausgelöst, sobald ESPHome die Antwort abspielen will (`TTS_END`, bei langen Antworten schon `INTENT_PROGRESS`), und seit Karte 41 bei Ansagen aus HA. Genau einmal je Antwort oder Ansage.
+## Forward path: `esphome.voiceport_tts`
+Fired as soon as ESPHome wants to play the response (`TTS_END`, for long responses already `INTENT_PROGRESS`), and since card 41 also for announcements from HA. Exactly once per response or announcement.
 
-| Feld | Inhalt |
+| Field | Content |
 | --- | --- |
-| `device_id` | Von HA ergänzt, bestimmt den Satelliten. Das Gerät darf das Feld nicht selbst senden, es würde den Wert überschreiben |
-| `id` | 16 Hexzeichen, vom Gerät je Antwort zufällig erzeugt. Eindeutig zusammen mit `device_id` |
-| `url` | Vollständige TTS-URL aus `TTS_END`, beim frühen Start dieselbe aus `RUN_START`. Bei Ansagen mit eigenen Medien die Adresse des Umwandlers von ESPHome |
+| `device_id` | Added by HA, identifies the satellite. The device must not send this field itself, it would overwrite the value |
+| `id` | 16 hex characters, generated randomly by the device per response. Unique together with `device_id` |
+| `url` | Complete TTS URL from `TTS_END`, with an early start the same one from `RUN_START`. For announcements with custom media, the address of the ESPHome converter |
 
-Die Integration nimmt nur Ereignisse des eingerichteten Geräts an, verlangt nicht leere Felder und eine URL dieser HA-Instanz unter `/api/tts_proxy/` oder, seit Karte 41, unter `/api/esphome/ffmpeg_proxy/<eigene device_id>/`. Der Umwandler beendet bei jedem Abruf den vorigen. Die Integration misst die Dauer solcher Medien deshalb vor der Wiedergabe statt gleichzeitig, höchstens 10 s. Bereits bekannte IDs ignoriert sie.
+The integration only accepts events of the configured device, requires non-empty fields and a URL of this HA instance under `/api/tts_proxy/` or, since card 41, under `/api/esphome/ffmpeg_proxy/<own device_id>/`. With every request the converter ends the previous one. The integration therefore measures the duration of such media before playback instead of at the same time, for at most 10 s. It ignores IDs it already knows.
 
-## Rückkanal: Aktion `voiceport_status`
-In HA heißt sie `esphome.<gerätename>_voiceport_status`, Bindestriche im Namen werden zu Unterstrichen. Parameter `id` und `status`, beide Text.
+## Return channel: action `voiceport_status`
+In HA it is called `esphome.<device_name>_voiceport_status`, hyphens in the name become underscores. Parameters `id` and `status`, both text.
 
-| `status` | Bedeutung | Ende |
+| `status` | Meaning | Final |
 | --- | --- | --- |
-| `accepted` | Auftrag geprüft und eingereiht, sofort senden | nein |
-| `playing` | Wiedergabe läuft, Stopp-Wort darf aktiv werden | nein |
-| `finished` | vollständig abgespielt, bei Sonos angenommen und Dauer abgelaufen, bei Music Assistant dessen Durchsage beendet | ja |
-| `stopped` | auf Wunsch abgebrochen, am Gerät oder am Player | ja |
-| `error` | abgelehnt, Player nicht verfügbar oder Zeit überschritten | ja |
+| `accepted` | Job checked and queued, send immediately | no |
+| `playing` | Playback is running, the stop word may become active | no |
+| `finished` | Played completely. On Sonos: accepted and duration elapsed. On Music Assistant: its announcement has ended | yes |
+| `stopped` | Canceled on request, on the device or on the player | yes |
+| `error` | Rejected, player unavailable or time exceeded | yes |
 
-Je ID genau eine Endmeldung, und zwar erst nach der Wiederherstellung des Players. Ursachen stehen nur im HA-Protokoll, ohne URL und Text. Das Gerät quittiert jeden Aufruf (`api.respond`). Bei `unknown_id` oder `unknown_status` wirft die HA-Aktion `HomeAssistantError`. Das gilt als veraltet, nicht wiederholen.
+Exactly one final report per ID, and only after the player has been restored. Causes are only in the HA log, without URL and text. The device acknowledges every call (`api.respond`). With `unknown_id` or `unknown_status` the HA action raises `HomeAssistantError`. This counts as outdated, do not repeat.
 
-Nach jedem Ende, auch bei Zeitüberschreitung, und sofort beim Stopp am Gerät sendet das Gerät selbst `VoiceAssistantAnnounceFinished`. Damit wechselt der Satellit in HA von „antwortet“ auf „bereit“ ([assist_satellite.py](https://github.com/home-assistant/core/blob/2026.12.2/homeassistant/components/esphome/assist_satellite.py), 774 bis 778).
+After every end, also after a timeout, and immediately on a stop on the device, the device itself sends `VoiceAssistantAnnounceFinished`. This switches the satellite in HA from "responding" to "idle" ([assist_satellite.py](https://github.com/home-assistant/core/blob/2026.12.2/homeassistant/components/esphome/assist_satellite.py), 774 to 778).
 
-## Stopp: `esphome.voiceport_stop`
-Taste, Stopp-Wort oder Wake Word während eines offenen Auftrags senden dieses Ereignis einmal mit derselben `id`. Das Gerät ist danach sofort bereit und wartet nur noch für das Protokoll auf die Endmeldung. Die Integration bricht ab oder entfernt den Auftrag aus der Warteschlange, stellt den Player wieder her und meldet `stopped`. Kommt eine neue Antwort, während ein Auftrag offen ist, sendet das Gerät zuerst den Stopp für den alten. Unbekannte IDs ignoriert die Integration.
+## Stop: `esphome.voiceport_stop`
+The button, stop word or wake word during an open job send this event once with the same `id`. The device is then ready immediately and only waits for the final report for the protocol's sake. The integration cancels the job or removes it from the queue, restores the player and reports `stopped`. If a new response arrives while a job is open, the device first sends the stop for the old one. The integration ignores unknown IDs.
 
-## Zeitgrenzen
-Startwerte. Am Gerät bestätigt sind nur die 5 s ohne Statusmeldung (Karte 36).
+## Time limits
+Initial values. Only the 5 s without a status report are confirmed on the device (card 36).
 
-| Wo | Grenze | Folge |
+| Where | Limit | Consequence |
 | --- | --- | --- |
-| Gerät | 5 s nach Hinweg oder Stopp ohne Statusmeldung | Auftrag lokal beendet |
-| Gerät | 90 s nach `accepted` ohne `playing` | Auftrag lokal beendet |
-| Gerät | 330 s nach `playing` ohne Endmeldung | Auftrag lokal beendet |
-| HA | 60 s in der Warteschlange | `error`. Muss deutlich unter 300 s bleiben, denn HA hält eine ungenutzte TTS-URL standardmäßig nur so lange vor (`time_memory`) |
-| HA | 20 s nach Aufruf der Wiedergabe ohne belegten Start | stoppen, wiederherstellen, `error` |
-| HA | 300 s Wiedergabe | stoppen, wiederherstellen, `error` |
+| Device | 5 s after the forward path or stop without a status report | Job ended locally |
+| Device | 90 s after `accepted` without `playing` | Job ended locally |
+| Device | 330 s after `playing` without a final report | Job ended locally |
+| HA | 60 s in the queue | `error`. Must stay well below 300 s, because by default HA only keeps an unused TTS URL that long (`time_memory`) |
+| HA | 20 s after calling playback without a proven start | stop, restore, `error` |
+| HA | 300 s of playback | stop, restore, `error` |
 
-## Fehlerfälle
-- **Integration fehlt oder HA ist getrennt:** Kein Status, das Gerät endet nach 5 s. Es gibt keine interne Sprachausgabe als Ersatz.
-- **Endmeldung geht verloren:** HA stellt den Player trotzdem wieder her und wiederholt nichts. Das Gerät endet über seine Grenze.
-- **Verspätete Meldung nach Zeitgrenze:** Das Gerät lehnt sie mit `unknown_id` ab.
-- **Gerät startet neu:** Die ID ist dort vergessen. HA spielt zu Ende und stellt wieder her.
+## Error cases
+- **Integration missing or HA disconnected:** No status, the device ends after 5 s. There is no internal speech output as a replacement.
+- **Final report is lost:** HA restores the player anyway and repeats nothing. The device ends through its limit.
+- **Late report after the time limit:** The device rejects it with `unknown_id`.
+- **Device restarts:** The ID is forgotten there. HA plays to the end and restores.
 
-## Datenschutz
-Die URL enthält ein zufälliges Zugriffstoken und ist ohne Anmeldung abrufbar. Als Busereignis landet sie standardmäßig auch in der Recorder-Datenbank. Das Token verfällt nach der Haltezeit oben (geprüft wird etwa alle 5 Minuten). Wer das vermeiden will, schließt `esphome.voiceport_tts` über `recorder: exclude: event_types:` aus, Hinweis in die README (Karte 33). ESPHome selbst schreibt die URL auf Stufe DEBUG ins Geräteprotokoll (`voice_assistant.cpp`, `TTS_END`), für Karte 23 und 29 beachten.
+## Privacy
+The URL contains a random access token and can be fetched without logging in. As a bus event it also ends up in the recorder database by default. The token expires after the retention time above (checked about every 5 minutes). To avoid this, exclude `esphome.voiceport_tts` through `recorder: exclude: event_types:`, noted in the README (card 33). ESPHome itself writes the URL to the device log at level DEBUG (`voice_assistant.cpp`, `TTS_END`), keep in mind for cards 23 and 29.
 
-## Nachweis
-Geräteseite: [firmware/uebergabe.yaml](../firmware/uebergabe.yaml), seit Karte 25 in `voiceport.yaml` eingebunden. Firmware und Probe nutzen dieselbe Datei. Das Verhalten im Dialog (LED, Stopp-Wort, Rückfragen) steht in [audio.md](../firmware/audio.md), „Dialog“, mit eigener Probe. Die Probe läuft als ESPHome-Programm direkt auf dem Rechner, `check.py` spielt die HA-Seite über die echte ESPHome-API. Fristen sind dafür verkürzt. Im Ordner `firmware/probe/`:
+## Evidence
+Device side: [firmware/uebergabe.yaml](../firmware/uebergabe.yaml), included in `voiceport.yaml` since card 25. Firmware and probe use the same file. The behavior in the dialog (LED, stop word, follow-up questions) is in [audio.md](../firmware/audio.md), "Dialog", with its own probe. The probe runs as an ESPHome program directly on the computer, `check.py` plays the HA side through the real ESPHome API. The time limits are shortened for this. In the folder `firmware/probe/`:
 
 ```sh
 uvx --python 3.13 --from esphome==2026.12.1 esphome compile host.yaml
@@ -72,20 +72,20 @@ uvx --python 3.13 --from esphome==2026.12.1 python check.py
 kill %1
 ```
 
-Ergebnis 2026-12-19: 22 von 22 Prüfungen bestanden, nach dem Verschieben der Datei in Karte 25 erneut, darunter genau ein `voiceport_tts` je Antwort (das nächste Ereignis ist erst der Stopp), fremde und veraltete ID, unbekannter Status, alle drei Gerätefristen, Stopp mit und ohne Antwort und Ablösung durch einen neuen Auftrag.
+Result 2026-12-19: 22 of 22 checks passed, and again after moving the file in card 25, including exactly one `voiceport_tts` per response (the next event is only the stop), foreign and outdated ID, unknown status, all three device limits, stop with and without a reply, and replacement by a new job.
 
-Karte 26 (2026-12-19): Rückkanal, ID-Prüfung und Gerätefristen in `uebergabe.yaml` gegen dieses Protokoll gelesen, keine Änderung nötig. Probe neu gebaut und gelaufen, 22 von 22. Trace des Geräts mit verkürzten Fristen (Annahme 1,5 s, Start 2 s, Wiedergabe 3 s):
+Card 26 (2026-12-19): Return channel, ID check and device limits in `uebergabe.yaml` read against this protocol, no change needed. Probe rebuilt and run, 22 of 22. Trace of the device with shortened limits (acceptance 1.5 s, start 2 s, playback 3 s):
 
-| Fall | Ergebnis |
+| Case | Result |
 | --- | --- |
-| Fremde ID, beendete ID, ID nach Zeitgrenze, durch neuen Auftrag ersetzte ID | `unknown_id`, laufender Auftrag bleibt unberührt |
-| Keine Meldung nach dem Hinweg | `finished: timeout`, eine Freigabe |
-| Keine Meldung nach `accepted` | `finished: timeout`, eine Freigabe |
-| Endmeldung nach `playing` verloren | `finished: timeout`, eine Freigabe |
-| Meldung nach dem Stopp verloren | Ende über die kurze Frist, eine Freigabe |
+| Foreign ID, finished ID, ID after the time limit, ID replaced by a new job | `unknown_id`, the running job is not affected |
+| No report after the forward path | `finished: timeout`, one release |
+| No report after `accepted` | `finished: timeout`, one release |
+| Final report after `playing` lost | `finished: timeout`, one release |
+| Report after the stop lost | End through the short limit, one release |
 
-Seit Karte 27 verlängert ein `accepted` oder `playing`, das beim Stopp schon unterwegs war, die Frist nicht mehr (`vp_stopping`, in der Dialogprobe geprüft). 22 von 22 gilt auch für diese Fassung.
+Since card 27, an `accepted` or `playing` that was already on its way at the stop no longer extends the limit (`vp_stopping`, checked in the dialog probe). 22 of 22 also applies to this version.
 
-`esp32.yaml` prüft zusätzlich, dass sich `on_tts_end` und das Senden von `VoiceAssistantAnnounceFinished` über `id(va).get_api_connection()` für den ESP32-S3 übersetzen lassen. `esphome compile` war mit ESPHome 2026.6.0 nach 8 Minuten erfolgreich. Übersetzt wurde dabei eine frühere Fassung von `uebergabe.yaml` ohne `accepted`, die endgültige wurde für `esp32.yaml` nur mit `esphome config` geprüft. Die vollständige Voice-PE-Konfiguration mit der endgültigen Fassung ist in Karte 25 gebaut ([firmware/README.md](../firmware/README.md)).
+`esp32.yaml` additionally checks that `on_tts_end` and sending `VoiceAssistantAnnounceFinished` through `id(va).get_api_connection()` compile for the ESP32-S3. `esphome compile` succeeded with ESPHome 2026.6.0 after 8 minutes. That compiled an earlier version of `uebergabe.yaml` without `accepted`, the final one was only checked with `esphome config` for `esp32.yaml`. The complete Voice PE configuration with the final version was built in card 25 ([firmware/README.md](../firmware/README.md)).
 
-Die HA-Seite (Karte 22) ist in Test-HA mit nachgebildeter Aktion geprüft, `tests/test_speech.py`. Mit echtem Home Assistant und dem Gerät als Rechnerprogramm geprüft in Karte 35 (checks.md, „HA-Abnahme“). Am Voice PE geprüft in Karte 36 (checks.md, „Gerätetest“). Das Verhalten von HA ist aus dem Quellcode abgeleitet.
+The HA side (card 22) is checked in a test HA with a simulated action, `tests/test_speech.py`. Checked with a real Home Assistant and the device as a program on the computer in card 35 (checks.md, "HA acceptance"). Checked on the Voice PE in card 36 (checks.md, "Device test"). The behavior of HA is derived from the source code.

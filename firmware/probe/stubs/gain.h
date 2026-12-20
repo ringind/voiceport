@@ -1,4 +1,4 @@
-// Ersatz für den Rechner: esp-audio-libs gibt es nur für den ESP32.
+// Replacement for the computer: esp-audio-libs only exists for the ESP32.
 #pragma once
 #include <cstdint>
 

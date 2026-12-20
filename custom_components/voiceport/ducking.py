@@ -1,4 +1,4 @@
-"""Lower the music while a Voice PE listens, see docs/checks.md "Musik beim Zuhören"."""
+"""Lower the music while a Voice PE listens, see docs/checks.md "Music while listening"."""
 
 import asyncio
 import logging

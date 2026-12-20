@@ -1,4 +1,4 @@
-"""Prüft Start und Ende der Wiedergabe (Karte 18)."""
+"""Checks start and end of playback (card 18)."""
 
 import asyncio
 from collections.abc import Awaitable, Callable
@@ -24,7 +24,7 @@ OTHER = "http://radio.example/anderes"
 
 
 class Run:
-    """Startet die Wiedergabe und meldet Zustände wie ein Player."""
+    """Starts playback and reports states like a player."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
@@ -41,7 +41,7 @@ class Run:
         duration: asyncio.Future[float | None] | None = None,
     ) -> asyncio.Task[Outcome]:
         async def _accepted() -> None:
-            """Die Aktion kehrt sofort zurück."""
+            """The action returns immediately."""
 
         def _on_start() -> None:
             self.starts += 1
@@ -94,7 +94,7 @@ async def test_start_and_end(run: Run) -> None:
 
 
 async def test_short_audio_ends_before_action_returns(run: Run) -> None:
-    """Abnahme: kurzes Audio."""
+    """Acceptance: short audio."""
     run.report("idle")
 
     async def _play() -> None:
@@ -107,7 +107,7 @@ async def test_short_audio_ends_before_action_returns(run: Run) -> None:
 
 
 async def test_late_events_of_old_media(run: Run) -> None:
-    """Abnahme: verspätete Events der Musik sind weder Start noch Ende."""
+    """Acceptance: late events of the music are neither start nor end."""
     run.report("playing", MUSIC)
     task = run.start()
     await settle()
@@ -125,7 +125,7 @@ async def test_late_events_of_old_media(run: Run) -> None:
 
 
 async def test_id_follows_after_start(run: Run) -> None:
-    """Ein untätiger Player nennt erst noch das alte Medium."""
+    """An idle player still names the old media at first."""
     run.report("idle", MUSIC)
     task = run.start()
     await settle()
@@ -148,7 +148,7 @@ async def test_interrupted(run: Run, state: str, media: str | None) -> None:
     await settle()
     run.report("playing", SPEECH)
     run.report(state, media)
-    # Was danach kommt, ändert das Ergebnis nicht.
+    # What comes after does not change the result.
     run.report("idle")
     assert await task is Outcome.INTERRUPTED
 
@@ -163,7 +163,7 @@ async def test_player_removed(hass: HomeAssistant, run: Run) -> None:
 
 @pytest.mark.usefixtures("short_limits")
 async def test_return_of_action_is_no_success(run: Run) -> None:
-    """Abnahme: kein Erfolg ohne Beleg. Durchgehend laufende Musik ist keiner."""
+    """Acceptance: no success without evidence. Music playing throughout is none."""
     run.report("playing", MUSIC)
     assert await run.start() is Outcome.TIMEOUT
     assert run.starts == 0
@@ -171,7 +171,7 @@ async def test_return_of_action_is_no_success(run: Run) -> None:
 
 @pytest.mark.usefixtures("short_limits")
 async def test_timeout_without_end(run: Run) -> None:
-    """Nach dem Start gilt die längere Grenze."""
+    """After the start the longer limit applies."""
     run.report("idle")
     task = run.start()
     await settle()
@@ -184,7 +184,7 @@ async def test_timeout_without_end(run: Run) -> None:
 
 @pytest.mark.usefixtures("short_limits")
 async def test_hanging_action(run: Run) -> None:
-    """Eine Aktion ohne Rückkehr verdeckt ein belegtes Ende nicht."""
+    """An action that does not return does not hide a proven end."""
     run.report("idle")
 
     async def _play() -> None:
@@ -236,7 +236,7 @@ async def test_cancel_removes_listener(hass: HomeAssistant, run: Run) -> None:
 async def test_announcement_is_never_success(
     duration: float | None, outcome: Outcome, waited: float
 ) -> None:
-    """Sonos belegt kein Ende, hält den Player aber so lange belegt."""
+    """Sonos proves no end but keeps the player occupied for that long."""
     calls: list[Any] = []
 
     async def _play() -> None:
@@ -265,7 +265,7 @@ async def test_announcement_errors() -> None:
 
 @pytest.mark.usefixtures("short_limits")
 async def test_announcement_length_follows() -> None:
-    """Die Dauer darf später kommen, zählt aber ab der Annahme."""
+    """The duration may come later but counts from the acceptance."""
 
     async def _play() -> None:
         pass
@@ -276,13 +276,13 @@ async def test_announcement_length_follows() -> None:
     begin = loop.time()
     assert await async_play_announcement(_play, duration) is Outcome.UNCONFIRMED
     assert 0.085 <= loop.time() - begin < 0.13
-    # Bleibt sie aus, gilt die längste Wiedergabe.
+    # If it does not come, the longest playback applies.
     assert await async_play_announcement(_play, loop.create_future()) is Outcome.TIMEOUT
 
 
 @pytest.mark.usefixtures("short_limits")
 async def test_announcement_starts_with_the_speech() -> None:
-    """Früher Start (Karte 40): Die Dauer zählt erst, wenn es etwas zu hören gibt."""
+    """Early start (card 40): the duration only counts once there is something to hear."""
 
     async def _play() -> None:
         pass
@@ -305,7 +305,7 @@ async def test_announcement_starts_with_the_speech() -> None:
 async def test_idle_before_the_end(
     run: Run, seconds: float | None, outcome: Outcome
 ) -> None:
-    """Endet die Antwort deutlich vor ihrer Dauer, wurde sie gestoppt."""
+    """If the response ends well before its duration, it was stopped."""
     run.report("idle")
     task = run.start(duration=length(seconds))
     await settle()
@@ -315,7 +315,7 @@ async def test_idle_before_the_end(
 
 
 async def test_idle_with_open_or_cancelled_length(run: Run) -> None:
-    """Eine noch unbekannte Dauer hält das Ende nicht auf."""
+    """A duration that is still unknown does not delay the end."""
     unknown = asyncio.get_running_loop().create_future()
     for _ in range(2):
         run.report("idle")
@@ -338,7 +338,7 @@ async def test_stays_paused(
     seconds: float | None,
     outcome: Outcome,
 ) -> None:
-    """Pausiert vor dem Ende ist ein Eingriff, am Ende bleiben manche Player so."""
+    """Paused before the end is a user change, at the end some players stay that way."""
     monkeypatch.setattr(playback, "PAUSE_LIMIT", 0.03)
     run.report("idle")
     task = run.start(duration=length(seconds))
@@ -349,7 +349,7 @@ async def test_stays_paused(
 
 
 async def test_short_pause(run: Run, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Fortsetzen hebt die Pause auf. Stoppen danach zählt ab der Pause."""
+    """Resuming ends the pause. A stop afterwards counts from the pause."""
     monkeypatch.setattr(playback, "PAUSE_LIMIT", 0.03)
     monkeypatch.setattr(playback, "STOP_TOLERANCE", 0)
     run.report("idle")
@@ -376,7 +376,7 @@ async def test_short_pause(run: Run, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class Reported:
-    """Ansage auf Music Assistant: Die Aktion kehrt erst am Ende zurück (Karte 42)."""
+    """Announcement on Music Assistant: the action only returns at the end (card 42)."""
 
     def __init__(self, duration: asyncio.Future[float | None]) -> None:
         self.starts = 0
@@ -400,7 +400,7 @@ class Reported:
     [(1, Outcome.FINISHED), (None, Outcome.FINISHED), (60, Outcome.STOPPED)],
 )
 async def test_reported_end(seconds: float | None, outcome: Outcome) -> None:
-    """Das Ende meldet die Aktion. Deutlich zu früh heißt gestoppt."""
+    """The action reports the end. Clearly too early means stopped."""
     duration = asyncio.get_running_loop().create_future()
     run = Reported(duration)
     await settle()
@@ -417,7 +417,7 @@ async def test_reported_end(seconds: float | None, outcome: Outcome) -> None:
 
 
 async def test_reported_start_without_audio(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Ist die Antwort nicht messbar, wartet der Start nicht ewig."""
+    """If the response cannot be measured, the start does not wait forever."""
     monkeypatch.setattr(playback, "STOP_TOLERANCE", 0.01)
     run = Reported(length(None))
     await settle()
@@ -443,7 +443,7 @@ async def test_reported_end_missing() -> None:
 @pytest.mark.parametrize("started", [False, True])
 @pytest.mark.parametrize("lost", [False, True])
 async def test_reported_errors(started: bool, lost: bool) -> None:
-    """Eine verlorene Verbindung ist ein Fehler und kein Stopp am Gerät."""
+    """A lost connection is an error and not a stop on the device."""
     run = Reported(asyncio.get_running_loop().create_future())
     if started:
         run.audio.set()

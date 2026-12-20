@@ -1,7 +1,7 @@
-"""Baut getrennte Archive für Integration und Firmware (Karte 34).
+"""Build separate archives for the integration and the firmware (card 34).
 
-Aufruf im Projektstamm: python tools/package.py [Zielordner, sonst dist]
-Entscheidungen: docs/checks.md, „Pakete“. Veröffentlicht nichts.
+Run in the project root: python tools/package.py [target folder, otherwise dist]
+Decisions: docs/checks.md, "Packages". Publishes nothing.
 """
 
 import json
@@ -12,9 +12,9 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 INTEGRATION = ROOT / "custom_components" / "voiceport"
-# Nur diese Dateitypen gehören in die Integration. Anderes bricht den Bau ab.
+# Only these file types belong in the integration. Anything else aborts the build.
 INTEGRATION_SUFFIXES = {".py", ".json", ".png"}
-# Einzeln benannt, damit secrets.yaml, .esphome/ und build/ nie hineingeraten.
+# Named individually so that secrets.yaml, .esphome/ and build/ never get in.
 FIRMWARE_FILES = (
     "firmware/voiceport.yaml",
     "firmware/dialog.yaml",
@@ -29,41 +29,41 @@ FIRMWARE_FILES = (
     "docs/protocol.md",
 )
 SECRETS = {
-    "privater Schlüssel": rb"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    "private key": rb"-----BEGIN [A-Z ]*PRIVATE KEY-----",
     "Token (JWT)": rb"eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}",
-    "GitHub-Token": rb"gh[pousr]_\w{30,}|github_pat_\w{30,}",
-    "signierte URL": rb"authSig=[\w%.-]{10,}",
-    "Schlüssel (32 Byte, Base64)": rb"(?<![\w+/=])[A-Za-z0-9+/]{43}=(?![\w=])",
-    "WLAN-Passwort im Klartext": rb"(?m)^\s*(?:wifi_)?password:\s*(?!!secret\b|\"beispiel-passwort\"\s*$)\S",
+    "GitHub token": rb"gh[pousr]_\w{30,}|github_pat_\w{30,}",
+    "signed URL": rb"authSig=[\w%.-]{10,}",
+    "key (32 bytes, Base64)": rb"(?<![\w+/=])[A-Za-z0-9+/]{43}=(?![\w=])",
+    "Wi-Fi password in plain text": rb"(?m)^\s*(?:wifi_)?password:\s*(?!!secret\b|\"example-password\"\s*$)\S",
 }
 
 
 def integration_files() -> dict[str, bytes]:
-    """Inhalt von custom_components/voiceport ohne Überordner, wie zip_release es verlangt."""
+    """Content of custom_components/voiceport without a parent folder, as zip_release requires."""
     files = {}
     for path in sorted(INTEGRATION.rglob("*")):
         name = path.relative_to(INTEGRATION)
         if path.is_dir() or "__pycache__" in name.parts or path.name == ".DS_Store":
             continue
         if path.is_symlink() or path.suffix not in INTEGRATION_SUFFIXES:
-            raise SystemExit(f"Unerwartete Datei in der Integration: {name}")
+            raise SystemExit(f"Unexpected file in the integration: {name}")
         files[name.as_posix()] = path.read_bytes()
     return files | _license()
 
 
 def firmware_files() -> dict[str, bytes]:
-    """Quellen der Firmware in ihren Projektordnern, damit die Verweise stimmen."""
+    """Sources of the firmware in their project folders, so that the links are correct."""
     return {name: (ROOT / name).read_bytes() for name in FIRMWARE_FILES} | _license()
 
 
 def _license() -> dict[str, bytes]:
-    """LICENSE kommt in beide Archive, sobald Daniel eine gewählt hat (Karte 37)."""
+    """LICENSE goes into both archives once Daniel has chosen one (card 37)."""
     path = ROOT / "LICENSE"
     return {"LICENSE": path.read_bytes()} if path.is_file() else {}
 
 
 def find_secrets(files: dict[str, bytes]) -> list[str]:
-    """Nennt Datei und Art jedes Fundes, nie den Wert."""
+    """Name file and kind of every hit, never the value."""
     return [
         f"{name}: {kind}"
         for name, content in files.items()
@@ -73,17 +73,17 @@ def find_secrets(files: dict[str, bytes]) -> list[str]:
 
 
 def version() -> str:
-    """Gemeinsame Version beider Teile."""
+    """Shared version of both parts."""
     manifest = json.loads((INTEGRATION / "manifest.json").read_text(encoding="utf-8"))
     firmware = (ROOT / "firmware" / "voiceport.yaml").read_text(encoding="utf-8")
     match = re.search(r'^  voiceport_version: "(.+)"$', firmware, re.MULTILINE)
     if not match or match[1] != manifest["version"]:
-        raise SystemExit("Versionen von Integration und Firmware weichen voneinander ab.")
+        raise SystemExit("Versions of integration and firmware differ.")
     return manifest["version"]
 
 
 def build(target: Path) -> list[Path]:
-    """Schreibt beide Archive. Gleicher Inhalt ergibt dieselben Bytes."""
+    """Write both archives. The same content gives the same bytes."""
     version()
     archives = {
         "voiceport.zip": integration_files(),
@@ -91,12 +91,12 @@ def build(target: Path) -> list[Path]:
     }
     for files in archives.values():
         if found := find_secrets(files):
-            raise SystemExit("Mögliche Zugangsdaten: " + ", ".join(found))
+            raise SystemExit("Possible credentials: " + ", ".join(found))
     target.mkdir(parents=True, exist_ok=True)
     for archive, files in archives.items():
         with zipfile.ZipFile(target / archive, "w") as output:
             for name, content in sorted(files.items()):
-                info = zipfile.ZipInfo(name)  # fester Zeitstempel
+                info = zipfile.ZipInfo(name)  # fixed timestamp
                 info.external_attr = 0o644 << 16
                 output.writestr(info, content, zipfile.ZIP_DEFLATED)
     return [target / archive for archive in archives]
@@ -104,4 +104,4 @@ def build(target: Path) -> list[Path]:
 
 if __name__ == "__main__":
     for built in build(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist"):
-        print(f"{built} ({built.stat().st_size} Bytes)")
+        print(f"{built} ({built.stat().st_size} bytes)")

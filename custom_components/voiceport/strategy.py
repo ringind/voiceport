@@ -1,4 +1,4 @@
-"""Decide how a response may interrupt a player, see docs/checks.md "Strategie"."""
+"""Decide how a response may interrupt a player, see docs/checks.md "Strategy"."""
 
 from enum import StrEnum
 from urllib.parse import parse_qs, urlsplit

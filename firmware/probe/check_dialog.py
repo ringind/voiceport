@@ -1,4 +1,4 @@
-"""Spielt HA gegen dialog.yaml und prüft LED, Stopp-Wort, Satellit und Rückfragen."""
+"""Plays HA against dialog.yaml and checks LED, stop word, satellite and follow-up questions."""
 
 import asyncio
 import re
@@ -20,7 +20,7 @@ def check(name, ok, info=""):
 
 
 class Ha:
-    """Ablauf in der Reihenfolge, in der er am Gerät ankommt."""
+    """Sequence in the order in which it arrives at the device."""
 
     def __init__(self):
         self.trace = []
@@ -81,7 +81,7 @@ class Ha:
         end = time.monotonic() + timeout
         while self.count(item) < count:
             if time.monotonic() > end:
-                raise TimeoutError(f"{item} fehlt in {self.trace}")
+                raise TimeoutError(f"{item} missing in {self.trace}")
             await asyncio.sleep(0.01)
 
     def count(self, item):
@@ -91,11 +91,11 @@ class Ha:
         return [x for x in self.trace if isinstance(x, int)]
 
     def announce(self, url=URL, chime=CHIME, conversation=False):
-        """Wie HA: wartet auf die Fertigmeldung des Geräts."""
+        """Like HA: waits for the completion report of the device."""
         self.trace.clear()
         return asyncio.create_task(
             self.client.send_voice_assistant_announcement_await_response(
-                url, 20, "Ansage", start_conversation=conversation, preannounce_media_id=chime
+                url, 20, "Announcement", start_conversation=conversation, preannounce_media_id=chime
             )
         )
 
@@ -117,7 +117,7 @@ class Ha:
         return result.success
 
     async def think(self):
-        """Dialog bis zum frühen Start: Der Agent schreibt noch, die Antwort ist schon abrufbar."""
+        """Dialog up to the early start: the agent is still writing, the response can already be fetched."""
         self.trace.clear()
         self.wake()
         await self.until("start")
@@ -126,7 +126,7 @@ class Ha:
             (E.VOICE_ASSISTANT_STT_START, {}),
             (E.VOICE_ASSISTANT_STT_VAD_START, {}),
             (E.VOICE_ASSISTANT_STT_VAD_END, {}),
-            (E.VOICE_ASSISTANT_STT_END, {"text": "Frage"}),
+            (E.VOICE_ASSISTANT_STT_END, {"text": "Question"}),
             (E.VOICE_ASSISTANT_INTENT_START, {}),
             (E.VOICE_ASSISTANT_INTENT_PROGRESS, {"tts_start_streaming": "1"}),
         ):
@@ -135,7 +135,7 @@ class Ha:
         await self.until("tts")
 
     async def written(self, follow_up=False):
-        """Der Agent ist fertig."""
+        """The agent is done."""
         for kind, data in (
             (
                 E.VOICE_ASSISTANT_INTENT_END,
@@ -144,7 +144,7 @@ class Ha:
                     "continue_conversation": str(int(follow_up)),
                 },
             ),
-            (E.VOICE_ASSISTANT_TTS_START, {"text": "Antwort"}),
+            (E.VOICE_ASSISTANT_TTS_START, {"text": "Response"}),
             (E.VOICE_ASSISTANT_TTS_END, {"url": URL}),
             (E.VOICE_ASSISTANT_RUN_END, {}),
         ):
@@ -153,7 +153,7 @@ class Ha:
         await asyncio.sleep(0.2)
 
     async def speak(self, follow_up=False, start=True, starts=1, pause=0.03):
-        """Dialog bis zur übergebenen Antwort."""
+        """Dialog up to the response being handed over."""
         if start:
             self.trace.clear()
             self.wake()
@@ -164,7 +164,7 @@ class Ha:
             (E.VOICE_ASSISTANT_STT_START, {}),
             (E.VOICE_ASSISTANT_STT_VAD_START, {}),
             (E.VOICE_ASSISTANT_STT_VAD_END, {}),
-            (E.VOICE_ASSISTANT_STT_END, {"text": "Frage"}),
+            (E.VOICE_ASSISTANT_STT_END, {"text": "Question"}),
             (E.VOICE_ASSISTANT_INTENT_START, {}),
             (
                 E.VOICE_ASSISTANT_INTENT_END,
@@ -173,7 +173,7 @@ class Ha:
                     "continue_conversation": str(int(follow_up)),
                 },
             ),
-            (E.VOICE_ASSISTANT_TTS_START, {"text": "Antwort"}),
+            (E.VOICE_ASSISTANT_TTS_START, {"text": "Response"}),
             (E.VOICE_ASSISTANT_TTS_END, {"url": URL}),
             (E.VOICE_ASSISTANT_RUN_END, {}),
         ):
@@ -194,37 +194,37 @@ async def main():
     await ha.speak()
     await ha.status("accepted")
     await asyncio.sleep(0.3)
-    check("LED bleibt in der Warteschlange auf Antwort", ha.trace[-1] == "tts", ha.trace)
+    check("LED stays on response in the queue", ha.trace[-1] == "tts", ha.trace)
     await ha.status("playing")
     await ha.until("STOPWORD on")
     await asyncio.sleep(0.3)
-    check("Während der Ausgabe nicht bereit", IDLE not in ha.trace and "ready" not in ha.trace, ha.trace)
+    check("Not idle during the output", IDLE not in ha.trace and "ready" not in ha.trace, ha.trace)
     await ha.status("finished")
     await asyncio.sleep(0.3)
-    ha.trace.sort(key=lambda x: x == IDLE)  # „ready“ und Log kommen auf verschiedenen Wegen
+    ha.trace.sort(key=lambda x: x == IDLE)  # "ready" and the log arrive on different paths
     tail = ha.trace[6:]
-    check("Normaler Dialog: Folge", ha.trace[:6] == [WAKE, *TURN], ha.trace)
-    check("Normaler Dialog: Ende", sorted(map(str, tail)) == sorted(map(str, ["STOPWORD on", "STOPWORD off", "ready", IDLE])), tail)
+    check("Normal dialog: sequence", ha.trace[:6] == [WAKE, *TURN], ha.trace)
+    check("Normal dialog: end", sorted(map(str, tail)) == sorted(map(str, ["STOPWORD on", "STOPWORD off", "ready", IDLE])), tail)
 
-    # Ab hier steht die Gesprächs-ID im Gerät, ESPHome vergisst sie erst nach 5 Minuten.
+    # From here on the conversation ID is in the device, ESPHome only forgets it after 5 minutes.
     await ha.speak(follow_up=True)
     await ha.status("playing")
     await ha.until("STOPWORD on")
-    check("Rückfrage wartet auf das Ende", ha.count("start") == 1, ha.trace)
+    check("Follow-up question waits for the end", ha.count("start") == 1, ha.trace)
     await ha.status("finished")
     await ha.until("start", 2)
-    check("Rückfrage: gleiche ID und gleiches Wake Word", [x for x in ha.trace if isinstance(x, tuple)] == [AGAIN, AGAIN], ha.trace)
-    check("Rückfrage: erst bereit, dann neuer Lauf", ha.trace.index("ready") < len(ha.trace) - 1 - ha.trace[::-1].index(AGAIN), ha.trace)
-    check("Rückfrage: LED ohne Ruhe dazwischen", IDLE not in ha.trace, ha.trace)
+    check("Follow-up question: same ID and same wake word", [x for x in ha.trace if isinstance(x, tuple)] == [AGAIN, AGAIN], ha.trace)
+    check("Follow-up question: first idle, then a new run", ha.trace.index("ready") < len(ha.trace) - 1 - ha.trace[::-1].index(AGAIN), ha.trace)
+    check("Follow-up question: LED without idle in between", IDLE not in ha.trace, ha.trace)
     await ha.speak(start=False, starts=2)
     await ha.status("playing")
     await asyncio.sleep(0.2)
-    check("Rückfrage: LED zeigt auch die zweite Antwort", ha.leds()[-1] == REPLY, ha.trace)
+    check("Follow-up question: LED also shows the second response", ha.leds()[-1] == REPLY, ha.trace)
     await ha.status("finished")
     await ha.until(IDLE)
     await asyncio.sleep(0.3)
-    check("Rückfrage beantwortet: keine weitere", ha.count("start") == 2 and ha.count("ready") == 2, ha.trace)
-    check("Rückfrage: LED-Folge", ha.leds() in ([2, 3, 4, 5, 2, 3, 4, 5, 1], [2, 3, 4, 5, 2, 3, 4, 5, 1, 5, 1]), ha.leds())
+    check("Follow-up question answered: no further one", ha.count("start") == 2 and ha.count("ready") == 2, ha.trace)
+    check("Follow-up question: LED sequence", ha.leds() in ([2, 3, 4, 5, 2, 3, 4, 5, 1], [2, 3, 4, 5, 2, 3, 4, 5, 1, 5, 1]), ha.leds())
 
     await ha.speak(follow_up=True)
     await ha.status("finished")
@@ -235,10 +235,10 @@ async def main():
     ha.send(E.VOICE_ASSISTANT_ERROR, code="stt-no-text-recognized", message="x")
     ha.send(E.VOICE_ASSISTANT_RUN_END)
     await ha.until(IDLE)
-    check("Rückfrage ohne Antwort: Ruhe ohne Fehler", ERROR not in ha.trace, ha.trace)
+    check("Follow-up question without an answer: idle without an error", ERROR not in ha.trace, ha.trace)
 
     for playing in (True, False):
-        where = "bei Ausgabe" if playing else "in der Warteschlange"
+        where = "during output" if playing else "in the queue"
         await ha.speak(follow_up=True)
         await ha.status("playing" if playing else "accepted")
         await asyncio.sleep(0.1)
@@ -246,25 +246,25 @@ async def main():
         await ha.until("stop")
         await ha.until(IDLE)
         await asyncio.sleep(0.2)
-        check(f"Stopp {where}: sofort bereit, keine Rückfrage", ha.count("ready") == 1 and ha.count("start") == 1 and ERROR not in ha.trace, ha.trace)
-        check(f"Stopp {where}: Stopp-Wort aus", ha.count("STOPWORD on") == ha.count("STOPWORD off") == int(playing), ha.trace)
-        check(f"Stopp {where}: späte Meldung angenommen", await ha.status("playing"))
+        check(f"Stop {where}: idle immediately, no follow-up question", ha.count("ready") == 1 and ha.count("start") == 1 and ERROR not in ha.trace, ha.trace)
+        check(f"Stop {where}: stop word off", ha.count("STOPWORD on") == ha.count("STOPWORD off") == int(playing), ha.trace)
+        check(f"Stop {where}: late report accepted", await ha.status("playing"))
         if playing:
-            check("Endmeldung nach Stopp angenommen", await ha.status("stopped"))
+            check("Final report after stop accepted", await ha.status("stopped"))
             await asyncio.sleep(0.2)
-            check("Endmeldung nach Stopp ohne zweite Freigabe", ha.count("ready") == 1 and ha.count("stop") == 1, ha.trace)
+            check("Final report after stop without a second release", ha.count("ready") == 1 and ha.count("stop") == 1, ha.trace)
         else:
             await asyncio.sleep(1.7)
-            check("Späte Meldung verlängert die Frist nicht", not await ha.status("stopped"))
-            check("Frist nach Stopp: kein Fehler, keine zweite Freigabe", ERROR not in ha.trace and ha.count("ready") == 1, ha.trace)
+            check("Late report does not extend the limit", not await ha.status("stopped"))
+            check("Limit after stop: no error, no second release", ERROR not in ha.trace and ha.count("ready") == 1, ha.trace)
 
     await ha.speak()
     await ha.status("playing")
     ha.wake()
     await ha.until(IDLE)
     await ha.speak()
-    check("Neue Frage vor der Endmeldung: alte ID ungültig", not await ha.status("stopped", -2))
-    check("Neue Frage: Antwort läuft weiter", await ha.status("playing") and "ready" not in ha.trace, ha.trace)
+    check("New question before the final report: old ID invalid", not await ha.status("stopped", -2))
+    check("New question: response continues", await ha.status("playing") and "ready" not in ha.trace, ha.trace)
     await ha.status("finished")
     await ha.until(IDLE)
 
@@ -272,7 +272,7 @@ async def main():
     await ha.status("stopped")
     await ha.until(IDLE)
     await asyncio.sleep(0.2)
-    check("Stopp am Player: keine Rückfrage, kein Fehler", ha.count("start") == 1 and ERROR not in ha.trace, ha.trace)
+    check("Stop on the player: no follow-up question, no error", ha.count("start") == 1 and ERROR not in ha.trace, ha.trace)
 
     for end in ("error", "timeout"):
         await ha.speak(follow_up=True)
@@ -281,40 +281,40 @@ async def main():
         await ha.until(ERROR)
         begin = time.monotonic()
         await ha.until(IDLE)
-        check(f"Fehler ({end}): 1 s Fehleranzeige, dann Ruhe", 0.8 < time.monotonic() - begin < 1.4, ha.trace)
-        check(f"Fehler ({end}): bereit, keine Rückfrage", ha.count("ready") == 1 and ha.count("start") == 1, ha.trace)
+        check(f"Error ({end}): 1 s error display, then idle", 0.8 < time.monotonic() - begin < 1.4, ha.trace)
+        check(f"Error ({end}): ready, no follow-up question", ha.count("ready") == 1 and ha.count("start") == 1, ha.trace)
 
-    # HA beantwortet einfache Befehle selbst. Alles kommt, während das Mikrofon noch schließt.
+    # HA answers simple commands itself. Everything arrives while the microphone is still closing.
     for follow_up in (False, True):
         await ha.speak(follow_up, pause=0)
         await ha.status("accepted")
         await ha.status("playing")
         await ha.until("STOPWORD on")
         await asyncio.sleep(0.4)
-        check("Schnelle Antwort: ein Auftrag, hält", ha.count("tts") == 1 and "ready" not in ha.trace and ha.trace[-1] != IDLE, ha.trace)
+        check("Fast response: one job, holds", ha.count("tts") == 1 and "ready" not in ha.trace and ha.trace[-1] != IDLE, ha.trace)
         await ha.status("finished")
         if follow_up:
             await ha.until("start", 2)
             ha.send(E.VOICE_ASSISTANT_ERROR, code="stt-no-text-recognized", message="x")
             ha.send(E.VOICE_ASSISTANT_RUN_END)
         await ha.until(IDLE)
-        check("Schnelle Antwort: Ende", ha.count("ready") == 1 and ha.count("start") == 1 + follow_up and ERROR not in ha.trace, ha.trace)
+        check("Fast response: end", ha.count("ready") == 1 and ha.count("start") == 1 + follow_up and ERROR not in ha.trace, ha.trace)
     await ha.speak(pause=0)
     ha.wake()
     await ha.until("stop")
     await ha.until(IDLE)
-    check("Schnelle Antwort: Stopp beim Schließen des Mikrofons", ha.count("ready") == 1 and ha.count("start") == 1, ha.trace)
+    check("Fast response: stop while the microphone is closing", ha.count("ready") == 1 and ha.count("start") == 1, ha.trace)
     await ha.status("stopped")
 
     for follow_up in (False, True):
         await ha.think()
-        check("Früher Start: Auftrag und LED vor dem Ende des Agenten", ha.leds()[-1] == REPLY, ha.trace)
+        check("Early start: job and LED before the end of the agent", ha.leds()[-1] == REPLY, ha.trace)
         await ha.status("accepted")
         await ha.status("playing")
         await ha.until("STOPWORD on")
         await ha.written(follow_up)
-        check("Früher Start: genau ein Auftrag, kein Stopp", ha.count("tts") == 1 and ha.count("stop") == 0, ha.trace)
-        check("Früher Start: hält bis zur Endmeldung", "ready" not in ha.trace and ha.trace[-1] != IDLE, ha.trace)
+        check("Early start: exactly one job, no stop", ha.count("tts") == 1 and ha.count("stop") == 0, ha.trace)
+        check("Early start: holds until the final report", "ready" not in ha.trace and ha.trace[-1] != IDLE, ha.trace)
         await ha.status("finished")
         await ha.until("ready")
         if follow_up:
@@ -322,8 +322,8 @@ async def main():
             ha.send(E.VOICE_ASSISTANT_ERROR, code="stt-no-text-recognized", message="x")
             ha.send(E.VOICE_ASSISTANT_RUN_END)
         await ha.until(IDLE)
-        check("Früher Start: Rückfrage wie sonst", ha.count("start") == 1 + follow_up and ha.count("ready") == 1, ha.trace)
-        check("Früher Start: Stopp-Wort am Ende aus", [x for x in ha.trace if str(x).startswith("STOPWORD")][-1] == "STOPWORD off", ha.trace)
+        check("Early start: follow-up question as usual", ha.count("start") == 1 + follow_up and ha.count("ready") == 1, ha.trace)
+        check("Early start: stop word off at the end", [x for x in ha.trace if str(x).startswith("STOPWORD")][-1] == "STOPWORD off", ha.trace)
 
     await ha.think()
     await ha.status("playing")
@@ -332,7 +332,7 @@ async def main():
     ha.send(E.VOICE_ASSISTANT_RUN_END)
     await ha.until("stop")
     await ha.until(IDLE)
-    check("Stopp, während der Agent schreibt: ein Stopp, Ruhe", ha.count("stop") == 1 and ERROR not in ha.trace and ha.count("start") == 1, ha.trace)
+    check("Stop while the agent is writing: one stop, idle", ha.count("stop") == 1 and ERROR not in ha.trace and ha.count("start") == 1, ha.trace)
     await ha.status("stopped")
 
     await ha.think()
@@ -341,15 +341,15 @@ async def main():
     await ha.until("abort")
     await ha.written()
     await ha.until(IDLE)
-    # TTS_END nach dem Stopp hält das Gerät noch einmal kurz, die zweite Fertigmeldung ist für HA folgenlos.
-    check("Stopp knapp vor dem Ende des Agenten: bereit", ha.count("stop") == 1 and ha.count("ready") in (1, 2), ha.trace)
+    # TTS_END after the stop holds the device briefly once more, the second completion report has no effect on HA.
+    check("Stop just before the end of the agent: ready", ha.count("stop") == 1 and ha.count("ready") in (1, 2), ha.trace)
     await ha.status("stopped")
 
     await ha.think()
     await ha.status("error")
     await ha.written(True)
     await ha.until(IDLE)
-    check("Früher Start abgelehnt: bereit, keine Rückfrage", ha.count("ready") == 1 and ha.count("start") == 1 and ERROR in ha.trace, ha.trace)
+    check("Early start rejected: ready, no follow-up question", ha.count("ready") == 1 and ha.count("start") == 1 and ERROR in ha.trace, ha.trace)
 
     await ha.think()
     await ha.status("playing")
@@ -357,37 +357,37 @@ async def main():
     ha.send(E.VOICE_ASSISTANT_RUN_END)
     await ha.until("stop")
     await ha.until(IDLE)
-    check("Agent scheitert nach dem Start: Antwort gestoppt, Fehleranzeige", ERROR in ha.trace, ha.trace)
+    check("Agent fails after the start: response stopped, error display", ERROR in ha.trace, ha.trace)
     await ha.status("stopped")
 
     flags = (await ha.client.device_info()).voice_assistant_feature_flags
-    check("Gerät meldet Ansagen und Gespräche", flags & F.ANNOUNCE and flags & F.START_CONVERSATION, flags)
-    check("Stummer Player ist in HA nicht sichtbar", not ha.players, ha.players)
+    check("Device reports announcements and conversations", flags & F.ANNOUNCE and flags & F.START_CONVERSATION, flags)
+    check("Silent player is not visible in HA", not ha.players, ha.players)
 
     for url, chime in ((URL, CHIME), (MEDIA, "")):
         task = ha.announce(url, chime)
         await ha.until("tts")
-        check("Ansage: Adresse übergeben, Hinweiston am Gerät", ha.urls[-1] == url and ha.count("chime") == bool(chime), ha.trace)
+        check("Announcement: address handed over, chime on the device", ha.urls[-1] == url and ha.count("chime") == bool(chime), ha.trace)
         await ha.status("accepted")
         await ha.status("playing")
         await ha.until("STOPWORD on")
         await asyncio.sleep(0.3)
-        check("Ansage: HA wartet, LED antwortet", not task.done() and ha.leds() == [REPLY], ha.trace)
+        check("Announcement: HA waits, LED responding", not task.done() and ha.leds() == [REPLY], ha.trace)
         await ha.status("finished")
         await asyncio.wait_for(task, 2)
         await ha.until(IDLE)
         await asyncio.sleep(0.2)
-        check("Ansage: Ende ohne Zuhören", ha.count("start") == 0 and ha.count("tts") == 1 and ha.count("stop") == 0 and "STOPWORD off" in ha.trace, ha.trace)
+        check("Announcement: end without listening", ha.count("start") == 0 and ha.count("tts") == 1 and ha.count("stop") == 0 and "STOPWORD off" in ha.trace, ha.trace)
 
     task = ha.announce(conversation=True)
     await ha.until("tts")
     await ha.status("playing")
     await asyncio.sleep(0.3)
-    check("Gespräch: hört erst nach der Ansage zu", ha.count("start") == 0, ha.trace)
+    check("Conversation: only listens after the announcement", ha.count("start") == 0, ha.trace)
     await ha.status("finished")
     await asyncio.wait_for(task, 2)
     await ha.speak(start=False)
-    check("Gespräch: Antwort des Agenten übergeben", ha.count("tts") == 2, ha.trace)
+    check("Conversation: response of the agent handed over", ha.count("tts") == 2, ha.trace)
     await ha.status("finished")
     await ha.until(IDLE)
 
@@ -403,16 +403,16 @@ async def main():
         await asyncio.wait_for(task, 4)
         await ha.until(IDLE)
         await asyncio.sleep(0.2)
-        check(f"Gespräch, {status}: HA frei, kein Zuhören", ha.count("start") == 0 and (ERROR in ha.trace) == (status != "wake"), ha.trace)
+        check(f"Conversation, {status}: HA released, no listening", ha.count("start") == 0 and (ERROR in ha.trace) == (status != "wake"), ha.trace)
 
     await ha.speak()
     await ha.status("playing")
     task = ha.announce(chime="")
     await ha.until("tts")
-    check("Ansage während einer Antwort löst sie ab", ha.count("stop") == 1 and not await ha.status("stopped", -2), ha.trace)
+    check("Announcement during a response replaces it", ha.count("stop") == 1 and not await ha.status("stopped", -2), ha.trace)
     await ha.status("playing")
     await asyncio.sleep(0.3)
-    check("Ansage während einer Antwort: hält", not task.done() and IDLE not in ha.trace, ha.trace)
+    check("Announcement during a response: holds", not task.done() and IDLE not in ha.trace, ha.trace)
     await ha.status("finished")
     await asyncio.wait_for(task, 2)
     await ha.until(IDLE)
@@ -423,11 +423,11 @@ async def main():
     await ha.status("finished")
     await asyncio.wait_for(task, 2)
     await ha.until(IDLE)
-    check("Gespräch bei stummem Mikrofon: nur die Ansage", ha.count("start") == 0, ha.trace)
+    check("Conversation with muted microphone: only the announcement", ha.count("start") == 0, ha.trace)
     ha.switch("mute", False)
 
     await ha.speak()
-    check("Danach wieder normaler Ablauf", ha.count("tts") == 1, ha.trace)
+    check("Normal sequence again afterwards", ha.count("tts") == 1, ha.trace)
     await ha.status("finished")
     await ha.until(IDLE)
 
@@ -439,14 +439,14 @@ async def main():
     ha.send(E.VOICE_ASSISTANT_ERROR, code="intent-failed", message="x")
     ha.send(E.VOICE_ASSISTANT_RUN_END)
     await ha.until(IDLE)
-    check("Fehler vor der Antwort: Anzeige, kein Auftrag", ERROR in ha.trace and "tts" not in ha.trace, ha.trace)
+    check("Error before the response: display, no job", ERROR in ha.trace and "tts" not in ha.trace, ha.trace)
 
     await ha.speak(follow_up=True)
     ha.switch("mute", True)
     await asyncio.sleep(0.1)
     await ha.status("finished")
     await ha.until(IDLE)
-    check("Stumm geschaltet: keine Rückfrage", ha.count("start") == 1, ha.trace)
+    check("Muted: no follow-up question", ha.count("start") == 1, ha.trace)
     ha.switch("mute", False)
 
     await ha.speak(follow_up=True)
@@ -456,7 +456,7 @@ async def main():
     await asyncio.sleep(0.1)
     await ha.status("finished")
     await ha.until(IDLE)
-    check("Timer klingelt: Stopp-Wort bleibt an, keine Rückfrage", "STOPWORD off" not in ha.trace and ha.count("start") == 1, ha.trace)
+    check("Timer ringing: stop word stays on, no follow-up question", "STOPWORD off" not in ha.trace and ha.count("start") == 1, ha.trace)
     ha.switch("timer", False)
 
     await ha.speak()
@@ -466,10 +466,10 @@ async def main():
     ha = Ha()
     await ha.connect()
     await ha.speak()
-    check("Nach Verbindungsabbruch: neuer Dialog möglich", await ha.status("playing"))
+    check("After a lost connection: new dialog possible", await ha.status("playing"))
     await ha.status("finished")
     await ha.until(IDLE)
-    check("Skript der Basis hat das Stopp-Wort nie geschaltet", "BASIS STOPWORD" not in ha.trace)
+    check("Script of the base never switched the stop word", "BASIS STOPWORD" not in ha.trace)
     await ha.client.disconnect()
     print("Fehlgeschlagen:", failed)
 

@@ -1,4 +1,4 @@
-"""Prüft, dass die Rückkehr eine Wahl des Benutzers nicht überschreibt (Karte 21)."""
+"""Checks that the restore does not overwrite a choice of the user (card 21)."""
 
 import asyncio
 from typing import Any
@@ -40,7 +40,7 @@ async def respond(
     reports: list[dict[str, Any]],
     volume: int | None = 45,
 ) -> list[tuple[Any, ...]]:
-    """Meldet Änderungen während der Antwort, liefert die Aktionen danach."""
+    """Reports changes during the response, returns the actions afterwards."""
     run = Run(hass, player, volume)
     await run.until_started()
     for values in reports:
@@ -53,13 +53,13 @@ async def respond(
 @pytest.mark.parametrize(
     ("levels", "is_restored"),
     [
-        # Vom Benutzer gewählt, auch nah am gesetzten Wert.
+        # Chosen by the user, also close to the set value.
         ([0.6], False),
         ([0.47], False),
         ([0.1], False),
         ([0.6, None], False),
         ([0.6, 0.5], False),
-        # Gerundet gleich, verspätete Meldung oder zurück zum Sprachpegel.
+        # Equal after rounding, late report or back to the speech volume.
         ([0.4512], True),
         ([0.22], True),
         ([0.22, 0.45], True),
@@ -74,7 +74,7 @@ async def test_volume(
     is_restored: bool,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Abnahme: eigener Pegel geht zurück, gewählter bleibt. Musik folgt immer."""
+    """Acceptance: our own volume is restored, a chosen one stays. Music always follows."""
     back = await respond(hass, player, [{"volume_level": level} for level in levels])
     assert back == [*([OLD_VOLUME] if is_restored else []), *RETURN]
     assert not [r for r in caplog.records if r.exc_info]
@@ -96,7 +96,7 @@ async def test_volume_steps(
     reports: list[float],
     is_restored: bool,
 ) -> None:
-    """Ein Player mit 15 Stufen rundet selbst, das ist keine Wahl."""
+    """A player with 15 steps rounds by itself, that is not a choice."""
 
     async def _set(volume: float) -> None:
         await player._record("volume", volume)
@@ -110,9 +110,9 @@ async def test_volume_steps(
 @pytest.mark.parametrize(
     ("old", "reports"),
     [
-        # Der Player nähert sich dem Pegel schrittweise.
+        # The player approaches the volume in steps.
         (0.22, [0.42, 0.45]),
-        # Der alte Pegel liegt nah am neuen und wird verspätet noch gemeldet.
+        # The old volume is close to the new one and is still reported late.
         (0.43, [0.43, 0.4667]),
     ],
 )
@@ -151,13 +151,13 @@ async def test_volume_after_cancel(hass: HomeAssistant, player: FakePlayer) -> N
 @pytest.mark.parametrize(
     ("muted", "volume", "back"),
     [
-        # Vorher stumm: geht zurück, außer der Benutzer hat selbst laut gestellt.
+        # Muted before: is restored, unless the user unmuted it.
         ([], 45, [OLD_VOLUME, ("mute", True)]),
         ([True], 45, [OLD_VOLUME, ("mute", True)]),
         ([True, False], 45, [OLD_VOLUME]),
-        # Der Pegel 0 hebt die Stummschaltung hier auf.
+        # Volume 0 unmutes here.
         ([], 0, [OLD_VOLUME, ("mute", True)]),
-        # Ohne eigene Änderung bleibt es, wie es ist.
+        # Without our own change it stays as it is.
         ([False], None, []),
     ],
 )
@@ -177,9 +177,9 @@ async def test_was_muted(
     ("volume", "features", "back"),
     [
         (45, FULL, [OLD_VOLUME, ("mute", True)]),
-        # Ließe sich nicht wieder stumm schalten.
+        # Could not be muted again.
         (45, FULL & ~Feature.VOLUME_MUTE, []),
-        # Player melden Pegel 0 auch als stumm.
+        # Players also report volume 0 as muted.
         (0, FULL, [OLD_VOLUME]),
         (None, FULL, []),
     ],
@@ -191,7 +191,7 @@ async def test_muted_by_user(
     features: Feature,
     back: list[tuple[Any, ...]],
 ) -> None:
-    """Wer während der Antwort stumm schaltet, hört danach auch keine Musik."""
+    """Whoever mutes during the response hears no music afterwards either."""
     player._attr_supported_features = features
     reports = [{"is_volume_muted": True}]
     assert await respond(hass, player, reports, volume) == [*back, *RETURN]
@@ -203,11 +203,11 @@ async def test_muted_by_user(
 async def test_source_chosen(
     hass: HomeAssistant, player: FakePlayer, values: dict[str, Any]
 ) -> None:
-    """Abnahme: andere Quelle, also keine Musik mehr, nur der eigene Pegel zurück."""
+    """Acceptance: other source, so no more music, only our own volume is restored."""
     player._attr_source = "Radio"
     run = Run(hass, player)
     await run.until_started()
-    # Die Antwort wählt selbst eine Quelle, kurz nach dem Start.
+    # The response selects a source itself, shortly after the start.
     player.change(source="Netzwerk")
     assert not run.task.done()
     player.change(**values)
@@ -219,7 +219,7 @@ async def test_source_chosen(
 async def test_source_chosen_later(
     hass: HomeAssistant, player: FakePlayer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Nach der Frist ist schon der erste Wechsel eine Wahl."""
+    """After the limit even the first change is a choice."""
     monkeypatch.setattr(playback, "SOURCE_SETTLE", 0)
     player._attr_source = "Radio"
     run = Run(hass, player)
@@ -242,7 +242,7 @@ async def test_old_source_chosen(hass: HomeAssistant, player: FakePlayer) -> Non
 async def test_source_of_response(
     hass: HomeAssistant, player: FakePlayer, end: str | None
 ) -> None:
-    """Wechselt der Player wegen der Antwort die Quelle, kehrt die Musik zurück."""
+    """If the player changes the source because of the response, the music returns."""
     player._attr_source = "Radio"
     run = Run(hass, player)
     await run.until_started()
@@ -290,7 +290,7 @@ async def test_own_volume_is_never_reported(
     level: float | None,
     back: list[tuple[Any, ...]],
 ) -> None:
-    """Abbruch während des Pegelwechsels: nur eine klare Wahl bleibt."""
+    """Cancellation during the volume change: only a clear choice stays."""
     player.hang = "volume"
     run = Run(hass, player)
     for _ in range(50):

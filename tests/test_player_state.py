@@ -1,4 +1,4 @@
-"""Prüft den erfassten Zustand des Zielplayers (Karte 15)."""
+"""Checks the captured state of the target player (card 15)."""
 
 from datetime import datetime, timedelta
 from typing import Any
@@ -49,7 +49,7 @@ def _position(hass: HomeAssistant) -> float | None:
 async def test_captures_everything(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, state: str, position: float
 ) -> None:
-    """Nur bei laufender Wiedergabe zählt die Zeit seit der Meldung mit."""
+    """Only during playback does the time since the report count."""
     _set(hass, state, **_media())
     freezer.tick(30)
     assert async_capture_player(hass, PLAYER) == PlayerSnapshot(
@@ -71,7 +71,7 @@ async def test_captures_everything(
 
 @pytest.mark.parametrize("state", ["idle", "off", "on", "playing", "paused", "unknown"])
 async def test_missing_values(hass: HomeAssistant, state: str) -> None:
-    """Was der Player nicht meldet, bleibt None und wird nicht erfunden."""
+    """What the player does not report stays None and is not invented."""
     _set(hass, state)
     assert async_capture_player(hass, PLAYER) == PlayerSnapshot(
         PLAYER,
@@ -93,7 +93,7 @@ async def test_missing_values(hass: HomeAssistant, state: str) -> None:
 async def test_captures_capabilities(
     hass: HomeAssistant, entity_registry: er.EntityRegistry
 ) -> None:
-    """Grundlage für die Strategie (Karte 16)."""
+    """Basis for the strategy (card 16)."""
     entity_registry.async_get_or_create(
         "media_player", "sonos", "1", suggested_object_id="wohnzimmer"
     )
@@ -164,7 +164,7 @@ async def test_player_clock_ahead(
 async def test_playing_without_usable_time(
     hass: HomeAssistant, updated_at: Any
 ) -> None:
-    """Ohne Zeitpunkt ist das Alter der Position unbekannt."""
+    """Without a time, the age of the position is unknown."""
     _set(hass, "playing", **_media(media_position_updated_at=updated_at))
     assert _position(hass) is None
     _set(hass, "paused", **_media(media_position_updated_at=updated_at))
@@ -182,7 +182,7 @@ async def test_invalid_numbers(hass: HomeAssistant, value: Any) -> None:
 
 
 async def test_snapshot_does_not_change(hass: HomeAssistant) -> None:
-    """Der Stand vor der Ansage bleibt, auch wenn sich der Player danach ändert."""
+    """The state before the announcement stays, even if the player changes afterwards."""
     _set(hass, "playing", **_media())
     before = async_capture_player(hass, PLAYER)
     _set(hass, "idle", volume_level=0.45)

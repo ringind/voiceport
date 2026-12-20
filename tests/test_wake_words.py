@@ -1,4 +1,4 @@
-"""Prüft die Auswahl der Aktivierungswörter von ESPHome (Karte 39)."""
+"""Checks the selection of the wake words of ESPHome (card 39)."""
 
 import ast
 from pathlib import Path
@@ -17,13 +17,13 @@ from test_init import MAC, _add_voice_pe, _setup
 
 @pytest.fixture(autouse=True)
 def no_delay():
-    """Wiederholt ohne Wartezeit."""
+    """Retries without waiting."""
     with patch.object(wake_words, "RETRY_DELAY", 0):
         yield
 
 
 def _prepare(hass: HomeAssistant, refresh) -> tuple[str, str, str]:
-    """Legt Satellit und erstes Auswahlfeld an. Ergibt Geräte- und Entitäts-IDs."""
+    """Create the satellite and the first select. Returns device and entity IDs."""
     device_id, satellite = _add_voice_pe(hass)
     select = er.async_get(hass).async_get_or_create(
         "select", "esphome", f"{MAC.upper()}-wake_word", device_id=device_id
@@ -41,7 +41,7 @@ async def _wait(hass: HomeAssistant) -> None:
 
 
 async def test_fills_select_after_every_connection(hass: HomeAssistant) -> None:
-    """Je Verbindung eine Abfrage, andere Zustände lösen keine aus."""
+    """One request per connection, other states trigger none."""
     refresh = AsyncMock()
     device_id, satellite, select = _prepare(hass, refresh)
     refresh.side_effect = lambda: hass.states.async_set(select, "Hey Jarvis")
@@ -71,7 +71,7 @@ async def test_fills_select_after_every_connection(hass: HomeAssistant) -> None:
 
 
 async def test_original_firmware_is_left_alone(hass: HomeAssistant) -> None:
-    """Kann das Gerät Ansagen, fragt ESPHome selbst und VoicePort nicht."""
+    """If the device supports announcements, ESPHome asks itself and VoicePort does not."""
     refresh = AsyncMock()
     device_id, satellite, _ = _prepare(hass, refresh)
     hass.states.async_set(satellite, "idle", {"supported_features": 3})
@@ -81,7 +81,7 @@ async def test_original_firmware_is_left_alone(hass: HomeAssistant) -> None:
 
 
 async def test_first_use_takes_over_active_word(hass: HomeAssistant) -> None:
-    """War das Feld nie verfügbar, übernimmt ESPHome das Wort erst beim zweiten Mal."""
+    """If the field was never available, ESPHome only adopts the word the second time."""
     refresh = AsyncMock()
     device_id, satellite, select = _prepare(hass, refresh)
 
@@ -100,7 +100,7 @@ async def test_first_use_takes_over_active_word(hass: HomeAssistant) -> None:
 async def test_retries_then_warns(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Fehler werden wiederholt, am Ende steht eine Warnung."""
+    """Errors are retried, at the end there is a warning."""
     refresh = AsyncMock(side_effect=TimeoutError)
     device_id, satellite, _ = _prepare(hass, refresh)
     hass.states.async_set(satellite, "idle")
@@ -113,7 +113,7 @@ async def test_retries_then_warns(
 async def test_home_assistant_without_method(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Fehlt die Methode nach einem HA-Update, bleibt nur eine Warnung."""
+    """If the method is missing after an HA update, only a warning remains."""
     device_id, satellite, _ = _prepare(hass, None)
     hass.states.async_set(satellite, "idle")
     entry = await _setup(hass, device_id)
@@ -123,9 +123,9 @@ async def test_home_assistant_without_method(
 
 
 def test_method_of_home_assistant() -> None:
-    """Die gepinnte HA-Version hat die Methode, ohne Pflichtangaben.
+    """The pinned HA version has the method, without required arguments.
 
-    Aus dem Quelltext, weil die Testumgebung aioesphomeapi nicht enthält.
+    From the source text, because the test environment does not contain aioesphomeapi.
     """
     path = Path(homeassistant.components.__path__[0], "esphome/assist_satellite.py")
     methods = [

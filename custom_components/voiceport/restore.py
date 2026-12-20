@@ -1,4 +1,4 @@
-"""Return a player to its state before a response, see docs/checks.md "Rückkehr"."""
+"""Return a player to its state before a response, see docs/checks.md "Restore"."""
 
 import asyncio
 import logging

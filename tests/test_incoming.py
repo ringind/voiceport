@@ -1,4 +1,4 @@
-"""Prüft eingehende Ereignisse des Voice PE (Karte 13)."""
+"""Checks incoming events of the Voice PE (card 13)."""
 
 import logging
 from unittest.mock import patch
@@ -39,13 +39,13 @@ def _listen(
 
 
 def _own_logs(caplog: pytest.LogCaptureFixture) -> list[str]:
-    """Nur VoicePort. HA selbst schreibt auf DEBUG jedes Busereignis mit."""
+    """VoicePort only. HA itself logs every bus event at DEBUG."""
     return [r.getMessage() for r in caplog.records if r.name.startswith(LOGGER)]
 
 
 @pytest.mark.parametrize("base", [INTERNAL, EXTERNAL, f"{EXTERNAL}:443"])
 async def test_valid_events(hass: HomeAssistant, base: str) -> None:
-    """Interne und externe Adresse dieser Instanz gelten, auch mit Standardport."""
+    """Internal and external addresses of this instance are valid, also with the default port."""
     _, speech, stops, rejected = _listen(hass)
     data = {"device_id": "eigenes", "id": REQUEST_ID}
     hass.bus.async_fire(EVENT_TTS, {**data, "url": base + PATH})
@@ -63,7 +63,7 @@ async def test_valid_events(hass: HomeAssistant, base: str) -> None:
 async def test_other_satellite(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture, device: dict
 ) -> None:
-    """Fremde oder fehlende Geräte werden still übergangen."""
+    """Foreign or missing devices are silently skipped."""
     _, speech, stops, rejected = _listen(hass)
     data = {**device, "id": REQUEST_ID, "url": INTERNAL + PATH}
     hass.bus.async_fire(EVENT_TTS, data)
@@ -104,14 +104,14 @@ async def test_bad_url(
     url: object,
     reason: str,
 ) -> None:
-    """Fremde Ursprünge, andere Pfade und leere Werte werden ohne Inhalt gemeldet."""
+    """Foreign origins, other paths and empty values are reported without content."""
     _, speech, _, rejected = _listen(hass)
     hass.bus.async_fire(
         EVENT_TTS, {"device_id": "eigenes", "id": REQUEST_ID, "url": url}
     )
     await hass.async_block_till_done()
     assert speech == []
-    # Mit gültiger ID erfährt das Gerät davon.
+    # With a valid ID the device learns about it.
     assert rejected == [REQUEST_ID]
     (message,) = _own_logs(caplog)
     assert "Küche" in message
@@ -128,7 +128,7 @@ async def test_bad_url(
 async def test_bad_id(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture, request_id: object
 ) -> None:
-    """Beide Ereignisse brauchen eine gültige ID, der Wert steht nicht im Protokoll."""
+    """Both events need a valid ID, the value is not in the log."""
     _, speech, stops, rejected = _listen(hass)
     data = {"device_id": "eigenes", "id": request_id, "url": INTERNAL + PATH}
     hass.bus.async_fire(EVENT_TTS, data)
@@ -143,7 +143,7 @@ async def test_bad_id(
 async def test_entry_receives_only_its_device(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Im geladenen Eintrag: eigenes Gerät, nach Reload einmal, nach Entladen nie."""
+    """In the loaded entry: own device, once after a reload, never after unloading."""
     caplog.set_level(logging.DEBUG, logger=LOGGER)
     device_id, _ = _add_voice_pe(hass)
     other_id, _ = _add_voice_pe(hass, OTHER_MAC)
@@ -158,7 +158,7 @@ async def test_entry_receives_only_its_device(
         await hass.async_block_till_done()
         return _own_logs(caplog)
 
-    # Ohne Zielplayer wird nichts eingereiht.
+    # Without a target player nothing is queued.
     assert (await _fire(device_id))[0] == (f"No media player for response {'1' * 16}")
     assert await _fire(other_id) == []
     assert await hass.config_entries.async_reload(entry.entry_id)
@@ -168,7 +168,7 @@ async def test_entry_receives_only_its_device(
 
 
 async def test_local_ip_accepted(hass: HomeAssistant) -> None:
-    """Ohne eingestellte Adressen nutzt HA die lokale IP, auch die gilt."""
+    """Without configured addresses HA uses the local IP, which is valid too."""
     hass.config.internal_url = hass.config.external_url = None
     _, speech, _, rejected = _listen(hass)
     with patch.object(hass.config, "api") as api:
@@ -191,7 +191,7 @@ MEDIA_PATH = f"/api/esphome/ffmpeg_proxy/{{}}/{TOKEN}.mp3"
 
 
 async def test_announcement_media(hass: HomeAssistant) -> None:
-    """Medien einer Ansage gelten nur für das eigene Gerät."""
+    """Media of an announcement are only valid for the own device."""
     _, speech, _, rejected = _listen(hass)
     data = {"device_id": "eigenes"}
     own = INTERNAL + MEDIA_PATH.format("eigenes")

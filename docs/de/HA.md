@@ -1,0 +1,7 @@
+# Abnahme der Custom Integration
+Vor Umsetzung die aktuell geltenden Regeln für die gewählte HA-Version mit Datum und Links in docs/checks.md festhalten. Jede Pflicht erhält einen Nachweis, jede Ausnahme eine Begründung. Empfehlungen von Pflichtregeln trennen.
+
+- https://developers.home-assistant.io/docs/creating_component_index/ und https://developers.home-assistant.io/docs/creating_integration_manifest/ für Struktur, Domain, Version, Abhängigkeiten, Dokumentation, Issue Tracker, Eigentümer, Integrationstyp und IoT-Klasse.
+- https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/ als Qualitätsziel. Bronze prüfen und anwendbare Regeln testen. Keine offizielle Einstufung behaupten. UI-Konfiguration, eindeutige IDs, Fehlerbehandlung, Reload, Unload, Tests, Übersetzungen, Datenschutz und Dokumentation prüfen.
+- https://www.hacs.xyz/docs/publish/start/ und https://www.hacs.xyz/docs/publish/integration/ für Repository, Metadaten, Branding, Lizenz, Releases und Paketlayout. Genau eine Integration in custom_components/voiceport/. Alle Laufzeitdateien dort halten. Firmware bleibt separat. HACS-Standardkatalog und Core-Aufnahme getrennt bewerten.
+- https://github.com/home-assistant/actions/tree/master/hassfest und https://github.com/hacs/action für CI. Versionen verifizieren. Keine Prüfungen still überspringen. Installation in sauberem HA testen. GitHub-Einstellungen und externe Freigaben separat nachweisen. Keine Lizenz im Namen des Eigentümers wählen.

@@ -1,4 +1,4 @@
-# Entscheidungen: docs/checks.md, „CI: HACS“.
+# Decisions: docs/checks.md, "CI: HACS".
 name: HACS
 
 on:
@@ -17,8 +17,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      # Kein Checkout: Die Action liest das Repository über die GitHub-API.
-      - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # 2026-06-08, neuer als Tag 22.5.0
+      # No checkout: the action reads the repository through the GitHub API.
+      - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # 2026-06-08, newer than tag 22.5.0
         with:
           category: integration
           comment: "false"

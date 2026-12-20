@@ -1,25 +1,25 @@
-# Dialog während der externen Ausgabe: Antworten, Ansagen aus HA, Stopp, Stopp-Wort und Rückfrage. Erklärung: audio.md,
-# „Dialog“ und „Ansagen“.
-# Eingebunden von voiceport.yaml und der Probe (probe/dialog.yaml). Die einbindende Datei bindet dialog.h und die
-# Komponente voiceport_relay ein und stellt vp_chime(url), vp_stop_word_on und vp_stop_word_off bereit, die Basis alle
-# übrigen IDs.
+# Dialog during the external output: responses, announcements from HA, stop, stop word and follow-up question. Explanation:
+# audio.md, "Dialog" and "Announcements".
+# Included by voiceport.yaml and the probe (probe/dialog.yaml). The including file includes dialog.h and the component
+# voiceport_relay and provides vp_chime(url), vp_stop_word_on and vp_stop_word_off, the base provides all
+# other IDs.
 packages:
   uebergabe: !include uebergabe.yaml
 
 globals:
-  # on_tts_end kam für die laufende Antwort schon. Vorher darf der Dialog nicht enden (audio.md, „Früher Start“).
+  # on_tts_end has already arrived for the current response. The dialog must not end before that (audio.md, "Early start").
   - id: vp_complete
     type: bool
     initial_value: "false"
-  # Die Verbindung zu HA riss während einer Antwort ab
+  # The connection to HA was lost during a response
   - id: vp_lost
     type: bool
     initial_value: "false"
-  # Endmeldung, die vor on_tts_end kam
+  # Final report that arrived before on_tts_end
   - id: vp_early_end
     type: std::string
 
-# Ohne Namen, also nicht in HA sichtbar. Bekommt jede Antwort und jede Ansage genau einmal.
+# Without a name, so not visible in HA. Receives every response and every announcement exactly once.
 media_player:
   - platform: voiceport_relay
     id: vp_relay
@@ -34,8 +34,8 @@ media_player:
       - script.execute:
           id: vp_send
           url: !lambda return url;
-    # Taste, Wake Word und Stopp-Wort rufen in der Basis voice_assistant.stop auf. Nicht auf HA warten, die spätere
-    # Endmeldung findet keine gehaltene Antwort mehr vor.
+    # In the base, the button, wake word and stop word call voice_assistant.stop. Do not wait for HA, the later
+    # final report no longer finds a held response.
     on_cancel:
       - script.stop: vp_watch_early
       - script.execute: vp_stop
@@ -43,9 +43,9 @@ media_player:
 
 voice_assistant:
   media_player: vp_relay
-  # Muss über vp_accept_ms + vp_start_ms liegen. Bis dahin entscheidet VoicePort.
+  # Must be above vp_accept_ms + vp_start_ms. Until then VoicePort decides.
   tts_playback_start_timeout: 100s
-  # Ohne Verbindung löscht ESPHome diese Zeitgrenze nicht. Sie würde den nächsten Dialog stören.
+  # Without a connection ESPHome does not clear this time limit. It would disturb the next dialog.
   on_client_disconnected:
     - lambda: id(vp_lost) = voiceport::Dialog::is_held(id(va));
   on_client_connected:
@@ -56,23 +56,23 @@ voice_assistant:
           - lambda: |-
               id(vp_lost) = false;
               voiceport::Dialog::abandon(id(va));
-  # Lange Antworten: Die Box beginnt schon, während der Agent noch schreibt (audio.md, „Früher Start“).
+  # Long responses: the speaker starts while the agent is still writing (audio.md, "Early start").
   on_intent_progress:
     - if:
         condition:
           lambda: return !x.empty();
         then:
-          # Das Skript der Basis wartet auf den internen Player und würde das Stopp-Wort wieder abschalten.
+          # The script of the base waits for the internal player and would turn the stop word off again.
           - script.stop: activate_stop_word_once
           - script.execute: vp_watch_early
           - script.execute: vp_stop_word
-  # Auch Ansagen aus HA lösen on_tts_end aus.
+  # Announcements from HA also trigger on_tts_end.
   on_tts_end:
     - script.stop: activate_stop_word_once
     - script.stop: vp_watch_early
     - lambda: id(vp_complete) = true;
     - script.execute: vp_stop_word
-    # Früh übergeben und schon beendet oder gestoppt: Es kommt keine Endmeldung mehr, die den Dialog freigibt.
+    # Handed over early and already ended or stopped: no final report will arrive to release the dialog.
     - if:
         condition:
           lambda: return id(vp_id).empty() || id(vp_stopping);
@@ -82,17 +82,17 @@ voice_assistant:
               status: !lambda 'return id(vp_early_end).empty() ? "stopped" : id(vp_early_end);'
 
 script:
-  # Endet der Lauf ohne on_tts_end (Fehler oder Abbruch in HA), wird die Antwort gestoppt.
+  # If the run ends without on_tts_end (error or abort in HA), the response is stopped.
   - id: vp_watch_early
     mode: restart
     then:
       - wait_until:
           lambda: return !voiceport::Dialog::is_open(id(va));
-      # on_tts_end kann noch unterwegs sein und stoppt dieses Skript.
+      # on_tts_end may still be on its way and stops this script.
       - delay: 100ms
       - script.execute: vp_stop
       - lambda: voiceport::Dialog::abandon(id(va));
-  # Das Stopp-Wort gilt erst, wenn der Player spielt.
+  # The stop word only applies once the player is playing.
   - id: vp_stop_word
     mode: restart
     then:
@@ -105,7 +105,7 @@ script:
             - script.execute: vp_stop_word_on
             - wait_until:
                 lambda: return !id(va).is_running() || id(vp_id).empty();
-            # Ein klingelnder Timer braucht das Stopp-Wort weiter.
+            # A ringing timer still needs the stop word.
             - if:
                 condition:
                   switch.is_off: timer_ringing
@@ -114,7 +114,7 @@ script:
   - id: vp_player_started
     then:
       - lambda: voiceport::Dialog::playing(id(va));
-  # Genau einmal je Antwort wirksam. Danach setzt on_end der Basis LED und Ducking zurück.
+  # Takes effect exactly once per response. Afterwards on_end of the base resets LED and ducking.
   - id: vp_release_satellite
     parameters:
       status: string
@@ -133,7 +133,7 @@ script:
                       condition:
                         lambda: return status == "error" || status == "timeout";
                       then:
-                        # on_end der Basis zeigt den Fehler 1 s lang.
+                        # on_end of the base shows the error for 1 s.
                         - lambda: id(voice_assistant_phase) = ${voice_assist_error_phase_id};
                         - script.execute: control_leds
                   - lambda: |-

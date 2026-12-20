@@ -1,20 +1,24 @@
-# Änderungsverlauf
-Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases).
+# Changelog
+The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
+
+## Unreleased
+Firmware: no need to flash again.
+- **English is now the main language** of the README, guides, changelog and code comments. German translations are in [README.de.md](README.de.md) and [docs/de](docs/de/README.md). The integration itself still follows the language of Home Assistant.
 
 ## 0.8.0 (2026-12-20)
-Firmware: neu flashen nur für Ansagen und Gespräche aus Home Assistant nötig.
-- **Ansagen und Gespräche aus Home Assistant** (`assist_satellite.announce`, `start_conversation`, `ask_question`) spielt der gewählte Player. Am Gerät mit Sonos geprüft, eigene Audiodateien (`media_id`) nur am Rechner.
-- **Music Assistant:** Antworten und Ansagen kommen auch bei laufender Musik. Noch nicht am Gerät geprüft, Grenzen: [README](README.md#welche-player-funktionieren).
+Firmware: flashing again is only needed for announcements and conversations from Home Assistant.
+- **Announcements and conversations from Home Assistant** (`assist_satellite.announce`, `start_conversation`, `ask_question`) are played by the selected player. Tested on the device with Sonos, your own audio files (`media_id`) only on a computer.
+- **Music Assistant:** Responses and announcements also play while music is playing. Not yet tested on the device, limits: [README](README.md#which-players-work).
 
 ## 0.7.0 (2026-12-20)
-Firmware: neu flashen empfohlen.
-- Aktivierungswort und Frage ohne Pause, mit „Next-generation voice“ in Home Assistant.
-- Lange Antworten beginnen, während der Assistent noch schreibt.
-- „Musik beim Zuhören leiser stellen“ ist bei neuen Einträgen eingeschaltet.
+Firmware: flashing again is recommended.
+- Wake word and question without a pause, with "Next-generation voice" in Home Assistant.
+- Long responses start while the assistant is still writing.
+- "Lower music while listening" is on for new entries.
 
 ## 0.6.0 (2026-12-19)
-Firmware: neu flashen nicht nötig.
-- Zwei Aktivierungswörter, in Home Assistant wählbar.
+Firmware: no need to flash again.
+- Two wake words, selectable in Home Assistant.
 
 ## 0.5.0 (2026-12-19)
-Erste veröffentlichte Version.
+First published version.

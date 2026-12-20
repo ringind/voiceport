@@ -1,4 +1,4 @@
-# Nur Uebersetzungsprobe, nicht flashen. Pins und WLAN sind Platzhalter.
+# Compile check only, do not flash. Pins and Wi-Fi are placeholders.
 packages:
   vp: !include ../uebergabe.yaml
 esphome:

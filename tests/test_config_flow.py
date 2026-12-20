@@ -1,4 +1,4 @@
-"""Prüft die Einrichtung über die HA-Oberfläche (Karte 09)."""
+"""Checks the setup through the HA UI (card 09)."""
 
 import json
 from pathlib import Path
@@ -25,7 +25,7 @@ def _add_device(
     disabled: bool = False,
     with_mac: bool = True,
 ) -> str:
-    """Legt ein Gerät an, wie es die ESPHome-Integration registriert."""
+    """Create a device as the ESPHome integration registers it."""
     entry = MockConfigEntry(domain="esphome", unique_id=mac)
     entry.add_to_hass(hass)
     device = dr.async_get(hass).async_get_or_create(
@@ -63,7 +63,7 @@ async def _submit(hass: HomeAssistant, device_id: str) -> dict:
 
 
 async def test_success(hass: HomeAssistant) -> None:
-    """Ein Voice PE ergibt einen geladenen Eintrag mit der MAC als ID."""
+    """A Voice PE gives a loaded entry with the MAC as its ID."""
     device_id = _add_device(hass)
     result = await _submit(hass, device_id)
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -74,7 +74,7 @@ async def test_success(hass: HomeAssistant) -> None:
 
 
 async def test_duplicate_and_second_device(hass: HomeAssistant) -> None:
-    """Dasselbe Gerät nur einmal, ein zweiter Voice PE ist möglich."""
+    """The same device only once, a second Voice PE is possible."""
     device_id = _add_device(hass)
     await _submit(hass, device_id)
 
@@ -88,7 +88,7 @@ async def test_duplicate_and_second_device(hass: HomeAssistant) -> None:
 
 
 async def test_duplicate_with_new_device_id(hass: HomeAssistant) -> None:
-    """Die ID hängt an der MAC, nicht an der Geräte-ID von HA."""
+    """The ID depends on the MAC, not on the device ID of HA."""
     MockConfigEntry(
         domain=DOMAIN, unique_id=MAC, data={"device_id": "frueher"}
     ).add_to_hass(hass)
@@ -109,7 +109,7 @@ async def test_duplicate_with_new_device_id(hass: HomeAssistant) -> None:
 async def test_errors_recover(
     hass: HomeAssistant, device: dict | None, error: str
 ) -> None:
-    """Fehlendes oder ungeeignetes Gerät: Formularfehler, danach Erfolg."""
+    """Missing or unsuitable device: form error, then success."""
     bad_id = "fehlt" if device is None else _add_device(hass, OTHER_MAC, **device)
     result = await _submit(hass, bad_id)
     assert result["type"] is FlowResultType.FORM
@@ -124,7 +124,7 @@ async def test_errors_recover(
 
 
 async def test_translations_match_form(hass: HomeAssistant) -> None:
-    """Jedes Formularfeld hat Namen und Beschreibung, nichts ist übrig."""
+    """Every form field has a name and a description, nothing is left over."""
     path = Path(__file__).parents[1] / "custom_components/voiceport/translations/en.json"
     step = json.loads(path.read_text(encoding="utf-8"))["config"]["step"]["user"]
     result = await hass.config_entries.flow.async_init(

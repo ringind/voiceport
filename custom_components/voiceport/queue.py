@@ -1,4 +1,4 @@
-"""Queue the responses per media player, see docs/checks.md "Warteschlange".
+"""Queue the responses per media player, see docs/checks.md "Queue".
 
 The queue is shared by all config entries, because two satellites can use the
 same media player. It outlives a reload of an entry, so a response of the new
@@ -19,7 +19,7 @@ from .status import Status
 
 _LOGGER = logging.getLogger(__name__)
 
-# Seconds a response may wait for the player, see docs/protocol.md "Zeitgrenzen".
+# Seconds a response may wait for the player, see docs/protocol.md "Time limits".
 MAX_WAIT = 60
 # Open responses per satellite. The firmware only has one at a time.
 MAX_OPEN = 4

@@ -1,4 +1,4 @@
-# Entscheidungen: docs/checks.md, „CI: Tests“.
+# Decisions: docs/checks.md, "CI: tests".
 name: Tests
 
 on:
@@ -24,7 +24,7 @@ jobs:
         with:
           version: "0.10.4"
           enable-cache: "false"
-      # Wortgleich mit tests/README.md, geprüft in tests/test_workflows.py.
+      # Word for word as in tests/README.md, checked in tests/test_workflows.py.
       - run: |
           uv venv --python 3.14 .venv
           uv pip sync --python .venv --require-hashes tests/requirements.txt

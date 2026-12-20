@@ -1,4 +1,4 @@
-"""Prüft die Auswahl des Zielplayers (Karte 11)."""
+"""Checks the selection of the target player (card 11)."""
 
 import json
 from pathlib import Path
@@ -19,7 +19,7 @@ TEXTS = Path(__file__).parents[1] / "custom_components/voiceport/translations/en
 
 
 def _add_player(hass: HomeAssistant, name: str, device_id: str | None = None) -> str:
-    """Registriert einen media_player, auf Wunsch am Gerät."""
+    """Register a media_player, on the device if requested."""
     return (
         er.async_get(hass)
         .async_get_or_create(
@@ -47,7 +47,7 @@ def _issue(hass: HomeAssistant, entry: MockConfigEntry) -> ir.IssueEntry | None:
 
 
 async def test_selection_survives_reload(hass: HomeAssistant) -> None:
-    """Die Auswahl gilt sofort, je Eintrag, und bleibt nach Reload erhalten."""
+    """The selection applies immediately, per entry, and survives a reload."""
     first = await _setup(hass, _add_voice_pe(hass)[0])
     other = await _setup(hass, _add_voice_pe(hass, OTHER_MAC)[0], OTHER_MAC)
     assert first.runtime_data.media_player_entity_id is None
@@ -72,7 +72,7 @@ async def test_selection_survives_reload(hass: HomeAssistant) -> None:
 
 @pytest.mark.parametrize("stored", [{}, {"duck_music": False}])
 async def test_duck_music_stays_off(hass: HomeAssistant, stored: dict) -> None:
-    """Wer schon einen Player gewählt hat, behält ausgeschaltet, was aus war."""
+    """Whoever has already selected a player keeps off what was off."""
     entry = await _setup(hass, _add_voice_pe(hass)[0])
     player = _add_player(hass, "wohnzimmer")
     hass.config_entries.async_update_entry(
@@ -83,7 +83,7 @@ async def test_duck_music_stays_off(hass: HomeAssistant, stored: dict) -> None:
 
 
 async def test_own_player_excluded(hass: HomeAssistant) -> None:
-    """Der Player des Voice PE selbst ist nicht wählbar."""
+    """The player of the Voice PE itself cannot be selected."""
     device_id, _ = _add_voice_pe(hass)
     own = _add_player(hass, "voice_pe", device_id)
     entry = await _setup(hass, device_id)
@@ -93,9 +93,9 @@ async def test_own_player_excluded(hass: HomeAssistant) -> None:
 
 
 async def test_unknown_player_recovers(hass: HomeAssistant) -> None:
-    """Fehlt der Player beim Absenden: Formularfehler, danach Erfolg.
+    """If the player is missing on submit: form error, then success.
 
-    Das geht auch, solange der Voice PE selbst fehlt.
+    This also works while the Voice PE itself is missing.
     """
     entry = await _setup(hass, "fehlt")
     assert entry.state is ConfigEntryState.SETUP_RETRY
@@ -112,7 +112,7 @@ async def test_unknown_player_recovers(hass: HomeAssistant) -> None:
 
 
 async def test_missing_registered_player(hass: HomeAssistant) -> None:
-    """Deaktiviert oder gelöscht ergibt einen Hinweis, der von selbst verschwindet."""
+    """Disabled or deleted gives an issue that disappears by itself."""
     entry = await _setup(hass, _add_voice_pe(hass)[0])
     player = _add_player(hass, "bad")
     await _select(hass, entry, player)
@@ -135,7 +135,7 @@ async def test_missing_registered_player(hass: HomeAssistant) -> None:
     assert _issue(hass, entry) is not None
     assert entry.state is ConfigEntryState.LOADED
 
-    # Nach Reload weiter erkannt, nach Entladen kein verwaister Hinweis.
+    # Still detected after a reload, no orphaned issue after unloading.
     assert await hass.config_entries.async_reload(entry.entry_id)
     assert _issue(hass, entry) is not None
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -143,7 +143,7 @@ async def test_missing_registered_player(hass: HomeAssistant) -> None:
 
 
 async def test_renamed_player(hass: HomeAssistant) -> None:
-    """Nach Umbenennen zeigt die Auswahl auf die neue ID."""
+    """After renaming, the selection points to the new ID."""
     entry = await _setup(hass, _add_voice_pe(hass)[0])
     player = _add_player(hass, "alt")
     await _select(hass, entry, player)
@@ -158,7 +158,7 @@ async def test_renamed_player(hass: HomeAssistant) -> None:
 
 
 async def test_player_without_registry_entry(hass: HomeAssistant) -> None:
-    """Player ohne eindeutige ID zählen über ihren Zustand, auch nicht verfügbar."""
+    """Players without a unique ID count by their state, even unavailable."""
     entry = await _setup(hass, _add_voice_pe(hass)[0])
     hass.states.async_set("media_player.yaml", "idle", {"supported_features": 512})
     await _select(hass, entry, "media_player.yaml")
@@ -175,7 +175,7 @@ async def test_player_without_registry_entry(hass: HomeAssistant) -> None:
 
 
 async def test_no_false_alarm_during_startup(hass: HomeAssistant) -> None:
-    """Beim Start von HA wird erst nach dem Start geurteilt."""
+    """When HA starts, judgment only happens after startup."""
     hass.set_state(CoreState.starting)
     device_id, _ = _add_voice_pe(hass)
     entry = MockConfigEntry(
@@ -188,7 +188,7 @@ async def test_no_false_alarm_during_startup(hass: HomeAssistant) -> None:
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
-    # Ein Ereignis vor Ende des Starts löst noch keinen Hinweis aus.
+    # An event before the end of startup does not trigger an issue yet.
     hass.states.async_set("media_player.fehlt", "idle")
     hass.states.async_remove("media_player.fehlt")
     await hass.async_block_till_done()
@@ -201,7 +201,7 @@ async def test_no_false_alarm_during_startup(hass: HomeAssistant) -> None:
 
 
 async def test_translations(hass: HomeAssistant) -> None:
-    """Formularfelder, Fehler und Hinweis haben Texte."""
+    """Form fields, errors and the issue have texts."""
     texts = json.loads(TEXTS.read_text(encoding="utf-8"))
     entry = await _setup(hass, _add_voice_pe(hass)[0])
     result = await hass.config_entries.options.async_init(entry.entry_id)

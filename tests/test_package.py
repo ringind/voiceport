@@ -1,4 +1,4 @@
-"""Prüft die Archive für Integration und Firmware (Karte 34)."""
+"""Checks the archives for the integration and the firmware (card 34)."""
 
 import json
 from pathlib import Path
@@ -18,7 +18,7 @@ from tools import package
 
 ROOT = Path(__file__).parents[1]
 
-# Läuft ohne Projektordner im Suchpfad, damit nur das Archiv importiert werden kann.
+# Runs without the project folder in the search path, so that only the archive can be imported.
 IMPORT_ALL = """
 import importlib, pkgutil, sys
 sys.path.insert(0, sys.argv[1])
@@ -32,7 +32,7 @@ for module in pkgutil.iter_modules(voiceport.__path__):
 
 @pytest.fixture(name="archives")
 def archives_fixture(tmp_path: Path) -> tuple[Path, Path]:
-    """Frisch gebaute Archive: Integration, Firmware."""
+    """Freshly built archives: integration, firmware."""
     integration, firmware = package.build(tmp_path / "dist")
     return integration, firmware
 
@@ -46,7 +46,7 @@ def _names(archive: Path) -> set[str]:
 
 
 def _assert_importable(config: Path) -> None:
-    """Importiert jedes Modul aus config in einem eigenen Prozess."""
+    """Import every module from config in its own process."""
     integration = config / "custom_components" / "voiceport"
     _check_loadable_manifest(integration, "voiceport")
     result = subprocess.run(
@@ -62,7 +62,7 @@ def _assert_importable(config: Path) -> None:
 
 
 def test_integration_archive(archives: tuple[Path, Path]) -> None:
-    """Das Archiv enthält genau die Laufzeitdateien, ohne Überordner."""
+    """The archive contains exactly the runtime files, without a parent folder."""
     source = package.INTEGRATION
     expected = {
         path.relative_to(source).as_posix()
@@ -75,7 +75,7 @@ def test_integration_archive(archives: tuple[Path, Path]) -> None:
 
 
 def test_firmware_archive(archives: tuple[Path, Path]) -> None:
-    """Nur Quellen und Doku. Eingebundene Dateien und Verweise sind enthalten."""
+    """Only sources and docs. Included files and links are present."""
     names = _names(archives[1]) - {"LICENSE"}
     assert names == set(package.FIRMWARE_FILES)
     assert "firmware/secrets.yaml" not in names
@@ -92,7 +92,7 @@ def test_firmware_archive(archives: tuple[Path, Path]) -> None:
 
 
 def test_firmware_archive_has_whole_component() -> None:
-    """Keine Datei der eigenen ESPHome-Komponente fehlt im Archiv."""
+    """No file of our own ESPHome component is missing in the archive."""
     files = {
         path.relative_to(ROOT).as_posix()
         for path in (ROOT / "firmware" / "components").rglob("*")
@@ -102,7 +102,7 @@ def test_firmware_archive_has_whole_component() -> None:
 
 
 def test_separate(archives: tuple[Path, Path]) -> None:
-    """Kein Teil enthält Dateien des anderen."""
+    """No part contains files of the other."""
     integration, firmware = map(_names, archives)
     assert not any("firmware" in name for name in integration)
     assert not any("custom_components" in name for name in firmware)
@@ -111,7 +111,7 @@ def test_separate(archives: tuple[Path, Path]) -> None:
 def test_integration_imports_without_firmware(
     archives: tuple[Path, Path], tmp_path: Path
 ) -> None:
-    """Entpackt wie bei zip_release lässt sich jedes Modul ohne Firmware importieren."""
+    """Unpacked as with zip_release, every module can be imported without the firmware."""
     target = tmp_path / "config" / "custom_components" / "voiceport"
     with zipfile.ZipFile(archives[0]) as file:
         file.extractall(target)
@@ -119,7 +119,7 @@ def test_integration_imports_without_firmware(
 
 
 def test_marketplace_takes_only_integration(tmp_path: Path) -> None:
-    """Ohne zip_release schneidet der Marketplace die Integration aus dem Repository-Archiv."""
+    """Without zip_release the Marketplace cuts the integration out of the repository archive."""
     source = tmp_path / "repository.zip"
     files = {f"custom_components/voiceport/{n}": c for n, c in package.integration_files().items()}
     files |= package.firmware_files()
@@ -138,14 +138,14 @@ def test_marketplace_takes_only_integration(tmp_path: Path) -> None:
 
 
 def test_marketplace_reads_hacs_json() -> None:
-    """Der Marketplace kennt jeden Schlüssel in hacs.json und nimmt den Wert an."""
+    """The Marketplace knows every key in hacs.json and accepts the value."""
     hacs = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
     for key, value in hacs.items():
         assert REPOSITORY_MANIFEST_VALUES[key](value) == value
 
 
 def test_reproducible(archives: tuple[Path, Path], tmp_path: Path) -> None:
-    """Zwei Läufe ergeben dieselben Bytes."""
+    """Two runs give the same bytes."""
     for first, second in zip(archives, package.build(tmp_path / "again"), strict=True):
         assert first.read_bytes() == second.read_bytes()
 
@@ -163,22 +163,22 @@ def test_reproducible(archives: tuple[Path, Path], tmp_path: Path) -> None:
     ],
 )
 def test_secrets_are_found(content: str) -> None:
-    """Die Suche erkennt Zugangsdaten und nennt den Wert nicht."""
+    """The search detects credentials and does not name the value."""
     found = package.find_secrets({"datei": content.encode()})
     assert len(found) == 1
     assert content not in found[0]
 
 
 def test_build_stops_on_secret(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Bei einem Fund entsteht kein Archiv."""
+    """No archive is created when something is found."""
     monkeypatch.setattr(package, "firmware_files", lambda: {"x": b'wifi_password: "geheim"'})
-    with pytest.raises(SystemExit, match="Zugangsdaten"):
+    with pytest.raises(SystemExit, match="credentials"):
         package.build(tmp_path / "dist")
     assert not (tmp_path / "dist").exists()
 
 
 def test_unexpected_file_stops(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Eine fremde Datei im Integrationsordner bricht den Bau ab."""
+    """A foreign file in the integration folder aborts the build."""
     (tmp_path / "secrets.yaml").write_text("x")
     monkeypatch.setattr(package, "INTEGRATION", tmp_path)
     with pytest.raises(SystemExit, match="secrets.yaml"):
@@ -186,5 +186,5 @@ def test_unexpected_file_stops(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_same_version() -> None:
-    """Integration und Firmware tragen dieselbe Version."""
+    """Integration and firmware have the same version."""
     assert package.version()

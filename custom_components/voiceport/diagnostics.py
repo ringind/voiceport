@@ -1,4 +1,4 @@
-"""Diagnostics of one Voice PE, see docs/checks.md "Fehlerdiagnose".
+"""Diagnostics of one Voice PE, see docs/checks.md "Troubleshooting".
 
 Only listed values are included, never whole states, events or snapshots. These
 can contain URLs with tokens, media titles or spoken text.

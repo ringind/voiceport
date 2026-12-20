@@ -1,4 +1,4 @@
-"""Kopiert die ESPHome-Komponente audio nach components/ und erlaubt sie auf dem Rechner."""
+"""Copies the ESPHome component audio to components/ and allows it on the computer."""
 
 import shutil
 from pathlib import Path

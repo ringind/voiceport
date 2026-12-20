@@ -1,4 +1,4 @@
-"""Detect volume changes by the user, see docs/checks.md "Benutzereingriff"."""
+"""Detect volume changes by the user, see docs/checks.md "User changes"."""
 
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event

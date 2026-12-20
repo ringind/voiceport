@@ -1,1 +1,1 @@
-# Ersatz für den Rechner: ESPHome bietet ring_buffer nur für den ESP32 an.
+# Replacement for the computer: ESPHome only offers ring_buffer for the ESP32.

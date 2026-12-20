@@ -1,6 +1,6 @@
-# Dialogprobe am Rechner: echter voice_assistant von ESPHome, echte ../dialog.yaml, check_dialog.py spielt HA.
-# Die Automationen unter voice_assistant, control_leds und die Reihenfolge bei Wake Word und Taste sind aus
-# home-assistant-voice.yaml 26.12.0 übernommen, ohne Ton, Ducking und die Teile, die nur den internen Player betreffen.
+# Dialog probe on the computer: real voice_assistant from ESPHome, real ../dialog.yaml, check_dialog.py plays HA.
+# The automations under voice_assistant, control_leds and the order for wake word and button are taken from
+# home-assistant-voice.yaml 26.12.0, without sound, ducking and the parts that only concern the internal player.
 substitutions:
   vp_accept_ms: "1500"
   vp_start_ms: "2000"
@@ -112,13 +112,13 @@ script:
   - id: vp_stop_word_off
     then:
       - lambda: ESP_LOGI("probe", "STOPWORD off");
-  # Ohne internen Player liefe das Original nach 5 s Wartezeit und 1 s Pause weiter und schaltete ein und aus.
+  # Without an internal player, the original would continue after 5 s of waiting and a 1 s pause and switch on and off.
   - id: activate_stop_word_once
     then:
       - delay: 6s
       - lambda: ESP_LOGI("probe", "BASIS STOPWORD");
 button:
-  # Wake Word, Stopp-Wort und Taste haben in der Basis dieselbe Reihenfolge.
+  # Wake word, stop word and button have the same order in the base.
   - platform: template
     id: wake
     name: wake

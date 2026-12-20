@@ -1,4 +1,4 @@
-"""Capture a media player before a response, see docs/checks.md "Player-Zustand"."""
+"""Capture a media player before a response, see docs/checks.md "Player state"."""
 
 import math
 from dataclasses import dataclass, field

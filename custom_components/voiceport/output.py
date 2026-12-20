@@ -1,4 +1,4 @@
-"""Play a response on a player without announcements, see docs/checks.md "Generische Ausgabe"."""
+"""Play a response on a player without announcements, see docs/checks.md "Generic output"."""
 
 import asyncio
 from collections.abc import Callable

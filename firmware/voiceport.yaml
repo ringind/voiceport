@@ -1,12 +1,12 @@
-# VoicePort-Firmware für den Home Assistant Voice PE.
-# Basis: esphome/home-assistant-voice-pe 26.12.0 (Vorabversion), ESPHome 2026.12.1. Bauen und Begründungen: README.md.
-# Antworten spielt das Gerät nicht mehr selbst ab (Karte 24). Es übergibt sie an die VoicePort-Integration (Karten 25 und 27, dialog.yaml, uebergabe.yaml).
+# VoicePort firmware for the Home Assistant Voice PE.
+# Base: esphome/home-assistant-voice-pe 26.12.0 (pre-release), ESPHome 2026.12.1. Building and reasons: README.md.
+# The device no longer plays responses itself (card 24). It hands them over to the VoicePort integration (cards 25 and 27, dialog.yaml, uebergabe.yaml).
 substitutions:
   voiceport_version: "0.8.0"
-  # Commit von Release 26.12.0. Beim Anheben auch die ref-Werte unten ändern.
+  # Commit of release 26.12.0. When raising it, also change the ref values below.
   voice_pe_raw: https://github.com/esphome/home-assistant-voice-pe/raw/2d48808b3a5b3be0a236998ca8b5c10830a69d0b
   wake_word_raw: https://github.com/esphome/micro-wake-word-models/raw/40ff33f57f8fc6ad71a75ef085abbf742495b225
-  # Die Basis lädt ihre Töne vom Branch dev, hier auf den Commit festgelegt.
+  # The base loads its sounds from the branch dev, pinned to the commit here.
   jack_connected_sound_file: ${voice_pe_raw}/sounds/jack_connected.flac
   jack_disconnected_sound_file: ${voice_pe_raw}/sounds/jack_disconnected.flac
   mute_switch_on_sound_file: ${voice_pe_raw}/sounds/mute_switch_on.flac
@@ -32,7 +32,7 @@ packages:
     refresh: never
   dialog: !include dialog.yaml
 
-# Die Basis lädt voice_kit vom Branch dev. Der Eintrag hier steht danach in der Liste und hat Vorrang.
+# The base loads voice_kit from the branch dev. The entry here comes later in the list and takes precedence.
 external_components:
   - source:
       type: git
@@ -46,7 +46,7 @@ external_components:
 esphome:
   includes: [dialog.h]
   project:
-    # Nicht ändern: Daran erkennt die Integration das Gerät (const.py).
+    # Do not change: the integration recognizes the device by it (const.py).
     name: Nabu Casa.Home Assistant Voice PE
     version: ${voiceport_version}
 
@@ -63,15 +63,15 @@ micro_wake_word:
     - id: !extend hey_mycroft
       model: ${wake_word_raw}/models/v2/hey_mycroft.json
 
-# Antworten und Ansagen gehen an vp_relay statt an den internen Player, siehe dialog.yaml.
+# Responses and announcements go to vp_relay instead of the internal player, see dialog.yaml.
 voice_assistant:
-  # HA beantwortet die Frage auch ohne Prüfergebnis, aber erst nach bis zu 4 s (Verbindung 1 s, Start 1 s,
-  # Prüfung 2 s). Mit den 2 s der Basis bricht das Gerät vorher ab und die Frage geht verloren (audio.md).
+  # HA answers the question even without a verification result, but only after up to 4 s (connection 1 s, start 1 s,
+  # verification 2 s). With the 2 s of the base the device aborts first and the question is lost (audio.md).
   wake_word_audio:
     timeout: 5s
 
 script:
-  # Hinweiston vor Ansagen, am Voice PE selbst (audio.md, „Ansagen“)
+  # Chime before announcements, on the Voice PE itself (audio.md, "Announcements")
   - id: vp_chime
     parameters:
       url: string
@@ -84,8 +84,8 @@ script:
     then:
       - micro_wake_word.disable_model: stop
 
-# Der Player bleibt für Töne, Timer und Musik. Das Ansageformat bestimmt, in welchem Format HA die
-# Antwort erzeugt: Sonos nimmt nur MP3 und WAV. Eingebaute Töne behalten ihr eigenes Format.
+# The player stays for sounds, timers and music. The announcement format determines the format in which HA
+# generates the response: Sonos only accepts MP3 and WAV. Built-in sounds keep their own format.
 media_player:
   - id: !extend external_media_player
     announcement_pipeline:

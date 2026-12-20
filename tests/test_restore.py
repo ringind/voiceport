@@ -1,4 +1,4 @@
-"""Prüft die Rückkehr zu Pegel, Medium und Position (Karte 20)."""
+"""Checks the return to volume, media and position (card 20)."""
 
 import asyncio
 from typing import Any
@@ -37,17 +37,17 @@ PLAY_MUSIC = ("play_media", MUSIC)
 
 
 class FakePlayer(MediaPlayerEntity):
-    """Player, der sich wie ein echter verhält und jeden Aufruf festhält."""
+    """Player that behaves like a real one and records every call."""
 
     _attr_name = "Kueche"
     _attr_should_poll = False
 
     def __init__(self) -> None:
         self.calls: list[tuple[Any, ...]] = []
-        # Aktionen, die scheitern, mit Nummer des Aufrufs (0 heißt immer).
+        # Actions that fail, with the number of the call (0 means always).
         self.fail: dict[str, int] = {}
         self.hang: str | None = None
-        # Lädt das alte Medium erst auf Zuruf.
+        # Only loads the old media on demand.
         self.slow_load = False
         self.volume_after_start: float | None = None
         self._attr_state = S.PLAYING
@@ -91,7 +91,7 @@ class FakePlayer(MediaPlayerEntity):
 
     async def async_set_volume_level(self, volume: float) -> None:
         await self._record("volume", volume)
-        # Manche Player werden dadurch hörbar.
+        # This unmutes some players.
         self.change(volume_level=volume, is_volume_muted=False)
 
     async def async_mute_volume(self, mute: bool) -> None:
@@ -134,7 +134,7 @@ async def player(hass: HomeAssistant) -> FakePlayer:
 
 
 class Run:
-    """Eine Antwort samt Rückkehr, mit der Strategie aus dem echten Stand."""
+    """A response including the restore, with the strategy from the real state."""
 
     def __init__(
         self,
@@ -171,7 +171,7 @@ class Run:
 async def test_acceptance_volume_media_position(
     hass: HomeAssistant, player: FakePlayer
 ) -> None:
-    """Abnahme: 22, 45, 22. Erst danach Medium und Position."""
+    """Acceptance: 22, 45, 22. Only then media and position."""
     run = Run(hass, player)
     await run.until_started()
     assert hass.states.get(PLAYER).attributes["volume_level"] == 0.45
@@ -194,7 +194,7 @@ async def test_acceptance_volume_media_position(
 async def test_muted_again_after_volume(
     hass: HomeAssistant, player: FakePlayer
 ) -> None:
-    """Der Pegelwechsel hebt die Stummschaltung auf, also kommt sie danach."""
+    """The volume change unmutes, so the mute comes afterwards."""
     player._attr_is_volume_muted = True
     run = Run(hass, player)
     await run.until_started()
@@ -226,7 +226,7 @@ async def test_unchanged_volume_is_not_set(
 async def test_no_seek(
     hass: HomeAssistant, player: FakePlayer, values: dict[str, Any]
 ) -> None:
-    """Livestreams und der Anfang brauchen keine Position."""
+    """Live streams and the beginning need no position."""
     player.change(**values)
     run = Run(hass, player)
     await run.until_started()
@@ -249,7 +249,7 @@ async def test_seek_waits_until_loaded(hass: HomeAssistant, player: FakePlayer) 
 
 
 async def test_seek_without_report(hass: HomeAssistant, player: FakePlayer) -> None:
-    """Meldet der Player das Laden nie, wird die Position trotzdem versucht."""
+    """If the player never reports loading, the position is tried anyway."""
     player.slow_load = True
     run = Run(hass, player)
     await run.until_started()
@@ -262,7 +262,7 @@ async def test_seek_without_report(hass: HomeAssistant, player: FakePlayer) -> N
 async def test_paused_media_never_starts(
     hass: HomeAssistant, player: FakePlayer, fail: str | None
 ) -> None:
-    """Abnahme: die Strategie lässt Pausiertes stehen, und auch sonst startet nichts."""
+    """Acceptance: the strategy leaves paused media alone, and nothing else starts either."""
     player.change(state=S.PAUSED)
     before = async_capture_player(hass, PLAYER)
     assert before is not None
@@ -298,7 +298,7 @@ async def test_paused_media_never_starts(
 async def test_error(
     hass: HomeAssistant, player: FakePlayer, fail: str, back: list[tuple[Any, ...]]
 ) -> None:
-    """Abnahme: nach jedem Fehler stimmen Pegel und Medium, der Fehler bleibt."""
+    """Acceptance: after every error volume and media are correct, the error stays."""
     player.fail[fail] = 1
     with pytest.raises(HomeAssistantError):
         await Run(hass, player).result()
@@ -313,7 +313,7 @@ async def test_error(
 async def test_error_after_stop_starts_stream_again(
     hass: HomeAssistant, player: FakePlayer
 ) -> None:
-    """Gestoppte Radios werden neu gestartet, denn „play“ wäre unsicher."""
+    """Stopped radios are restarted, because "play" would be uncertain."""
     player.change(
         media_duration=None, supported_features=BASE | Feature.STOP | Feature.PLAY
     )
@@ -331,7 +331,7 @@ async def test_error_after_stop_starts_stream_again(
 async def test_error_without_interruption(
     hass: HomeAssistant, player: FakePlayer
 ) -> None:
-    """Die Musik lief weiter und wird nicht angefasst."""
+    """The music kept playing and is not touched."""
     player.change(media_duration=None, supported_features=BASE)
     player.fail["volume"] = 1
     with pytest.raises(HomeAssistantError):
@@ -355,7 +355,7 @@ async def test_running_response_is_stopped_first(
     stop: list[tuple[Any, ...]],
     cancel: bool,
 ) -> None:
-    """Abbruch oder Zeitgrenze: Antwort stoppen, dann Pegel, dann Medium."""
+    """Cancellation or time limit: stop the response, then volume, then media."""
     player.change(supported_features=features)
     run = Run(hass, player)
     await run.until_started()
@@ -370,7 +370,7 @@ async def test_running_response_is_stopped_first(
 
 
 async def test_cancel_before_start(hass: HomeAssistant, player: FakePlayer) -> None:
-    """Abbruch, während der Player die Antwort noch annimmt."""
+    """Cancellation while the player is still accepting the response."""
     player.hang = "play_media"
     run = Run(hass, player)
     for _ in range(50):
@@ -395,7 +395,7 @@ async def test_cancel_before_start(hass: HomeAssistant, player: FakePlayer) -> N
 async def test_user_choice_stays(
     hass: HomeAssistant, player: FakePlayer, values: dict[str, Any]
 ) -> None:
-    """Anderes Medium oder aus: nur der eigene Pegel geht zurück."""
+    """Other media or off: only our own volume is restored."""
     run = Run(hass, player)
     await run.until_started()
     player.change(**values)
@@ -418,7 +418,7 @@ async def test_new_media_right_after_response(
 async def test_user_choice_before_response(
     hass: HomeAssistant, player: FakePlayer, values: dict[str, Any]
 ) -> None:
-    """Auch vor dem Start der Antwort gilt die Wahl des Benutzers."""
+    """Even before the response starts, the user's choice applies."""
     player.hang = "volume"
     run = Run(hass, player)
     for _ in range(50):
@@ -439,7 +439,7 @@ async def test_unavailable(
     vanish: str,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Ohne Player ist nichts möglich, auch nicht, wenn er mittendrin verschwindet."""
+    """Without a player nothing is possible, not even if it disappears midway."""
     run = Run(hass, player)
     await run.until_started()
     if vanish == "before":
@@ -472,7 +472,7 @@ async def test_idle_player_only_gets_its_volume(
 async def test_player_that_was_off(
     hass: HomeAssistant, player: FakePlayer, can_turn_off: bool
 ) -> None:
-    """Der Pegel ist erst nach dem Start bekannt, danach geht der Player wieder aus."""
+    """The volume is only known after the start, afterwards the player turns off again."""
     player.change(
         state=S.OFF,
         volume_level=None,
@@ -498,7 +498,7 @@ async def test_failed_restore_continues(
     problem: str,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Ein Fehler bei der Rückkehr hält weder sie noch die Warteschlange auf."""
+    """An error during the restore stops neither it nor the queue."""
     run = Run(hass, player)
     await run.until_started()
     if problem == "fail":
@@ -509,7 +509,7 @@ async def test_failed_restore_continues(
     assert await run.result() is Outcome.FINISHED
     assert player.calls[-3:] == [("volume", 0.22), PLAY_MUSIC, ("seek", 50)]
     assert "failed at volume_set" in caplog.text
-    # Nur eigene Meldungen, HA selbst protokolliert Aktionen bei DEBUG.
+    # Only our own messages, HA itself logs actions at DEBUG.
     own = [r.getMessage() for r in caplog.records if "voiceport" in r.name]
     assert own and not any("geheim" in message for message in own)
 
@@ -531,7 +531,7 @@ async def test_stopped_by_user_keeps_silence(
     monkeypatch: pytest.MonkeyPatch,
     state: S,
 ) -> None:
-    """Wer am Player stoppt oder pausiert, bekommt keine Musik, nur den Pegel."""
+    """Whoever stops or pauses on the player gets no music, only the volume."""
     monkeypatch.setattr(playback, "PAUSE_LIMIT", 0.03)
     run = Run(hass, player, seconds=60)
     await run.until_started()
@@ -543,7 +543,7 @@ async def test_stopped_by_user_keeps_silence(
 async def test_stopped_by_user_turns_off_again(
     hass: HomeAssistant, player: FakePlayer
 ) -> None:
-    """Ein vorher ausgeschalteter Player wird auch dann wieder ausgeschaltet."""
+    """A player that was off before is turned off again in this case too."""
     player._attr_state = S.OFF
     run = Run(hass, player, None, seconds=60)
     await run.until_started()
@@ -555,7 +555,7 @@ async def test_stopped_by_user_turns_off_again(
 async def test_paused_at_the_end_restores(
     hass: HomeAssistant, player: FakePlayer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Player, die am Ende pausiert bleiben, bekommen ihre Musik zurück."""
+    """Players that stay paused at the end get their music back."""
     monkeypatch.setattr(playback, "PAUSE_LIMIT", 0.03)
     run = Run(hass, player, seconds=1)
     await run.until_started()
@@ -567,7 +567,7 @@ async def test_paused_at_the_end_restores(
 async def test_cancel_during_restoration(
     hass: HomeAssistant, player: FakePlayer
 ) -> None:
-    """Ein Stopp während der Rückkehr lässt sie trotzdem zu Ende laufen."""
+    """A stop during the restore still lets it run to the end."""
     player.slow_load = True
     run = Run(hass, player)
     await run.until_started()

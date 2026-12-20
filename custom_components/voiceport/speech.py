@@ -1,4 +1,4 @@
-"""Play one response on the selected player, see docs/checks.md "Orchestrierung"."""
+"""Play one response on the selected player, see docs/checks.md "Orchestration"."""
 
 import asyncio
 import logging

@@ -1,6 +1,6 @@
-"""Stummer Player: nimmt Antworten und Ansagen von voice_assistant an und gibt ihre Adressen weiter.
+"""Silent player: accepts responses and announcements from voice_assistant and passes on their addresses.
 
-Erst mit einem Player meldet ESPHome HA, dass das Gerät Ansagen und Gespräche kann. Erklärung: audio.md, „Ansagen“.
+Only with a player does ESPHome tell HA that the device supports announcements and conversations. Explanation: audio.md, "Announcements".
 """
 
 import esphome.codegen as cg

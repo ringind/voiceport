@@ -1,4 +1,4 @@
-"""Detect start and end of a response, see docs/checks.md "Wiedergabeende"."""
+"""Detect start and end of a response, see docs/checks.md "End of playback"."""
 
 import asyncio
 from collections.abc import Awaitable, Callable
@@ -17,7 +17,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 from .player_state import PlayerSnapshot
 from .strategy import ACTIVE_STATES
 
-# Seconds, see docs/protocol.md "Zeitgrenzen". Together with MAX_WAIT of the queue,
+# Seconds, see docs/protocol.md "Time limits". Together with MAX_WAIT of the queue,
 # the start must stay below the 90 s the device waits for "playing".
 START_TIMEOUT = 20
 MAX_PLAYBACK = 300
@@ -25,7 +25,7 @@ MAX_PLAYBACK = 300
 SOURCE_SETTLE = 2
 # Added to the length of an announcement, for loading. A longer margin delays
 # listening after a question, a shorter one starts it before the speaker is done,
-# see docs/checks.md "Gerätetest".
+# see docs/checks.md "Device test".
 ANNOUNCE_MARGIN = 1
 # Seconds a response may end early, because players skip silence or stop at once
 # when the last data is loaded. Earlier, somebody has stopped it.
