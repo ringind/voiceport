@@ -144,7 +144,7 @@ def test_every_doc_in_both_languages() -> None:
         for folder in ("docs", "steps", "firmware", "tests")
         for path in (ROOT / folder).glob("*.md")
     ]
-    for path in [*english, ROOT / "CHANGELOG.md", ROOT / "ROADMAP.md"]:
+    for path in [*english, *(ROOT / f"{n}.md" for n in ("ARCHITECTURE", "CHANGELOG", "ROADMAP"))]:
         name = path.relative_to(ROOT / "docs" if path.parent.name == "docs" else ROOT)
         german = ROOT / "docs" / "de" / name
         assert german.is_file(), name

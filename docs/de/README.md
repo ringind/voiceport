@@ -6,6 +6,7 @@ Alle Dokumente gibt es auf Englisch und Deutsch. Beide Fassungen werden zusammen
 - [Änderungsverlauf](CHANGELOG.md)
 
 **Für Entwickler:**
+- [Architektur](ARCHITECTURE.md): Aufbau, Abläufe und Entscheidungen im Überblick
 - [Firmware](firmware/README.md), [Audiopfad](firmware/audio.md), [Protokoll](protocol.md), [Music Assistant](music_assistant.md)
 - [Messungen](performance.md), [Ideen](improvements.md)
 - [Prüfliste](checks.md), [Abnahmeregeln](HA.md), [Testgerät](test_device.md), [Tests](tests/README.md)
