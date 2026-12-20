@@ -21,6 +21,8 @@ _LOGGER = logging.getLogger(__name__)
 
 # Seconds a response may wait for the player, see docs/protocol.md "Time limits".
 MAX_WAIT = 60
+# Seconds the action "stop" waits for the players.
+STOP_TIMEOUT = 30
 # Open responses per satellite. The firmware only has one at a time.
 MAX_OPEN = 4
 # IDs remembered per satellite to recognize duplicates. Must exceed MAX_OPEN.
@@ -84,11 +86,15 @@ class SpeechQueue:
 
     @callback
     def async_reject(
-        self, device_id: str, request_id: str, report: ReportFunction
+        self,
+        device_id: str,
+        request_id: str,
+        report: ReportFunction,
+        status: Status = Status.ERROR,
     ) -> None:
-        """Report an error for a response that cannot be played."""
+        """Report the final status of a response that is not played."""
         if self._async_is_new(device_id, request_id):
-            report(Status.ERROR)
+            report(status)
 
     @callback
     def async_add(
@@ -124,6 +130,21 @@ class SpeechQueue:
         """Stop a waiting or playing response. Unknown IDs are ignored."""
         if (job := self._jobs.get((device_id, request_id))) is not None:
             job.async_cancel()
+
+    async def async_stop_devices(self, device_ids: list[str] | None) -> None:
+        """Stop all responses of these satellites, or of all if None.
+
+        Returns when the players are restored, or after some time if one of them
+        became unavailable.
+        """
+        tasks = []
+        for job in list(self._jobs.values()):
+            if device_ids is None or job.request.device_id in device_ids:
+                job.async_cancel()
+                if job.task is not None:
+                    tasks.append(job.task)
+        if tasks:
+            await asyncio.wait(tasks, timeout=STOP_TIMEOUT)
 
     @callback
     def async_stop_entry(self, entry_id: str) -> None:

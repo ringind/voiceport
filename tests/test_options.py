@@ -16,6 +16,12 @@ from custom_components.voiceport.const import DOMAIN
 from test_init import MAC, OTHER_MAC, _add_voice_pe, _setup
 
 TEXTS = Path(__file__).parents[1] / "custom_components/voiceport/translations/en.json"
+# The form always stores these. They keep the behavior without the options.
+DEFAULTS = {
+    "duck_with_announcement": False,
+    "not_understood": "speak",
+    "confirmation": "speak",
+}
 
 
 def _add_player(hass: HomeAssistant, name: str, device_id: str | None = None) -> str:
@@ -60,6 +66,7 @@ async def test_selection_survives_reload(hass: HomeAssistant) -> None:
         "spaeter": 1,
         "media_player": player,
         "duck_music": True,
+        **DEFAULTS,
     }
     assert first.runtime_data.media_player_entity_id == player
 
@@ -79,7 +86,7 @@ async def test_duck_music_stays_off(hass: HomeAssistant, stored: dict) -> None:
         entry, options={"media_player": player, **stored}
     )
     await _select(hass, entry, player)
-    assert entry.options == {"media_player": player, "duck_music": False}
+    assert entry.options == {"media_player": player, "duck_music": False, **DEFAULTS}
 
 
 async def test_own_player_excluded(hass: HomeAssistant) -> None:
@@ -108,7 +115,7 @@ async def test_unknown_player_recovers(hass: HomeAssistant) -> None:
         result["flow_id"], {"media_player": player}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {"media_player": player, "duck_music": True}
+    assert entry.options == {"media_player": player, "duck_music": True, **DEFAULTS}
 
 
 async def test_missing_registered_player(hass: HomeAssistant) -> None:
@@ -152,6 +159,7 @@ async def test_renamed_player(hass: HomeAssistant) -> None:
     assert entry.options == {
         "media_player": "media_player.neu",
         "duck_music": True,
+        **DEFAULTS,
     }
     assert entry.runtime_data.media_player_entity_id == "media_player.neu"
     assert _issue(hass, entry) is None

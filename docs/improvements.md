@@ -18,10 +18,13 @@ Benefit, effort and risk: high, medium or low. Effort in cards, one card is one 
 | D6 | **Firmware updates through Home Assistant:** own `update` entity that reads the manifest of the installer page | F, R | medium to high, no USB cable needed | medium, 1 to 2 cards | medium, a faulty image reaches all devices |
 | T1 | **Nightly run against the beta of Home Assistant:** `wake_words.py` uses an internal function, at present a break would only show up for users | R | high, early warning | low to medium, 1 card | low, may turn red without blocking a release |
 | T3 | **Dialog probe in the CI,** at present it only runs on the computer | R | medium | medium | low |
-| T4 | **Real test with another type of player,** for example a DLNA device. So far Sonos, directly and through Music Assistant | – | medium | low, with Daniel | low |
+| T5 | **Test 0.10 on the device:** sound instead of a confirmation, "quieter" while music plays, `voiceport.stop`, and with a directly selected Sonos speaker the one-click button and lowering by announcement (time until the silence ends) | – | high, everything new has only been tested on a computer | low, 1 card with Daniel | low |
+| T4 | **Real test with another type of player,** for example a DLNA device, Squeezebox or ESPHome. So far Sonos, directly and through Music Assistant | – | medium | low, with Daniel | low |
+
+The comparison with hass-tts-relay (R1 to R10) is implemented, see [checks.md](checks.md#comparison-with-hass-tts-relay-r1-to-r10-2026-12-20). R11, a mode without our firmware, is not implemented (Daniel, 2026-12-20).
 
 ## Recommended order
-1. **Z7:** work off the unchecked cases on the device.
+1. **T5 and Z7:** test 0.10 and work off the unchecked cases on the device.
 2. **T1 and Z2:** small cards that protect against silent errors.
 3. **Z1:** the largest remaining gap for users.
 4. **D4, then D3.** The rest as needed.

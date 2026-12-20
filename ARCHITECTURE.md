@@ -32,7 +32,7 @@ Everything between the Voice PE and HA runs over the existing encrypted ESPHome 
 
 ## Components
 ### Integration (`custom_components/voiceport/`)
-One config entry per Voice PE, identified by its MAC address. The player, the speech volume and "Lower music while listening" are in the options of the entry.
+One config entry per Voice PE, identified by its MAC address. The player, the speech volume, how to treat the music and the response rules are in the options of the entry.
 
 | Area | Modules | Task |
 | --- | --- | --- |
@@ -43,7 +43,11 @@ One config entry per Voice PE, identified by its MAC address. The player, the sp
 | Playback | `speech.py`, `announce.py`, `output.py`, `playback.py`, `duration.py` | Runs a response, controls the player, detects start and end |
 | Return | `restore.py`, `user_change.py` | Undoes its own changes and keeps those of the user |
 | Listening | `ducking.py` | Lowers music while the Voice PE listens |
-| Feedback | `status.py`, `target.py`, `diagnostics.py` | Status to the device, repair messages, diagnostics |
+| Volume commands | `volume_command.py` | Applies "quieter" and similar commands to the old volume if they met the lowered one |
+| Response rules | `rules.py`, `sounds.py` | Decides whether a response is spoken, replaced by a sound or left out, and serves the sounds |
+| Several devices | `repeats.py` | Plays the same announcement to several Voice PEs with one player once |
+| Automations | `services.py` | Action `voiceport.stop` |
+| Feedback | `status.py`, `target.py`, `repairs.py`, `diagnostics.py` | Status to the device, repair messages, also fixable ones, diagnostics |
 | Compatibility | `wake_words.py` | Fills the wake word fields for firmware that does not report announcements. Otherwise it does nothing |
 
 The queue and the ducking are shared by all entries through `hass.data`, because several Voice PEs can use the same player.
@@ -100,7 +104,7 @@ sequenceDiagram
 2. **Address:** HA delivers the address of the response at the end of the pipeline. For long responses the device already passes it on while the assistant is still writing, if the text-to-speech can stream.
 3. **Handover:** `vp_relay` receives the play command. The device creates a random ID and sends `esphome.voiceport_tts` exactly once. HA adds the `device_id`.
 4. **Check:** `incoming.py` only accepts events of its own device, and only addresses of this HA under the paths for text-to-speech or converted announcement media.
-5. **Queue:** The response gets `accepted` and waits until the player is free, at most 60 s.
+5. **Rule and queue:** `rules.py` looks up what the assistant did. A response that should stay silent gets `stopped` at once and goes no further. Otherwise the response gets `accepted` and waits until the player is free, at most 60 s.
 6. **Preparation:** The old volume is restored first, so that the lowered one is never taken for the original. Only then is the player captured and a strategy chosen.
 7. **Playback:** The player loads the audio directly from HA. At the same time VoicePort loads it too, to calculate its length. Many players do not report the end, or not distinguishably from a stop, so the length is needed to tell them apart.
 8. **End:** The player is restored, then exactly one final report follows: `finished`, `stopped` or `error`. The device tells HA that the output is over. After `finished`, it listens again without a wake word if the assistant asked a question.
@@ -124,7 +128,7 @@ Details: [audio path](firmware/audio.md#announcements-card-41-2026-12-20).
 
 | Strategy | When | What happens |
 | --- | --- | --- |
-| `ANNOUNCE` | Sonos and Music Assistant, if the player supports announcements | The player speaks at its own volume and continues the music itself |
+| `ANNOUNCE` | Sonos, Music Assistant and Squeezebox, if the player supports announcements. ESPHome, if media is active and announcements have their own pipeline | The player speaks at its own volume (ESPHome: at that of the media) and continues the music itself |
 | `PLAY` | Other players, nothing is playing | Set the volume, play, restore the volume |
 | `RESTORE` | Other players with simple audio that can be started again | Pause, set the volume, play, then start the old media again at its position |
 | Skip | Everything else, for example a possible queue, paused media, groups or an assumed state | No action on the player, `error` to the device |
@@ -142,6 +146,14 @@ Details: [audio path](firmware/audio.md#announcements-card-41-2026-12-20).
 
 Details: [Music Assistant](docs/music_assistant.md).
 
+### Squeezebox and ESPHome
+Built from the source code of both integrations, only tested with simulated players.
+
+- **Squeezebox:** `play_media` with `announce: true` and `announce_volume`. The action saves the playlist, plays, restores everything and only then returns. A stop therefore sends `media_stop` and lets the action finish instead of canceling it.
+- **ESPHome:** `play_media` with `announce: true`, without a volume. The end is calculated as for Sonos, a stop is not possible. Without active media, normal playback is used, because it can set the speech volume.
+
+Details: [checklist](docs/checks.md#further-players-r9-2026-12-20).
+
 ### Other players
 `output.py` controls the volume and playback itself, `playback.py` follows the state of the player, and `restore.py` undoes every change. It records each change before the action is called, so an action that fails is undone too. If somebody changes the volume, stops the player or starts something else in the meantime, that choice wins.
 
@@ -154,9 +166,11 @@ A new player with announcements of its own needs an adapter in `announce.py`, an
 - **Level:** 30% of the current volume, at least 1%.
 - **Shared per player:** The music stays low as long as one of the Voice PEs listens. Otherwise a second one would take the lowered volume for the original.
 - **Never during a response:** Lowering needs the same lock as the queue.
-- **Before the response:** The old volume is set first. For Sonos it is enough that the player has accepted it, because the announcement has its own volume. For all others, including Music Assistant, VoicePort waits until HA reports the old volume, at most 10 s.
+- **Before the response:** The old volume is set first. For Sonos it is enough that the player has accepted it, because the announcement has its own volume. For all others, including Music Assistant, Squeezebox and ESPHome, VoicePort waits until HA reports the old volume, at most 10 s.
 - **Not applied** if nothing is playing, the player is muted, is an HA group, only has an assumed state, or its volume is unknown or cannot be set.
 - **User changes** to the volume or mute while listening are kept.
+- **Volume commands:** HA often carries out "quieter" before the player has reported the old volume. `volume_command.py` reads the command from the chat log of HA, and the ducking applies it again to the old volume. Methods of the player are not changed.
+- **Sonos with an announcement (option):** Instead of changing the volume, VoicePort plays silence as an announcement, for which Sonos lowers the music itself. The cancel button ends it.
 
 ## Key design decisions
 | Decision | Reason |
@@ -170,6 +184,7 @@ A new player with announcements of its own needs an adapter in `announce.py`, an
 | Exactly one final report, after the restoration | A follow-up question only opens the microphone when the player is free again |
 | Never log addresses | They contain an access token. The logs therefore only name the type of an error, not its message |
 | Pin versions and commits | Builds stay reproducible, as far as the base allows it. Changes in ESPHome internals are noticed on an update |
+| Read debug data for the response rules, and speak when in doubt | HA tells the device only the text. The alternative would be to intercept the pipeline. If the data is missing, nothing breaks |
 | Publish the image only with sources and licenses | The firmware is under the GPLv3 |
 
 ## Known limits
@@ -178,6 +193,7 @@ The limits for users are in the [README](README.md#limits). These matter for dev
 - **ESPHome internals:** `dialog.h` accesses protected fields of `voice_assistant`. If one is missing, the build fails. If only their behavior changes, only the dialog probe shows it. Run it with every ESPHome update.
 - **Pre-release base:** The firmware is based on 26.12.0 of the original, a pre-release. The stop word model and some Python packages are not pinned.
 - **HA internals:** `wake_words.py` uses a private method of the ESPHome integration, but only for firmware that does not report announcements.
+- **More HA internals:** `rules.py` reads the debug runs of `assist_pipeline`, `volume_command.py` the chat log of `conversation`. Both only read. If they change, every response is spoken and commands are no longer repeated.
 - **End on Sonos:** It is calculated, not reported. If the length is unknown, the player stays reserved for 300 s.
 - **Unknown length on other players:** A stop on the player then looks like a normal end.
 - **Time limits in the worst case:** The device waits 90 s for the start. Queue (60 s), returning to the old volume (10 s), measuring custom audio (10 s) and start (20 s) can together take longer. The device then gives up while HA still plays the response. Derived from the code, not observed.

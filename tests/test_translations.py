@@ -6,13 +6,17 @@ from pathlib import Path
 import re
 
 import pytest
+import yaml
 
 from custom_components.voiceport.const import DOMAIN
+from custom_components.voiceport.rules import Reply
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.translation import async_get_translations
 
 ROOT = Path(__file__).parents[1] / "custom_components/voiceport"
 LANGUAGES = ("de", "en")
+# Text prefix of each repair flow.
+REPAIR_FLOWS = {"CancelButtonRepairFlow": "issues.sonos_cancel_disabled.fix_flow"}
 
 
 def _flatten(node: dict, prefix: str = "") -> dict[str, str]:
@@ -50,6 +54,7 @@ def _used_keys() -> set[str]:
             section = "config"
             if isinstance(cls, ast.ClassDef):
                 section = "options" if "Options" in cls.name else "config"
+                section = REPAIR_FLOWS.get(cls.name, section)
                 for node in ast.walk(cls):
                     if isinstance(node, ast.Assign):
                         target = node.targets[0]
@@ -82,9 +87,18 @@ def _used_keys() -> set[str]:
                 if "translation_key" in words:
                     key = _text(words["translation_key"])
                     if getattr(cls.func, "attr", "") == "async_create_issue":
-                        used |= {f"issues.{key}.title", f"issues.{key}.description"}
+                        used.add(f"issues.{key}.title")
+                        # Home Assistant shows the form instead of a description.
+                        if not ast.literal_eval(words["is_fixable"]):
+                            used.add(f"issues.{key}.description")
+                    elif getattr(cls.func, "attr", "") == "SelectSelectorConfig":
+                        used |= {f"selector.{key}.options.{reply}" for reply in Reply}
                     else:
                         used.add(f"exceptions.{key}.message")
+    services = yaml.safe_load((ROOT / "services.yaml").read_text(encoding="utf-8"))
+    for service, definition in services.items():
+        for path in (service, *(f"{service}.fields.{f}" for f in definition["fields"])):
+            used |= {f"services.{path}.name", f"services.{path}.description"}
     return used
 
 
@@ -123,7 +137,7 @@ def test_text_rules(language: str) -> None:
 async def test_home_assistant_loads_texts(hass: HomeAssistant, language: str) -> None:
     """HA itself delivers the texts of the selected language."""
     texts = _load(language)
-    for category in ("config", "options", "entity", "exceptions", "issues"):
+    for category in ("config", "options", "entity", "exceptions", "issues", "selector", "services"):
         loaded = await async_get_translations(hass, language, category, {DOMAIN})
         assert loaded == {
             f"component.{DOMAIN}.{key}": text

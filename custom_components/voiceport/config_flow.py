@@ -15,13 +15,17 @@ from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er, selector
 
 from .const import (
+    CONF_CONFIRMATION,
+    CONF_DUCK_ANNOUNCE,
     CONF_DUCK_MUSIC,
     CONF_MEDIA_PLAYER,
+    CONF_NOT_UNDERSTOOD,
     DOMAIN,
     ESPHOME_DOMAIN,
     VOICE_PE_MANUFACTURER,
     VOICE_PE_MODEL,
 )
+from .rules import Reply
 from .satellite import async_find_satellite, async_get_satellite
 from .target import async_target_exists, async_target_supported
 
@@ -40,6 +44,13 @@ USER_SCHEMA = probatio.Schema(
             )
         ),
     }
+)
+
+
+REPLY_SELECTOR = selector.SelectSelector(
+    selector.SelectSelectorConfig(
+        options=[reply.value for reply in Reply], translation_key="reply"
+    )
 )
 
 
@@ -99,7 +110,8 @@ class VoicePortConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class VoicePortOptionsFlow(OptionsFlowWithReload):
-    """Select the media player of one Voice PE and how to treat its music."""
+    """Select the media player of one Voice PE and how to treat its music
+    and responses."""
 
     @override
     async def async_step_init(
@@ -133,6 +145,15 @@ class VoicePortOptionsFlow(OptionsFlowWithReload):
                     CONF_DUCK_MUSIC,
                     default=CONF_MEDIA_PLAYER not in self.config_entry.options,
                 ): selector.BooleanSelector(),
+                probatio.Required(
+                    CONF_DUCK_ANNOUNCE, default=False
+                ): selector.BooleanSelector(),
+                probatio.Required(
+                    CONF_NOT_UNDERSTOOD, default=Reply.SPEAK.value
+                ): REPLY_SELECTOR,
+                probatio.Required(
+                    CONF_CONFIRMATION, default=Reply.SPEAK.value
+                ): REPLY_SELECTOR,
             }
         )
         return self.async_show_form(

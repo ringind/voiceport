@@ -30,6 +30,9 @@
   "exceptions": {
     "voice_pe_not_found": {
       "message": "The Voice PE or its enabled Assist satellite was not found. Check the device in the ESPHome integration. Home Assistant tries again automatically."
+    },
+    "device_not_set_up": {
+      "message": "At least one selected device is not set up in VoicePort or is not loaded."
     }
   },
   "issues": {
@@ -44,6 +47,20 @@
     "media_player_no_volume": {
       "title": "Volume of the media player for {title} cannot be set",
       "description": "VoicePort could not play a response of {title} on `{entity_id}`. A speech volume is set for responses, but Home Assistant cannot change the volume of this media player.\n\nSelect another one in the options of the VoicePort entry."
+    },
+    "sonos_cancel_disabled": {
+      "title": "Responses of {title} cannot be stopped on Sonos",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Enable the \"Cancel announcement\" button",
+            "description": "If you stop a response on the Voice PE, the Sonos speaker still speaks to the end. To stop it, VoicePort needs the button `{entity_id}`, which Home Assistant disables by default.\n\nSubmit to enable it. Home Assistant then reloads the Sonos integration after about 30 seconds, and its entities are briefly unavailable."
+          }
+        },
+        "abort": {
+          "button_not_found": "The button no longer exists. Check the speaker in the Sonos integration."
+        }
+      }
     }
   },
   "options": {
@@ -57,11 +74,38 @@
         "description": "VoicePort plays the responses of this Voice PE on this media player.",
         "data": {
           "media_player": "Media player",
-          "duck_music": "Lower music while listening"
+          "duck_music": "Lower music while listening",
+          "duck_with_announcement": "Let Sonos lower the music itself",
+          "not_understood": "If no command was recognized",
+          "confirmation": "After a completed command"
         },
         "data_description": {
           "media_player": "Any media player in Home Assistant, except the Voice PE itself.",
-          "duck_music": "Lowers music playing on this media player while the Voice PE listens. The old volume returns afterwards."
+          "duck_music": "Lowers music playing on this media player while the Voice PE listens. The old volume returns afterwards.",
+          "duck_with_announcement": "Only for Sonos, as an experiment. Plays silence as an announcement, so the volume stays untouched. Needs the button \"Cancel announcement\" of the speaker. Otherwise VoicePort changes the volume.",
+          "not_understood": "Applies if Home Assistant itself answers and no sentence matched, for example after a false activation. Responses of a language model are always spoken.",
+          "confirmation": "Applies to commands that Home Assistant carries out itself, such as turning on a light. Answers to questions are always spoken."
+        }
+      }
+    }
+  },
+  "selector": {
+    "reply": {
+      "options": {
+        "speak": "Speak the response",
+        "sound": "Play a sound",
+        "silent": "Stay silent"
+      }
+    }
+  },
+  "services": {
+    "stop": {
+      "name": "Stop responses",
+      "description": "Stops the running and waiting responses and announcements of VoicePort and restores the media players.",
+      "fields": {
+        "device_id": {
+          "name": "Voice PE",
+          "description": "Only stop responses of these devices. Without a selection, all are stopped."
         }
       }
     }

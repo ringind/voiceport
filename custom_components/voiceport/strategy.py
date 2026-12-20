@@ -11,11 +11,16 @@ from homeassistant.components.media_player import (
 
 from .player_state import PlayerSnapshot
 
+SONOS = "sonos"
 MUSIC_ASSISTANT = "music_assistant"
+SQUEEZEBOX = "squeezebox"
+ESPHOME = "esphome"
 
 # Integrations with an adapter in announce.py. They play an announcement at its own
 # volume and continue the media themselves, which MEDIA_ANNOUNCE alone does not prove.
-ANNOUNCE_PLATFORMS = frozenset({"sonos", MUSIC_ASSISTANT})
+ANNOUNCE_PLATFORMS = frozenset({SONOS, MUSIC_ASSISTANT, SQUEEZEBOX})
+# Their announcement only returns when it has ended.
+REPORTED_PLATFORMS = frozenset({MUSIC_ASSISTANT, SQUEEZEBOX})
 
 IDLE_STATES = frozenset({MediaPlayerState.IDLE, MediaPlayerState.OFF})
 RUNNING_STATES = frozenset({MediaPlayerState.PLAYING, MediaPlayerState.BUFFERING})
@@ -103,6 +108,11 @@ def check_player(
     if Feature.MEDIA_ANNOUNCE in features and snapshot.platform in ANNOUNCE_PLATFORMS:
         # Sonos ignores volume 0, Music Assistant raises it. Both would be audible.
         return SkipReason.ANNOUNCE_AT_ZERO if speech_volume == 0 else Strategy.ANNOUNCE
+    if _is_esphome_mixing(snapshot):
+        # It speaks at the volume of the media, because it has no separate one.
+        if speech_volume == 0:
+            return SkipReason.ANNOUNCE_AT_ZERO
+        return SkipReason.MUTED if snapshot.is_volume_muted else Strategy.ANNOUNCE
     # The state of a group hides its members, and setting its volume would
     # overwrite their different volumes.
     if snapshot.is_group:
@@ -131,6 +141,20 @@ def check_player(
     if features & QUEUE_FEATURES:
         return SkipReason.QUEUE
     return Strategy.RESTORE if _is_restorable(snapshot) else SkipReason.MEDIA
+
+
+def _is_esphome_mixing(snapshot: PlayerSnapshot) -> bool:
+    """Return whether an ESPHome player has media that continues after an announcement.
+
+    ESPHome only supports pausing if media and announcements have separate pipelines.
+    With a single one, the announcement would replace the media. Without media, normal
+    playback is better, because it can set the speech volume.
+    """
+    return (
+        snapshot.platform == ESPHOME
+        and snapshot.state in ACTIVE_STATES
+        and Feature.MEDIA_ANNOUNCE | Feature.PAUSE in snapshot.supported_features
+    )
 
 
 def _is_restorable(snapshot: PlayerSnapshot) -> bool:

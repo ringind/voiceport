@@ -54,7 +54,7 @@ async def async_play_announcement(
     duration: asyncio.Future[float | None],
     audio_since: Callable[[], float | None] = lambda: None,
 ) -> Outcome:
-    """Play on Sonos and keep the player reserved while it should be speaking.
+    """Play on Sonos or ESPHome and keep the player reserved while it should be speaking.
 
     Home Assistant does not pass on the end of an announcement, and the state
     only describes the music. So this never reports success. The duration of the
@@ -83,11 +83,14 @@ async def async_play_reported_announcement(
     duration: asyncio.Future[float | None],
     audio: asyncio.Event,
     on_start: Callable[[], None],
+    restores_on_cancel: bool = False,
 ) -> Outcome:
-    """Play on Music Assistant, whose action returns at the end of the response.
+    """Play on a player whose action returns at the end of the response.
 
     It does not report the start. The response counts as started when its first speech
     is available, which the event tells, or at the latest after the start timeout.
+
+    If play restores the player when it is cancelled, this returns only afterwards.
     """
     loop = asyncio.get_running_loop()
     called_at = loop.time()
@@ -98,7 +101,7 @@ async def async_play_reported_announcement(
         if call.cancelled():
             # Music Assistant cancels its open commands if the connection is lost.
             # Passed on, that would look as if this response had been stopped.
-            raise HomeAssistantError("Connection to Music Assistant lost")
+            raise HomeAssistantError("Connection to the player lost")
         call.result()
 
     try:
@@ -124,7 +127,10 @@ async def async_play_reported_announcement(
         return Outcome.FINISHED
     finally:
         heard.cancel()
-        call.cancel()
+        if not call.done():
+            call.cancel()
+            if restores_on_cancel:
+                await asyncio.wait([call])
 
 
 async def async_play_media(

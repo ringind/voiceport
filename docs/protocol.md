@@ -31,7 +31,7 @@ In HA it is called `esphome.<device_name>_voiceport_status`, hyphens in the name
 | `accepted` | Job checked and queued, send immediately | no |
 | `playing` | Playback is running, the stop word may become active | no |
 | `finished` | Played completely. On Sonos: accepted and duration elapsed. On Music Assistant: its announcement has ended | yes |
-| `stopped` | Canceled on request, on the device or on the player | yes |
+| `stopped` | Canceled on request, on the device, on the player or by `voiceport.stop`. Also without `accepted` before it, if a response rule keeps the response silent | yes |
 | `error` | Rejected, player unavailable or time exceeded | yes |
 
 Exactly one final report per ID, and only after the player has been restored. Causes are only in the HA log, without URL and text. The device acknowledges every call (`api.respond`). With `unknown_id` or `unknown_status` the HA action raises `HomeAssistantError`. This counts as outdated, do not repeat.

@@ -1,0 +1,7 @@
+{
+  "services": {
+    "stop": {
+      "service": "mdi:stop"
+    }
+  }
+}

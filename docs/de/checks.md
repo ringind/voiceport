@@ -210,7 +210,7 @@ Jede Ausnahme ist im Regeltext (Q) vorgesehen. Entfällt die Begründung, gilt d
 
 ## Strategie (Karte 16, 2026-12-19)
 - **Ort:** `choose_strategy(snapshot, speech_volume)` in strategy.py, reine Funktion ohne Aktionen. `PlayerSnapshot` enthält dafür zusätzlich `supported_features`, `platform`, `is_group` und `assumed_state`.
-- **`ANNOUNCE`:** Nur Integrationen mit eigenem Adapter (`ANNOUNCE_PLATFORMS`, derzeit nur Sonos). Das Merkmal `MEDIA_ANNOUNCE` allein genügt nicht: ESPHome und OwnTone (`forked_daapd`) nehmen keinen Pegel an, Gruppen melden es schon, wenn nur ein Mitglied es kann. Bei Sprachlautstärke 0 gilt `SKIP`.
+- **`ANNOUNCE`:** Nur Integrationen mit eigenem Adapter (`ANNOUNCE_PLATFORMS`: Sonos, Music Assistant, Squeezebox) und unter Bedingungen ESPHome, siehe „Weitere Player“. Das Merkmal `MEDIA_ANNOUNCE` allein genügt nicht: OwnTone (`forked_daapd`) nimmt keinen Pegel an, Gruppen melden es schon, wenn nur ein Mitglied es kann. Bei Sprachlautstärke 0 gilt `SKIP`.
 - **`PLAY`:** `idle` oder `off`, es läuft nichts. Ausgeschaltete Player melden keinen Pegel, er ist dann erst nach dem Start lesbar (19, 20). Ein vorher ausgeschalteter Player wird danach wieder ausgeschaltet (20).
 - **`RESTORE`:** Laufendes Audio mit erneut abspielbarer ID (http, https oder `media-source`). Mit Dauer sind `SEEK` und eine Position nötig, ohne Dauer gilt es als Livestream und beginnt neu. Pausiertes ist seit Karte 20 `SKIP`.
 - **`SKIP`:** Alles andere, der Player bleibt unverändert: nicht verfügbar, `unknown`, unklares `on`, App-eigene IDs wie `spotify:`, von HA signierte URLs, Playlists, Video, HA-Gruppen, angenommener Zustand (`assumed_state`). Ebenso jeder aktive Player, der eine Warteschlange haben kann (`QUEUE_FEATURES`), denn HA meldet deren Inhalt nicht und die Antwort würde sie ersetzen.
@@ -226,8 +226,8 @@ Quellen: [HA-Doku Sonos](https://www.home-assistant.io/integrations/sonos/), Cod
 - **Rückkehr:** Bedeutet nur, dass der Lautsprecher die Ansage angenommen hat, nicht ihr Ende (18).
 - **Fehler:** Werden weitergereicht. Die Meldung von Sonos kann die TTS-URL enthalten, daher nie protokollieren (queue.py nennt nur den Typ).
 - **Audioformat (23 bis 26):** Sonos nimmt für Ansagen nur MP3 und WAV an. HA richtet das TTS-Format nach dem Ansageformat, das der Voice PE meldet. Bei FLAC versucht HA es trotzdem und schreibt dabei die URL als Warnung ins Protokoll. Die Firmware sollte deshalb MP3 oder WAV melden.
-- **Abbruch (seit 27):** `async_cancel_sonos` drückt bei Stopp am Voice PE oder beim Entladen die HA-Taste „cancel announcement“ (Button-Entität am selben Gerät, `translation_key` `cancel_announcement`). Sie ist in HA standardmäßig deaktiviert. Ohne sie spricht Sonos zu Ende, Hinweis in die README (33). Nur mit nachgebildeter Taste getestet.
-- **Weitere Adapter, nicht umgesetzt:** Music Assistant `announce_volume` (1 bis 100), Squeezebox `announce_volume` (über 0 bis 1, 0 wird abgelehnt), Bang & Olufsen `overlay_absolute_volume` (0 wird ignoriert). Diese Player fallen bis dahin unter die übrigen Regeln, bei laufender Warteschlange also `SKIP`. In Daniels HA gibt es Sonos und Music Assistant.
+- **Abbruch (seit 27):** `async_cancel_sonos` drückt bei Stopp am Voice PE oder beim Entladen die HA-Taste „cancel announcement“ (Button-Entität am selben Gerät, `translation_key` `cancel_announcement`). Sie ist in HA standardmäßig deaktiviert. Ohne sie spricht Sonos zu Ende, VoicePort bietet an, sie zu aktivieren, siehe „Stopp bei Sonos“. Nur mit nachgebildeter Taste getestet.
+- **Weiterer Adapter, nicht umgesetzt:** Bang & Olufsen `overlay_absolute_volume` (0 wird ignoriert). Dieser Player fällt bis dahin unter die übrigen Regeln, bei laufender Warteschlange also `SKIP`. Music Assistant: [music_assistant.md](music_assistant.md), Squeezebox und ESPHome: „Weitere Player“. In Daniels HA gibt es Sonos und Music Assistant.
 
 ## Wiedergabeende (Karte 18, 2026-12-19)
 Quellen: `sonos/media_player.py` in Core 2026.12.2, [sonos-websocket](https://github.com/jjlawren/sonos-websocket) (Stand `main`), [Sonos `audioClipStatus`](https://docs.sonos.com/reference/audioclipstatus). Nur gelesen und mit nachgebildeten Zuständen getestet, kein echter Player.
@@ -581,3 +581,67 @@ An Daniels Voice PE, direkt nach dem Rückweg, ausgehend von 26.9.0. Daniel hat 
 - **Klappt:** Der Voice PE meldet 0.9.0 (ESPHome 2026.12.1) mit der Bauzeit des veröffentlichten Abbilds, es ist also kein selbst gebautes. VoicePort erkennt die Firmware, die Verbindung hat wieder einen Schlüssel, Player und Sprachlautstärke sind unverändert. Daniel: funktioniert wie es soll.
 - **Einstellungen:** Empfindlichkeit und Lautstärke standen noch auf den Standardwerten der Original-Firmware und wurden von Hand neu gesetzt.
 - **Nicht geprüft:** WLAN-Einrichtung über Bluetooth, Installation mit gelöschtem Speicher, Windows und Linux. Ob das WLAN bei diesem Schritt erneut einzugeben war, ist nicht festgehalten.
+
+## Vergleich mit hass-tts-relay (R1 bis R10, 2026-12-20)
+Daniel: alles aus dem Vergleich umsetzen außer R11 (ein Modus ohne unsere Firmware). [hass-tts-relay](https://github.com/charludo/hass-tts-relay) steht unter der AGPL-3.0, deshalb wurden nur Ideen und kein Code verwendet. Die folgenden Abschnitte gehören dazu.
+- **Quellen:** Code von HA Core 2026.12.2, ESPHome 2026.12.1 und pysqueezebox 0.14.0.
+- **Keine Änderung der Firmware:** Das Gerät erfährt von HA nicht, was der Assistent getan hat, nur den Text. Die Integration kann es lesen, siehe „Antwortregeln“.
+- **Geprüft:** automatische Tests, hassfest aus Core 2026.12.2 ohne Befund und ein Test-HA mit den echten Teilen `assist_pipeline`, `conversation` und `intent_script` (englische Sätze). Nichts davon an einem echten Player oder am Voice PE.
+
+## Stopp bei Sonos (R4, 2026-12-20)
+- **Ort:** `async_watch_cancel_button` in target.py, der Dialog in repairs.py. Hinweis `sonos_cancel_disabled_<entry_id>`, behebbar.
+- **Wann:** Der gewählte Player gehört zur Integration `sonos`, und seine Taste zum Abbrechen wurde von der Integration deaktiviert. Hat der Benutzer sie deaktiviert, gibt es keinen Hinweis.
+- **Wirkung:** Nach der Bestätigung wird die Taste im Entitätsregister aktiviert. HA lädt den Sonos-Eintrag nach 30 s selbst neu.
+- **Ignorierte Hinweise:** Der Hinweis wird beim Entladen nicht gelöscht, sonst käme ein ignorierter mit jedem Neuladen wieder. Er verschwindet mit dem Eintrag, mit einem anderen Player oder sobald die Taste aktiv ist.
+- **Manifest:** `repairs` und `http` sind Abhängigkeiten, weil hassfest sie nicht zu denen zählt, die man ohne Angabe nutzen darf.
+
+## Aktion Stopp (R5, 2026-12-20)
+- **Ort:** `voiceport.stop` in services.py, registriert in `async_setup`. Automationen bleiben so gültig, während ein Eintrag nicht geladen ist.
+- **Wirkung:** Bricht laufende und wartende Aufträge ab wie ein Stopp am Gerät und kehrt zurück, wenn die Player wiederhergestellt sind, spätestens nach 30 s (`STOP_TIMEOUT`). Das Gerät erhält `stopped`, es hört nach einer Frage also nicht wieder zu.
+- **`device_id`:** Optional, ein oder mehrere Voice PE. Ein unbekannter oder nicht geladener ist ein Fehler, dann wird nichts gestoppt.
+
+## Gleiche Ansage (R6, 2026-12-20)
+- **Ort:** `async_play_once` in repeats.py, aufgerufen, während der Player reserviert ist.
+- **Erkennung:** Jeder Voice PE bekommt eine eigene Adresse, deshalb wird der SHA-256 des Tons verglichen. HA erzeugt denselben Text nur einmal und liefert beide aus dem Zwischenspeicher. Geladen wird der Ton ohnehin, um die Länge zu messen.
+- **Bedingungen:** anderes Gerät, derselbe Player, beide innerhalb von 5 s eingegangen, und die erste wurde gespielt oder gestoppt. Nach einem Fehler wird die zweite gespielt. Gelingt der Vergleich nicht innerhalb von 5 s, ebenfalls.
+- **Meldung:** Das zweite Gerät erhält die Endmeldung des ersten, ohne `playing`. Verglichen werden nie Antworten auf Fragen, nur Ansagen, die keinen Pipeline-Lauf haben.
+- **Grenze:** Eigene Medien, die HA je Gerät umwandelt, können sich in den Bytes unterscheiden. Dann sind sie zweimal zu hören.
+
+## Antwortregeln (R1 und R2, 2026-12-20)
+- **Ort:** `async_find_run` und `async_choose_reply` in rules.py. Optionen `not_understood` und `confirmation` mit `speak` (Standard), `sound` oder `silent`.
+- **Quelle des Ergebnisses:** `hass.data["assist_pipeline"].pipeline_debug`, die letzten 10 Läufe je Pipeline, dieselben Daten wie in der Debug-Ansicht von HA. Den Lauf findet der Pfad der Antwort-Adresse in `run-start`, das Ergebnis steht in `intent-end`. Es wird nur gelesen, und zwar beim Eintreffen des Ereignisses. Fehlt etwas oder sieht es anders aus, wird gesprochen.
+- **Nicht erkannt:** nur `no_intent_match`. Andere Fehler nennen einen Grund, den der Benutzer hören soll.
+- **Bestätigung:** `action_done` mit mindestens einem Ziel und keinem fehlgeschlagenen. Ohne Ziel ist der Text das Ergebnis (Uhrzeit, Timer).
+- **Nur was HA selbst erledigt hat** (`processed_locally`), und keine Rückfrage. Ein Sprachmodell meldet jede Antwort als erledigt. Mit so einem Agenten gehen nicht erkannte Sätze an ihn, `no_intent_match` kommt dort also nie vor.
+- **Karte:** `type: voiceport`, `title: silent` hält eine Antwort still, auch ohne Option.
+- **Lange Antworten,** die früh beginnen, haben noch kein Ergebnis und werden gesprochen.
+- **Meldung:** Eine stille Antwort erhält `stopped`, nicht `finished`, damit das Gerät nicht wieder zuhört. Die LED wird nicht rot.
+- **Nachweis mit dem echten Agenten:** „turn on ...“ und „set ... volume to 40%“ ergaben eine Bestätigung, Unsinn `no_intent_match`, ein unbekanntes Gerät `no_valid_targets`, die Uhrzeit kein Ziel, „is ... on“ `query_answer` und eine Karte aus `intent_script` Stille.
+
+## Töne (R3, 2026-12-20)
+- **Ort:** sounds.py. `SoundView` liefert `/api/voiceport/sounds/<name>` aus, `async_get_sound_url` nimmt den Host der ersetzten Antwort, weil der Player ihn erreicht.
+- **Eigene Dateien:** `<config>/voiceport/sounds/confirm` und `error`, als `.mp3` oder `.wav`, MP3 zuerst. Nur diese Formate spielt Sonos als Ansage. Gesucht wird bei jeder Verwendung, Neuladen ist also nicht nötig.
+- **Eingebaut:** je zwei erzeugte Töne (0,28 s, WAV mit 24 kHz). Keine fremden Tondateien, also keine Lizenzfrage.
+- **Ohne Anmeldung:** Der Player kann sich nicht anmelden. Ausgeliefert werden nur die festen Namen, andere Dateien oder Pfade außerhalb des Ordners sind nicht erreichbar.
+
+## Lautstärkebefehle (R7, 2026-12-20)
+- **Befund:** Es gab ein Rennen. Der Zustand wechselt auf `processing`, VoicePort setzt den alten Pegel, und HA führt den Befehl etwa 20 ms später aus. Der Player meldet den alten Pegel aber erst nach 0,5 bis 3 s (Karte 38, Karte 40). „10 % leiser“ wurde deshalb vom gesenkten Pegel aus berechnet, oder der alte Pegel kam nach dem Befehl an und überschrieb ihn.
+- **Lösung:** `async_listen_for_commands` in volume_command.py liest `HassSetVolume` und `HassSetVolumeRelative` mit ihrem Ergebnis aus dem Chatprotokoll von `conversation`, das HA und Sprachmodelle füllen. `PlayerDucking.async_repeat` wendet den Befehl noch einmal an, auf den alten Pegel.
+- **Wann:** solange der Pegel gesenkt ist oder bis 2 s nach seiner Rückkehr (`COMMAND_WINDOW`), nur für diesen Player und einmal je Befehl. Sonst stimmt der Befehl von HA.
+- **Schritte („up“, „down“):** erst der alte Pegel, dann `volume_up` oder `volume_down`, denn nur der Player kennt seine Schrittweite.
+- **Verworfen:** früher aus der Firmware zurückstellen. Das Ende erkennt meist die Spracherkennung selbst, es gäbe also kaum Vorsprung. Methoden des Players zu verändern war von Anfang an ausgeschlossen.
+- **Nachweis:** `tests/test_volume_command.py` mit später Meldung, und der echte Agent, dessen Chatprotokoll alle drei Arten von Befehlen lieferte. Nicht geprüft: andere Wege zur Lautstärke, etwa eigene Skripte.
+
+## Sonos senkt die Musik selbst (R8, 2026-12-20)
+- **Ort:** `_async_start_clip` in ducking.py, Option `duck_with_announcement`, ab Werk aus.
+- **Ablauf:** 15 s Stille als Ansage, sobald das Zuhören beginnt, beendet mit der Taste zum Abbrechen. Die Lautstärke des Lautsprechers wird nie verändert.
+- **Bedingungen:** Nur Sonos und nur mit aktivierter Taste. Ohne sie, oder wenn Sonos die Ansage ablehnt, wird wie üblich die Lautstärke gesenkt.
+- **Offen:** Wie schnell die Taste die Stille beendet und ob die Antwort danach ohne Lücke beginnt. Davon hängt ab, ob sich die Option lohnt. Das braucht einen echten Sonos-Lautsprecher, direkt gewählt und nicht über Music Assistant.
+
+## Weitere Player (R9, 2026-12-20)
+Nur gelesen und mit nachgebildeten Playern getestet. Der Vergleich verlangte vorher einen Test von Lautstärke und Fortsetzung. Er fehlt noch, die README sagt das.
+- **Squeezebox:** `play_media` mit `announce: true`, Typ `music`, `extra.announce_volume` über 0 bis 1. pysqueezebox sichert Playlist, Position, Lautstärke und Einschaltzustand, wartet auf `stop` und stellt alles wieder her. Erst dann kehrt die Aktion zurück, `finished` wird also wie bei Music Assistant gemeldet. Eine pausierte Playlist bleibt pausiert.
+- **Stopp bei Squeezebox:** Ein Abbruch der Aktion würde die Wiederherstellung auslassen. VoicePort sendet deshalb `media_stop`, wartet auf die Aktion (höchstens 30 s) und meldet erst dann `stopped`.
+- **ESPHome:** Nur bei aktivem Medium und mit `PAUSE` zusammen mit `MEDIA_ANNOUNCE`. ESPHome meldet `PAUSE` beim Player `speaker` nur mit getrennten Pipelines für Medien und Ansagen. Mit einer einzigen würde die Ansage das Medium ersetzen.
+- **ESPHome, Grenzen:** keine Lautstärke für eine einzelne Ansage und kein Abbruch. Ist der Player stumm, entfällt die Antwort. Ohne aktives Medium gilt `PLAY`, mit der Sprachlautstärke.
+- **Vor jeder Ansage** muss der alte Pegel gemeldet sein, sonst stellte Squeezebox den gesenkten wieder her und ESPHome spräche in ihm.

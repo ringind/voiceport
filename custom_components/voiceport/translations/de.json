@@ -30,6 +30,9 @@
   "exceptions": {
     "voice_pe_not_found": {
       "message": "Der Voice PE oder sein aktivierter Assist-Satellit wurde nicht gefunden. Prüfe das Gerät in der ESPHome-Integration. Home Assistant versucht es automatisch erneut."
+    },
+    "device_not_set_up": {
+      "message": "Mindestens ein ausgewähltes Gerät ist nicht in VoicePort eingerichtet oder nicht geladen."
     }
   },
   "issues": {
@@ -44,6 +47,20 @@
     "media_player_no_volume": {
       "title": "Lautstärke des Mediaplayers für {title} nicht einstellbar",
       "description": "VoicePort konnte eine Antwort von {title} nicht auf `{entity_id}` abspielen. Für Antworten ist eine Sprachlautstärke eingestellt, aber Home Assistant kann die Lautstärke dieses Mediaplayers nicht ändern.\n\nWähle in den Optionen des VoicePort-Eintrags einen anderen aus."
+    },
+    "sonos_cancel_disabled": {
+      "title": "Antworten von {title} lassen sich auf Sonos nicht stoppen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Taste „Durchsage abbrechen“ aktivieren",
+            "description": "Wenn du eine Antwort am Voice PE stoppst, spricht der Sonos-Lautsprecher trotzdem zu Ende. Zum Stoppen braucht VoicePort die Taste `{entity_id}`, die Home Assistant ab Werk deaktiviert.\n\nMit dem Absenden wird sie aktiviert. Home Assistant lädt die Sonos-Integration dann nach etwa 30 Sekunden neu, ihre Entitäten sind dabei kurz nicht verfügbar."
+          }
+        },
+        "abort": {
+          "button_not_found": "Die Taste gibt es nicht mehr. Prüfe den Lautsprecher in der Sonos-Integration."
+        }
+      }
     }
   },
   "options": {
@@ -57,11 +74,38 @@
         "description": "VoicePort spielt die Antworten dieses Voice PE auf diesem Mediaplayer ab.",
         "data": {
           "media_player": "Mediaplayer",
-          "duck_music": "Musik beim Zuhören leiser stellen"
+          "duck_music": "Musik beim Zuhören leiser stellen",
+          "duck_with_announcement": "Sonos die Musik selbst leiser machen lassen",
+          "not_understood": "Wenn kein Befehl erkannt wurde",
+          "confirmation": "Nach einem ausgeführten Befehl"
         },
         "data_description": {
           "media_player": "Jeder Mediaplayer in Home Assistant, außer dem Voice PE selbst.",
-          "duck_music": "Senkt laufende Musik auf diesem Mediaplayer, solange der Voice PE zuhört. Danach gilt wieder die alte Lautstärke."
+          "duck_music": "Senkt laufende Musik auf diesem Mediaplayer, solange der Voice PE zuhört. Danach gilt wieder die alte Lautstärke.",
+          "duck_with_announcement": "Nur für Sonos, als Versuch. Spielt Stille als Ansage ab, die Lautstärke bleibt dabei unberührt. Braucht die Taste „Durchsage abbrechen“ des Lautsprechers. Sonst ändert VoicePort die Lautstärke.",
+          "not_understood": "Gilt, wenn Home Assistant selbst antwortet und kein Satz gepasst hat, zum Beispiel nach einer Fehlauslösung. Antworten eines Sprachmodells werden immer gesprochen.",
+          "confirmation": "Gilt für Befehle, die Home Assistant selbst ausführt, zum Beispiel Licht einschalten. Antworten auf Fragen werden immer gesprochen."
+        }
+      }
+    }
+  },
+  "selector": {
+    "reply": {
+      "options": {
+        "speak": "Antwort sprechen",
+        "sound": "Ton abspielen",
+        "silent": "Still bleiben"
+      }
+    }
+  },
+  "services": {
+    "stop": {
+      "name": "Antworten stoppen",
+      "description": "Stoppt laufende und wartende Antworten und Ansagen von VoicePort und stellt die Player wieder her.",
+      "fields": {
+        "device_id": {
+          "name": "Voice PE",
+          "description": "Nur Antworten dieser Geräte stoppen. Ohne Auswahl werden alle gestoppt."
         }
       }
     }

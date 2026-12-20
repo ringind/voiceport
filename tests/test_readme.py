@@ -49,6 +49,8 @@ def test_links(doc: Path) -> None:
         "In short",
         "What makes VoicePort special",
         "Limits",
+        "Spoken, a sound or silent",
+        "Alternatives",
         "Questions and answers",
         "Installation",
         "Permissions and privacy",
@@ -125,6 +127,8 @@ def test_names_and_versions(readme: str, language: str, minimum: str) -> None:
     assert f"**{texts['entity']['number']['speech_volume']['name']}**" in readme
     assert f"**{options['media_player']}**" in readme
     assert f"**{options['duck_music']}**" in readme
+    for option in ("duck_with_announcement", "not_understood", "confirmation"):
+        assert f"**{options[option]}**" in readme
 
 
 @pytest.mark.parametrize("folder", ["firmware", "docs/de/firmware"])

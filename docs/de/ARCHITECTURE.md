@@ -32,7 +32,7 @@ Alles zwischen Voice PE und HA läuft über die bestehende, verschlüsselte ESPH
 
 ## Bestandteile
 ### Integration (`custom_components/voiceport/`)
-Ein Konfigurationseintrag je Voice PE, erkannt an der MAC-Adresse. Player, Sprachlautstärke und „Musik beim Zuhören leiser stellen“ stehen in den Optionen des Eintrags.
+Ein Konfigurationseintrag je Voice PE, erkannt an der MAC-Adresse. Player, Sprachlautstärke, der Umgang mit der Musik und die Antwortregeln stehen in den Optionen des Eintrags.
 
 | Bereich | Module | Aufgabe |
 | --- | --- | --- |
@@ -43,7 +43,11 @@ Ein Konfigurationseintrag je Voice PE, erkannt an der MAC-Adresse. Player, Sprac
 | Wiedergabe | `speech.py`, `announce.py`, `output.py`, `playback.py`, `duration.py` | Führt eine Antwort aus, steuert den Player, erkennt Start und Ende |
 | Rückkehr | `restore.py`, `user_change.py` | Nimmt eigene Änderungen zurück und lässt die des Benutzers stehen |
 | Zuhören | `ducking.py` | Stellt Musik leiser, während der Voice PE zuhört |
-| Rückmeldung | `status.py`, `target.py`, `diagnostics.py` | Status an das Gerät, Reparaturhinweise, Diagnosedaten |
+| Lautstärkebefehle | `volume_command.py` | Wendet „leiser“ und ähnliche Befehle auf die alte Lautstärke an, wenn sie die abgesenkte getroffen haben |
+| Antwortregeln | `rules.py`, `sounds.py` | Entscheidet, ob eine Antwort gesprochen, durch einen Ton ersetzt oder weggelassen wird, und liefert die Töne aus |
+| Mehrere Geräte | `repeats.py` | Spielt dieselbe Ansage an mehrere Voice PE mit einem Player nur einmal |
+| Automationen | `services.py` | Aktion `voiceport.stop` |
+| Rückmeldung | `status.py`, `target.py`, `repairs.py`, `diagnostics.py` | Status an das Gerät, Reparaturhinweise, auch behebbare, Diagnosedaten |
 | Kompatibilität | `wake_words.py` | Füllt die Felder für Aktivierungswörter bei Firmware, die keine Ansagen meldet. Sonst tut es nichts |
 
 Warteschlange und Leiserstellen teilen sich alle Einträge über `hass.data`, weil mehrere Voice PE denselben Player nutzen können.
@@ -100,7 +104,7 @@ sequenceDiagram
 2. **Adresse:** HA liefert die Adresse der Antwort am Ende der Pipeline. Bei langen Antworten reicht das Gerät sie schon weiter, während der Assistent noch schreibt, sofern die Sprachausgabe streamen kann.
 3. **Übergabe:** `vp_relay` erhält den Abspielbefehl. Das Gerät erzeugt eine zufällige ID und sendet genau einmal `esphome.voiceport_tts`. HA ergänzt die `device_id`.
 4. **Prüfung:** `incoming.py` nimmt nur Ereignisse des eigenen Geräts an, und nur Adressen dieser HA-Instanz unter den Pfaden für Sprachausgabe oder umgewandelte Ansagemedien.
-5. **Warteschlange:** Die Antwort erhält `accepted` und wartet, bis der Player frei ist, höchstens 60 s.
+5. **Regel und Warteschlange:** `rules.py` schlägt nach, was der Assistent getan hat. Eine Antwort, die still bleiben soll, erhält sofort `stopped` und geht nicht weiter. Sonst erhält die Antwort `accepted` und wartet, bis der Player frei ist, höchstens 60 s.
 6. **Vorbereitung:** Zuerst wird die alte Lautstärke wiederhergestellt, damit die abgesenkte nie als ursprüngliche gilt. Erst danach wird der Player erfasst und eine Strategie gewählt.
 7. **Wiedergabe:** Der Player lädt das Audio direkt von HA. Gleichzeitig lädt VoicePort es ebenfalls, um die Länge zu berechnen. Viele Player melden das Ende nicht oder nicht unterscheidbar von einem Stopp, deshalb ist die Länge nötig, um beides auseinanderzuhalten.
 8. **Ende:** Der Player wird wiederhergestellt, danach folgt genau eine Endmeldung: `finished`, `stopped` oder `error`. Das Gerät teilt HA mit, dass die Ausgabe vorbei ist. Nach `finished` hört es ohne Aktivierungswort wieder zu, falls der Assistent etwas gefragt hat.
@@ -124,7 +128,7 @@ Einzelheiten: [Audiopfad](firmware/audio.md#ansagen-karte-41-2026-12-20).
 
 | Strategie | Wann | Was passiert |
 | --- | --- | --- |
-| `ANNOUNCE` | Sonos und Music Assistant, wenn der Player Ansagen unterstützt | Der Player spricht mit eigener Lautstärke und setzt die Musik selbst fort |
+| `ANNOUNCE` | Sonos, Music Assistant und Squeezebox, wenn der Player Ansagen unterstützt. ESPHome, wenn ein Medium aktiv ist und Ansagen eine eigene Pipeline haben | Der Player spricht mit eigener Lautstärke (ESPHome: mit der des Mediums) und setzt die Musik selbst fort |
 | `PLAY` | Andere Player, es läuft nichts | Lautstärke setzen, abspielen, Lautstärke zurücksetzen |
 | `RESTORE` | Andere Player mit einfachem Audio, das sich neu starten lässt | Pausieren, Lautstärke setzen, abspielen, dann das alte Medium an seiner Position neu starten |
 | Auslassen | Alles andere, zum Beispiel mögliche Warteschlange, pausierte Medien, Gruppen oder angenommener Zustand | Keine Aktion am Player, `error` an das Gerät |
@@ -142,6 +146,14 @@ Einzelheiten: [Audiopfad](firmware/audio.md#ansagen-karte-41-2026-12-20).
 
 Einzelheiten: [Music Assistant](music_assistant.md).
 
+### Squeezebox und ESPHome
+Nach dem Quellcode beider Integrationen gebaut, nur mit nachgebildeten Playern getestet.
+
+- **Squeezebox:** `play_media` mit `announce: true` und `announce_volume`. Die Aktion sichert die Playlist, spielt, stellt alles wieder her und kehrt erst dann zurück. Ein Stopp sendet deshalb `media_stop` und lässt die Aktion zu Ende laufen, statt sie abzubrechen.
+- **ESPHome:** `play_media` mit `announce: true`, ohne Lautstärke. Das Ende wird wie bei Sonos berechnet, ein Stopp ist nicht möglich. Ohne aktives Medium gilt die normale Wiedergabe, weil sie die Sprachlautstärke setzen kann.
+
+Einzelheiten: [Prüfliste](checks.md#weitere-player-r9-2026-12-20).
+
 ### Andere Player
 `output.py` steuert Lautstärke und Wiedergabe selbst, `playback.py` verfolgt den Zustand des Players, und `restore.py` nimmt jede Änderung zurück. Jede Änderung wird vor dem Aufruf der Aktion vermerkt, damit auch eine fehlgeschlagene Aktion zurückgenommen wird. Ändert jemand währenddessen die Lautstärke, stoppt den Player oder startet etwas anderes, gilt diese Wahl.
 
@@ -154,9 +166,11 @@ Im Code heißt das „Ducking“: Die Musik wird leiser, während der Voice PE z
 - **Pegel:** 30 % der aktuellen Lautstärke, mindestens 1 %.
 - **Je Player gemeinsam:** Die Musik bleibt leise, solange einer der Voice PE zuhört. Sonst hielte ein zweiter die abgesenkte Lautstärke für die ursprüngliche.
 - **Nie während einer Antwort:** Das Leiserstellen braucht dieselbe Sperre wie die Warteschlange.
-- **Vor der Antwort:** Zuerst wird die alte Lautstärke gesetzt. Bei Sonos genügt, dass der Player sie angenommen hat, weil die Ansage eine eigene Lautstärke hat. Bei allen anderen, auch Music Assistant, wartet VoicePort, bis HA die alte Lautstärke meldet, höchstens 10 s.
+- **Vor der Antwort:** Zuerst wird die alte Lautstärke gesetzt. Bei Sonos genügt, dass der Player sie angenommen hat, weil die Ansage eine eigene Lautstärke hat. Bei allen anderen, auch Music Assistant, Squeezebox und ESPHome, wartet VoicePort, bis HA die alte Lautstärke meldet, höchstens 10 s.
 - **Entfällt**, wenn nichts läuft, der Player stumm oder eine HA-Gruppe ist, nur einen angenommenen Zustand hat oder seine Lautstärke unbekannt oder nicht einstellbar ist.
 - **Eingriffe des Benutzers** in Lautstärke oder Stummschaltung während des Zuhörens bleiben erhalten.
+- **Lautstärkebefehle:** HA führt „leiser“ oft aus, bevor der Player die alte Lautstärke gemeldet hat. `volume_command.py` liest den Befehl aus dem Chatprotokoll von HA, und das Ducking wendet ihn noch einmal auf die alte Lautstärke an. Methoden des Players werden nicht verändert.
+- **Sonos mit einer Ansage (Option):** Statt die Lautstärke zu ändern, spielt VoicePort Stille als Ansage, für die Sonos die Musik selbst absenkt. Die Taste zum Abbrechen beendet sie.
 
 ## Wichtige Entscheidungen
 | Entscheidung | Grund |
@@ -170,6 +184,7 @@ Im Code heißt das „Ducking“: Die Musik wird leiser, während der Voice PE z
 | Genau eine Endmeldung, nach der Wiederherstellung | Eine Rückfrage öffnet das Mikrofon erst, wenn der Player wieder frei ist |
 | Adressen nie protokollieren | Sie enthalten ein Zugriffstoken. Die Protokolle nennen deshalb nur die Art eines Fehlers, nicht seine Meldung |
 | Versionen und Commits festlegen | Builds bleiben reproduzierbar, soweit die Basis das zulässt. Änderungen an ESPHome-Interna fallen beim Aktualisieren auf |
+| Für die Antwortregeln Debug-Daten lesen und im Zweifel sprechen | HA teilt dem Gerät nur den Text mit. Die Alternative wäre, die Pipeline abzugreifen. Fehlen die Daten, geht nichts kaputt |
 | Abbild nur mit Quellen und Lizenzen veröffentlichen | Die Firmware steht unter der GPLv3 |
 
 ## Bekannte Grenzen
@@ -178,6 +193,7 @@ Die Grenzen für Nutzer stehen in der [README](../../README.de.md#grenzen). Für
 - **ESPHome-Interna:** `dialog.h` greift auf geschützte Felder von `voice_assistant` zu. Fehlt eines, schlägt der Build fehl. Ändert sich nur ihr Verhalten, zeigt das nur die Dialogprobe. Sie gehört zu jeder ESPHome-Aktualisierung.
 - **Vorabversion als Basis:** Die Firmware baut auf 26.12.0 des Originals auf, einer Vorabversion. Das Modell des Stopp-Worts und einige Python-Pakete sind nicht festgelegt.
 - **HA-Interna:** `wake_words.py` nutzt eine private Methode der ESPHome-Integration, aber nur bei Firmware, die keine Ansagen meldet.
+- **Weitere HA-Interna:** `rules.py` liest die Debug-Läufe von `assist_pipeline`, `volume_command.py` das Chatprotokoll von `conversation`. Beide lesen nur. Ändern sie sich, wird jede Antwort gesprochen und Befehle werden nicht mehr wiederholt.
 - **Ende bei Sonos:** Es ist berechnet, nicht gemeldet. Ist die Länge unbekannt, bleibt der Player 300 s reserviert.
 - **Unbekannte Länge bei anderen Playern:** Ein Stopp am Player sieht dann wie ein normales Ende aus.
 - **Zeitgrenzen im ungünstigsten Fall:** Das Gerät wartet 90 s auf den Start. Warteschlange (60 s), Rückkehr zur alten Lautstärke (10 s), Messen von eigenem Audio (10 s) und Start (20 s) können zusammen länger dauern. Das Gerät gibt dann auf, während HA die Antwort noch spielt. Aus dem Code abgeleitet, nicht beobachtet.

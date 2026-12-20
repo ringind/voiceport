@@ -7,8 +7,10 @@ from collections.abc import Callable
 from homeassistant.core import HomeAssistant, callback
 
 from .announce import (
+    async_announce_esphome,
     async_announce_music_assistant,
     async_announce_sonos,
+    async_announce_squeezebox,
     async_cancel_sonos,
 )
 from .duration import async_measure_duration
@@ -22,7 +24,15 @@ from .playback import (
 from .player_state import async_capture_player
 from .restore import async_play_and_restore
 from .status import Status
-from .strategy import MUSIC_ASSISTANT, SkipReason, Strategy, check_player
+from .strategy import (
+    ESPHOME,
+    MUSIC_ASSISTANT,
+    REPORTED_PLATFORMS,
+    SQUEEZEBOX,
+    SkipReason,
+    Strategy,
+    check_player,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -37,6 +47,7 @@ async def async_play_speech(
     speech_volume: int | None,
     request: SpeechRequest,
     on_start: Callable[[], None],
+    on_loaded: Callable[[str], None] | None = None,
 ) -> Status:
     """Play the response and return its final status once the player is restored.
 
@@ -62,12 +73,20 @@ async def async_play_speech(
 
     async def _announce() -> None:
         nonlocal announced
-        await async_announce_sonos(hass, player, request.url, speech_volume)
+        if before.platform == ESPHOME:
+            await async_announce_esphome(hass, player, request.url)
+        else:
+            await async_announce_sonos(hass, player, request.url, speech_volume)
         announced = True
         _async_started()
 
-    async def _announce_music_assistant() -> None:
-        await async_announce_music_assistant(hass, player, request.url, speech_volume)
+    async def _announce_reported() -> None:
+        announce = (
+            async_announce_squeezebox
+            if before.platform == SQUEEZEBOX
+            else async_announce_music_assistant
+        )
+        await announce(hass, player, request.url, speech_volume)
 
     audio = asyncio.Event()
     audio_since: float | None = None
@@ -80,7 +99,7 @@ async def async_play_speech(
 
     # In parallel, so that measuring does not delay the response.
     duration: asyncio.Future[float | None] = hass.async_create_background_task(
-        async_measure_duration(hass, request.url, _async_audio),
+        async_measure_duration(hass, request.url, _async_audio, on_loaded),
         f"voiceport length {request.request_id}",
     )
     try:
@@ -92,9 +111,13 @@ async def async_play_speech(
                 await asyncio.wait([duration])
                 duration = hass.loop.create_future()
                 duration.set_result(None)
-        if strategy is Strategy.ANNOUNCE and before.platform == MUSIC_ASSISTANT:
+        if strategy is Strategy.ANNOUNCE and before.platform in REPORTED_PLATFORMS:
             outcome = await async_play_reported_announcement(
-                _announce_music_assistant, duration, audio, _async_started
+                _announce_reported,
+                duration,
+                audio,
+                _async_started,
+                restores_on_cancel=before.platform == SQUEEZEBOX,
             )
         elif strategy is Strategy.ANNOUNCE:
             outcome = await async_play_announcement(
@@ -111,13 +134,14 @@ async def async_play_speech(
                 duration,
             )
     except asyncio.CancelledError:
-        if announced:
+        if announced and before.platform != ESPHOME:
             await async_cancel_sonos(hass, player)
-        elif started and before.platform == MUSIC_ASSISTANT:
+        elif announced or (started and before.platform == MUSIC_ASSISTANT):
             _LOGGER.info(
-                "The response on %s plays to its end, because Music Assistant cannot"
-                " cancel announcements",
+                "The response on %s plays to its end, because %s cannot cancel"
+                " announcements",
                 player,
+                before.platform,
             )
         raise
     finally:
@@ -125,7 +149,7 @@ async def async_play_speech(
 
     _LOGGER.debug("Response %s on %s: %s", request.request_id, player, outcome)
     if outcome in (Outcome.FINISHED, Outcome.UNCONFIRMED):
-        # Sonos accepted an unconfirmed response and had the time to play it.
+        # The player accepted an unconfirmed response and had the time to play it.
         return Status.FINISHED
     if outcome is Outcome.TIMEOUT and not started:
         _LOGGER.warning(

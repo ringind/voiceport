@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Callable
+import hashlib
 import logging
 
 import aiohttp
@@ -32,12 +33,16 @@ MAX_TRAILING_BYTES = 1024
 
 
 async def async_measure_duration(
-    hass: HomeAssistant, url: str, on_audio: Callable[[], None] | None = None
+    hass: HomeAssistant,
+    url: str,
+    on_audio: Callable[[], None] | None = None,
+    on_loaded: Callable[[str], None] | None = None,
 ) -> float | None:
     """Load the response from this Home Assistant and return its seconds.
 
     The function is called once when the first speech has arrived. The response can
-    still be generated then, and the player cannot have started before.
+    still be generated then, and the player cannot have started before. The other
+    function gets a digest of the complete sound.
 
     None if it cannot be loaded or has another format than MP3 or WAV. The URL
     must be validated, it is the one the player loads too.
@@ -63,6 +68,8 @@ async def async_measure_duration(
         # The message can contain the URL with its token.
         _LOGGER.debug("Length unknown: %s", type(err).__name__)
         return None
+    if on_loaded is not None:
+        on_loaded(hashlib.sha256(data).hexdigest())
     if (duration := parse_duration(bytes(data))) is None:
         _LOGGER.debug("Length unknown: neither MP3 nor WAV")
     return duration

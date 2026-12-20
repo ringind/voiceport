@@ -2,16 +2,19 @@
 
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_DEVICE_ID, Platform
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.entity_registry import EventEntityRegistryUpdatedData
 from homeassistant.helpers.event import async_track_entity_registry_updated_event
+from homeassistant.helpers.typing import ConfigType
 
 from .const import (
+    CONF_DUCK_ANNOUNCE,
     CONF_DUCK_MUSIC,
     CONF_MEDIA_PLAYER,
     CONF_SPEECH_VOLUME,
@@ -21,16 +24,30 @@ from .ducking import async_duck_while_listening, async_get_ducking
 from .incoming import SpeechRequest, async_listen
 from .player_state import async_capture_player
 from .queue import async_get_queue
+from .repeats import async_play_once
+from .rules import Reply, async_choose_reply, async_find_run
 from .satellite import async_find_satellite
+from .services import async_setup_services
+from .sounds import SoundView, async_get_sound_url
 from .speech import async_play_speech
 from .status import Status, StatusReporter
-from .strategy import MUSIC_ASSISTANT, Strategy, check_player
-from .target import async_check_support, async_watch_target
+from .strategy import ESPHOME, REPORTED_PLATFORMS, Strategy, check_player
+from .target import (
+    async_check_support,
+    async_delete_cancel_issue,
+    async_watch_cancel_button,
+    async_watch_target,
+)
 from .wake_words import async_offer_wake_words
 
 _LOGGER = logging.getLogger(__name__)
 
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
 PLATFORMS = [Platform.NUMBER]
+
+# Announcements on these players use or restore the volume of the music.
+WAIT_PLATFORMS = REPORTED_PLATFORMS | {ESPHOME}
 
 # Registry changes after which the satellite has to be looked up again.
 RELOAD_CHANGES = {"device_id", "disabled_by", "entity_id"}
@@ -47,6 +64,13 @@ class VoicePortData:
 
 
 type VoicePortConfigEntry = ConfigEntry[VoicePortData]
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register what all entries share."""
+    async_setup_services(hass)
+    hass.http.register_view(SoundView(hass))
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) -> bool:
@@ -95,34 +119,59 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
             _async_reject(request.request_id)
             return
 
+        # Read now, because Home Assistant only keeps the last runs.
+        run = async_find_run(hass, request.url)
+        reply, sound = async_choose_reply(run, entry.options)
+        if reply is Reply.SILENT:
+            _LOGGER.debug("Response %s is not spoken", request.request_id)
+            # Not "finished", after which the Voice PE could listen again.
+            _async_reject(request.request_id, Status.STOPPED)
+            return
+
         async def _async_play(
             request: SpeechRequest, on_start: Callable[[], None]
         ) -> Status:
             # First, so the lowered volume is not taken for the one to restore.
             # Another entry can have lowered it, so do not check the option.
             # An announcement has its own volume and leaves that of the music alone.
-            # Music Assistant can change the volume for it and restores the one it
-            # knows, so there the old volume must have arrived.
+            # Others can change the volume for it and restore the one they know, or use
+            # that of the music, so there the old volume must have arrived.
             before = async_capture_player(hass, media_player)
             strategy = check_player(before, entry.options.get(CONF_SPEECH_VOLUME))
             await async_get_ducking(hass, media_player).async_release(
                 wait_for_report=strategy is not Strategy.ANNOUNCE
-                or (before is not None and before.platform == MUSIC_ASSISTANT)
+                or before is None
+                or before.platform in WAIT_PLATFORMS
             )
             # Read late, because the volume can change while the response waits.
             speech_volume = entry.options.get(CONF_SPEECH_VOLUME)
             async_check_support(hass, entry, media_player, speech_volume)
-            return await async_play_speech(
-                hass, media_player, speech_volume, request, on_start
-            )
+            if reply is Reply.SOUND:
+                request = replace(
+                    request, url=await async_get_sound_url(hass, sound, request.url)
+                )
+
+            async def _async_play_now(
+                on_loaded: Callable[[str], None] | None = None,
+            ) -> Status:
+                return await async_play_speech(
+                    hass, media_player, speech_volume, request, on_start, on_loaded
+                )
+
+            if run is None:
+                # An announcement. The same one can go to several Voice PEs.
+                return await async_play_once(
+                    hass, media_player, request, _async_play_now
+                )
+            return await _async_play_now()
 
         report = StatusReporter(hass, device.id, request.request_id)
         queue.async_add(request, entry.entry_id, media_player, _async_play, report)
 
     @callback
-    def _async_reject(request_id: str) -> None:
+    def _async_reject(request_id: str, status: Status = Status.ERROR) -> None:
         report = StatusReporter(hass, device.id, request_id)
-        queue.async_reject(device.id, request_id, report)
+        queue.async_reject(device.id, request_id, report, status)
 
     @callback
     def _async_stop(request_id: str) -> None:
@@ -138,10 +187,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
     # Runs before the line above on unload, so nothing is queued after the stop.
     async_listen(hass, entry, device.id, _async_speech, _async_stop, _async_reject)
     async_offer_wake_words(hass, entry, satellite.entity_id, entry.unique_id)
+    async_watch_cancel_button(hass, entry, media_player)
     if media_player is not None:
         async_watch_target(hass, entry, media_player)
         if entry.options.get(CONF_DUCK_MUSIC, False):
-            async_duck_while_listening(hass, entry, satellite.entity_id, media_player)
+            async_duck_while_listening(
+                hass,
+                entry,
+                satellite.entity_id,
+                media_player,
+                entry.options.get(CONF_DUCK_ANNOUNCE, False),
+            )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
@@ -149,3 +205,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
 async def async_unload_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) -> bool:
     """Unload one Voice PE. Listeners are removed by async_on_unload."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) -> None:
+    """Remove what outlives an unload."""
+    async_delete_cancel_issue(hass, entry.entry_id)

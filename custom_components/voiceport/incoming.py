@@ -43,6 +43,8 @@ class SpeechRequest:
     # Media instead of speech. Home Assistant converts it anew for every request and
     # ends a conversion that is still running, so it must not be loaded twice at once.
     is_media: bool = False
+    # Loop time of the event.
+    received_at: float = 0.0
 
 
 class InvalidEventError(Exception):
@@ -119,7 +121,11 @@ def async_listen(
             return
         on_speech(
             SpeechRequest(
-                device_id=device_id, request_id=request_id, url=url, is_media=is_media
+                device_id=device_id,
+                request_id=request_id,
+                url=url,
+                is_media=is_media,
+                received_at=hass.loop.time(),
             )
         )
 

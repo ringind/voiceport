@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -15,18 +16,27 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     EVENT_HOMEASSISTANT_STOP,
+    SERVICE_VOLUME_DOWN,
     SERVICE_VOLUME_MUTE,
     SERVICE_VOLUME_SET,
+    SERVICE_VOLUME_UP,
 )
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util.hass_dict import HassKey
 
+from .announce import (
+    async_announce_sonos,
+    async_cancel_sonos,
+    async_get_cancel_button,
+)
 from .output import Changes, async_wait_for_player
 from .player_state import PlayerSnapshot, async_capture_player
 from .queue import async_get_queue
+from .sounds import SILENCE_NAME, URL_PATH
 from .strategy import RUNNING_STATES
 from .user_change import VolumeWatch
+from .volume_command import VolumeCommand, async_listen_for_commands
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -48,6 +58,9 @@ ATTEMPTS = 2
 RETURN_TIMEOUT = 600
 # Seconds a response waits for the old volume.
 RELEASE_TIMEOUT = 10
+# Seconds after the return to the old volume in which a volume command can still have
+# met the lowered one.
+COMMAND_WINDOW = 2
 
 DATA_DUCKING: HassKey[dict[str, PlayerDucking]] = HassKey("voiceport_ducking")
 
@@ -61,6 +74,24 @@ class _Lowered:
     own_level: float
     watch: VolumeWatch
     # The player has accepted the old volume, but may not have reported it yet.
+    accepted: asyncio.Event = field(default_factory=asyncio.Event)
+    restored: asyncio.Event = field(default_factory=asyncio.Event)
+
+
+@dataclass(slots=True, eq=False)
+class _Clip:
+    """A silent announcement, for which Sonos lowers the music itself."""
+
+    accepted: asyncio.Event = field(default_factory=asyncio.Event)
+    restored: asyncio.Event = field(default_factory=asyncio.Event)
+
+
+@dataclass(slots=True, eq=False)
+class _Repeat:
+    """A volume command that has to be applied to the old volume."""
+
+    lowered: _Lowered
+    command: VolumeCommand
     accepted: asyncio.Event = field(default_factory=asyncio.Event)
     restored: asyncio.Event = field(default_factory=asyncio.Event)
 
@@ -81,17 +112,26 @@ class PlayerDucking:
         # Somebody started listening and the volume was not handled yet.
         self._requested = False
         self._lowered: _Lowered | None = None
+        # Whether Sonos should lower the music itself, and its announcement for that.
+        self._use_clip = False
+        self._clip: _Clip | None = None
+        # The last lowered volume and when it was restored, for volume commands.
+        self._last: _Lowered | None = None
+        self._restored_at = 0.0
+        self._repeat: _Repeat | None = None
+        self._last_command_id: str | None = None
         self._task: asyncio.Task[None] | None = None
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._async_hass_stops)
 
     @callback
-    def async_start(self, entry_id: str) -> None:
+    def async_start(self, entry_id: str, use_clip: bool = False) -> None:
         """Lower the music, because the satellite of this entry listens."""
         self._async_forget(entry_id)
         self._listening[entry_id] = self._hass.loop.call_later(
             MAX_LISTENING, self.async_stop, entry_id
         )
         self._requested = True
+        self._use_clip = use_clip
         self._async_update()
 
     @callback
@@ -100,6 +140,26 @@ class PlayerDucking:
         if self._async_forget(entry_id) and not self._listening:
             self._requested = False
             self._async_update()
+
+    @callback
+    def async_repeat(self, command: VolumeCommand) -> None:
+        """Apply a volume command again if it can have met the lowered volume."""
+        lowered = self._lowered
+        if (
+            lowered is None
+            and self._hass.loop.time() - self._restored_at <= COMMAND_WINDOW
+        ):
+            lowered = self._last
+        # While somebody listens, the music has to stay low.
+        if (
+            lowered is None
+            or self._listening
+            or command.command_id == self._last_command_id
+        ):
+            return
+        self._last_command_id = command.command_id
+        self._repeat = _Repeat(lowered, command)
+        self._async_update()
 
     async def async_release(self, wait_for_report: bool = True) -> None:
         """Restore the volume before a response, even if somebody listens.
@@ -114,13 +174,23 @@ class PlayerDucking:
         for entry_id in list(self._listening):
             self._async_forget(entry_id)
         self._requested = False
-        lowered = self._lowered
-        if lowered is None or async_capture_player(self._hass, self._entity_id) is None:
+        open_changes = [
+            change
+            for change in (self._lowered, self._clip, self._repeat)
+            if change is not None
+        ]
+        if (
+            not open_changes
+            or async_capture_player(self._hass, self._entity_id) is None
+        ):
             return
         self._async_update()
         try:
             async with asyncio.timeout(RELEASE_TIMEOUT):
-                await (lowered.restored if wait_for_report else lowered.accepted).wait()
+                for change in open_changes:
+                    await (
+                        change.restored if wait_for_report else change.accepted
+                    ).wait()
         except TimeoutError:
             _LOGGER.warning("%s did not return to its volume in time", self._entity_id)
 
@@ -162,6 +232,12 @@ class PlayerDucking:
                 if self._listening:
                     return
                 await self._async_restore(self._lowered)
+            elif self._clip is not None:
+                if self._listening:
+                    return
+                await self._async_end_clip(self._clip)
+            elif self._repeat is not None:
+                await self._async_apply(self._repeat)
             elif self._requested:
                 # A response that is still playing or being stopped comes first.
                 async with async_get_queue(self._hass).async_get_lock(self._entity_id):
@@ -184,6 +260,8 @@ class PlayerDucking:
             or before.assumed_state
             or Feature.VOLUME_SET not in before.supported_features
         ):
+            return
+        if self._use_clip and await self._async_start_clip():
             return
         old_level = before.volume_level
         own_level = max(MIN_LEVEL, round(old_level * DUCK_FACTOR, 2))
@@ -216,6 +294,8 @@ class PlayerDucking:
         lowered.restored.set()
         if self._lowered is lowered:
             self._lowered = None
+            self._last = lowered
+            self._restored_at = self._hass.loop.time()
 
     async def _async_set_old_volume(self, lowered: _Lowered) -> bool:
         """Return whether the player has the old volume or one the user chose."""
@@ -252,6 +332,75 @@ class PlayerDucking:
         )
         return reported is not None
 
+    async def _async_start_clip(self) -> bool:
+        """Play silence, for which Sonos lowers the music. False if not possible."""
+        button = async_get_cancel_button(self._hass, self._entity_id)
+        if button is None or button.disabled:
+            # The silence could not be ended, and the response would wait for it.
+            return False
+        clip = self._clip = _Clip()
+        try:
+            async with asyncio.timeout(ACTION_TIMEOUT):
+                await async_announce_sonos(
+                    self._hass, self._entity_id, f"{URL_PATH}{SILENCE_NAME}", None
+                )
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning(
+                "Cannot lower %s with an announcement: %s",
+                self._entity_id,
+                type(err).__name__,
+            )
+            # It can have started anyway.
+            await self._async_end_clip(clip)
+            return False
+        return True
+
+    async def _async_end_clip(self, clip: _Clip) -> None:
+        """End the silence. It also ends by itself after some seconds."""
+        try:
+            async with asyncio.timeout(ACTION_TIMEOUT):
+                await async_cancel_sonos(self._hass, self._entity_id)
+        except TimeoutError:
+            _LOGGER.warning("%s did not end the silence in time", self._entity_id)
+        self._clip = None
+        clip.accepted.set()
+        clip.restored.set()
+
+    async def _async_apply(self, repeat: _Repeat) -> None:
+        """Set the old volume and apply the volume command to it."""
+        command, old_level = repeat.command, repeat.lowered.old_level
+        level = old_level
+        if command.level is not None:
+            level = command.level
+        elif command.change is not None:
+            level = min(1.0, max(0.0, round(old_level + command.change, 2)))
+        await self._async_call(SERVICE_VOLUME_SET, **{ATTR_MEDIA_VOLUME_LEVEL: level})
+        await self._async_wait_for_level(lambda current: abs(current - level) < 0.01)
+        if command.step_up is not None:
+            # Only the player knows the size of a step.
+            await self._async_call(
+                SERVICE_VOLUME_UP if command.step_up else SERVICE_VOLUME_DOWN
+            )
+            repeat.accepted.set()
+            await self._async_wait_for_level(
+                lambda current: abs(current - level) >= 0.01
+            )
+        repeat.accepted.set()
+        repeat.restored.set()
+        if self._repeat is repeat:
+            self._repeat = None
+
+    async def _async_wait_for_level(self, is_reached: Callable[[float], bool]) -> None:
+        """Wait a limited time until the player reports a matching volume."""
+        await async_wait_for_player(
+            self._hass,
+            self._entity_id,
+            lambda player: (
+                player.volume_level is not None and is_reached(player.volume_level)
+            ),
+            REPORT_TIMEOUT,
+        )
+
     async def _async_call(self, service: str, **data: Any) -> bool:
         """Call an action and return whether it succeeded."""
         try:
@@ -285,9 +434,16 @@ def async_get_ducking(hass: HomeAssistant, player: str) -> PlayerDucking:
 
 @callback
 def async_duck_while_listening(
-    hass: HomeAssistant, entry: ConfigEntry, satellite: str, player: str
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    satellite: str,
+    player: str,
+    use_clip: bool = False,
 ) -> None:
-    """Lower the player whenever the satellite listens, until the entry is unloaded."""
+    """Lower the player whenever the satellite listens, until the entry is unloaded.
+
+    With the clip, Sonos lowers the music itself, if its cancel button is enabled.
+    """
     ducking = async_get_ducking(hass, player)
 
     @callback
@@ -296,9 +452,10 @@ def async_duck_while_listening(
         if new is None or new.state != STATE_LISTENING:
             ducking.async_stop(entry.entry_id)
         elif old is None or old.state != STATE_LISTENING:
-            ducking.async_start(entry.entry_id)
+            ducking.async_start(entry.entry_id, use_clip)
 
     entry.async_on_unload(lambda: ducking.async_stop(entry.entry_id))
     entry.async_on_unload(
         async_track_state_change_event(hass, satellite, _async_changed)
     )
+    entry.async_on_unload(async_listen_for_commands(hass, player, ducking.async_repeat))
