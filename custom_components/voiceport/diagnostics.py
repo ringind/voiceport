@@ -40,7 +40,7 @@ async def async_get_config_entry_diagnostics(
     return {
         "speech_volume": speech_volume,
         "selectable_players": len(get_players(entry.options)),
-        "voice_pe_fallback": entry.options.get(CONF_FALLBACK, False),
+        "voice_pe_fallback": entry.options.get(CONF_FALLBACK, True),
         "duck_music": entry.options.get(CONF_DUCK_MUSIC, False),
         "further_players_to_lower": len(entry.options.get(CONF_DUCK_PLAYERS, [])),
         "duck_with_announcement": entry.options.get(CONF_DUCK_ANNOUNCE, False),

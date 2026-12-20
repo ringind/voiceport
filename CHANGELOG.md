@@ -3,7 +3,7 @@ The integration and the firmware share the same version. Details are in the resp
 
 ## Unreleased
 Firmware: no need to flash again. What is new has been tested on a computer, not yet on the device.
-- **Voice PE speaks if the player fails:** a new option, off by default. If the player is unavailable or cannot play a response right now, the Voice PE speaks itself. [Limits](README.md#limits)
+- **Voice PE speaks if the player fails:** If the player is unavailable or cannot play a response right now, the Voice PE speaks it itself, also in existing entries. Until now the response was skipped. You can turn this off in the options. [Limits](README.md#limits)
 - **Entity "Output player":** Select further players in the options, and you or an automation switch which one answers, for example by room.
 - **Further players get quieter while listening,** for example the TV.
 - **Button "Test output":** plays a test sound through the selected player. If it fails, a message tells you the reason. It replaces the test with YAML during the installation.

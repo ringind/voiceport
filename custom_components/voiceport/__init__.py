@@ -169,7 +169,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
                 )
 
             if (
-                entry.options.get(CONF_FALLBACK, False)
+                entry.options.get(CONF_FALLBACK, True)
                 # Who sets 0 wants silence.
                 and speech_volume != 0
                 # Only before the playback. After an unclear end, the response could

@@ -128,14 +128,14 @@ sequenceDiagram
 Details: [audio path](firmware/audio.md#announcements-card-41-2026-12-20).
 
 ## Player backends
-`check_player` in `strategy.py` is a function without side effects. It decides from the state of the player and the speech volume. When in doubt, the response is skipped and the player stays untouched.
+`check_player` in `strategy.py` is a function without side effects. It decides from the state of the player and the speech volume. When in doubt, the player stays untouched, and the Voice PE speaks the response itself (option `voice_pe_fallback`, on by default).
 
 | Strategy | When | What happens |
 | --- | --- | --- |
 | `ANNOUNCE` | Sonos, Music Assistant and Squeezebox, if the player supports announcements. ESPHome, if media is active and announcements have their own pipeline | The player speaks at its own volume (ESPHome: at that of the media) and continues the music itself |
 | `PLAY` | Other players, nothing is playing | Set the volume, play, restore the volume |
 | `RESTORE` | Other players with simple audio that can be started again | Pause, set the volume, play, then start the old media again at its position |
-| Skip | Everything else, for example a possible queue, paused media, groups or an assumed state | No action on the player, `error` to the device |
+| Skip | Everything else, for example a possible queue, paused media, groups or an assumed state | No action on the player. The Voice PE speaks itself, or `error` goes to the device |
 
 ### Sonos
 - **Playback:** `media_player.play_media` with `announce: true` and the volume in `extra`. Sonos mixes the speech into the music.
@@ -183,8 +183,8 @@ A new player with announcements of its own needs an adapter in `announce.py`, an
 | The device hands over the response, HA does not intercept it | Pipeline events only go to the satellite entity. Intercepting them would mean changing HA internals, and the internal speech has to be turned off in the firmware anyway |
 | Event to HA, action back to the device | An event needs no permission. Letting the device call actions would need an ESPHome option that is off by default |
 | Silent player instead of no player | ESPHome keeps its normal sequence. LED, follow-up questions, announcements and the report to HA work as in the original |
-| Better no response than a destroyed queue | HA can neither read nor restore the queue of a player |
-| Replacement through the internal speaker only as an option, off by default | Speech comes from the selected player, the red LED ring shows an error. With the option, the integration plays on the Voice PE itself, but only if the player has not received the response. Otherwise it could be heard twice |
+| Better no response from the player than a destroyed queue | HA can neither read nor restore the queue of a player |
+| The internal speaker only replaces a failed player, can be turned off | Speech comes from the selected player. If that fails, the integration plays on the Voice PE itself, but only if the player has not received the response. Otherwise it could be heard twice |
 | Calculate the length instead of trusting the player | Many players do not report the end, or not distinguishably from a stop |
 | Exactly one final report, after the restoration | A follow-up question only opens the microphone when the player is free again |
 | Never log addresses | They contain an access token. The logs therefore only name the type of an error, not its message |

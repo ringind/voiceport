@@ -6,12 +6,12 @@ Your Voice PE listens. The Home Assistant media player of your choice answers.
 ## In short
 - **What it does:** VoicePort plays the responses of the [Home Assistant Voice Preview Edition](https://www.home-assistant.io/voice-pe/) (Voice PE) on a media player of your choice, with its own speech volume. Afterwards the music continues at the old volume, as far as the player allows it.
 - **Two parts, you need both:** an **integration** for Home Assistant (`custom_components/voiceport/`) and a **firmware** for the Voice PE (`firmware/`) that replaces the original one.
-- **Good to know first:** It works best with Sonos and Music Assistant. With many other players there is no response while music is playing, see [Which players work](#which-players-work) and [Limits](#limits).
+- **Good to know first:** It works best with Sonos and Music Assistant. With many other players the Voice PE itself has to speak while music is playing, see [Which players work](#which-players-work) and [Limits](#limits).
 - **How to install:** check the player, install the integration, then the firmware, in [five steps](#installation). You can go [back to the original firmware](#back-to-the-original-firmware).
 
 ## What makes VoicePort special
 - **Your speakers instead of the small one in the Voice PE:** The response comes from a Home Assistant media player you choose, at a speech volume of its own.
-- **Music is treated with care:** It gets quieter while you speak and continues afterwards as before. When in doubt, VoicePort rather skips a response than destroys your queue.
+- **Music is treated with care:** It gets quieter while you speak and continues afterwards as before. When in doubt, VoicePort leaves your queue alone, and the Voice PE speaks itself.
 - **The Voice PE stays a full voice assistant:** follow-up questions, "Stop", timers, two wake words, announcements and conversations from Home Assistant, and long responses that start while the assistant is still writing.
 - **As quiet as you like:** Replace confirmations with a short sound, stay silent after a false activation, and use [your own sounds](#spoken-a-sound-or-silent).
 - **Everything in Home Assistant:** set up through the interface in English or German, with diagnostics and repair messages. No cloud service of its own and no YAML needed.
@@ -24,7 +24,7 @@ Your Voice PE listens. The Home Assistant media player of your choice answers.
 [Changes to the Voice PE](#what-changes-on-the-voice-pe) · [Players](#which-players-work) · [Spoken, a sound or silent](#spoken-a-sound-or-silent) · [Limits](#limits) · [Installation](#installation) · [Q&A](#questions-and-answers) · [Alternatives](#alternatives) · [Updating](#updating) · [Permissions and privacy](#permissions-and-privacy) · [Troubleshooting](#troubleshooting) · [Original firmware](#back-to-the-original-firmware) · [Uninstalling](#uninstalling)
 
 ## What changes on the Voice PE
-- Only the selected player plays responses. Sounds, timers and music on the Voice PE stay.
+- The selected player plays the responses. The Voice PE only speaks itself if the player fails. Sounds, timers and music on the Voice PE stay.
 - The button, the wake word or "Stop" end the response. If the assistant asks a follow-up question, the Voice PE then listens without a wake word.
 - **Announcements and conversations from Home Assistant** (`assist_satellite.announce`, `assist_satellite.start_conversation`, `assist_satellite.ask_question`) are also played by the selected player. The Voice PE itself plays the chime before them, at its own volume. `preannounce: false` turns it off. After the announcement of a conversation, the Voice PE listens without a wake word.
 - **Wake words:** As with the original firmware, you select up to two in Home Assistant on the Voice PE, in the fields "Wake word" and "Wake word 2". The second one starts "Assistant 2", and "No wake word" turns a field off.
@@ -34,10 +34,10 @@ Your Voice PE listens. The Home Assistant media player of your choice answers.
 - **The TV gets quieter too, if you like:** Under **Also lower these players while listening** you select further players. They get quieter while the Voice PE listens, and their old volume returns as soon as you have finished speaking.
 - **"Quieter" while music plays** applies to the volume you had before you spoke, not to the lowered one.
 - **Several Voice PEs, one player:** If the same announcement goes to several Voice PEs with the same player within 5 seconds, it is heard once. It also ends on all of them if you stop it.
-- **If the player fails,** the Voice PE can speak itself. This is off by default, see [Limits](#limits). Turn on **Voice PE speaks if the player fails** in the options.
+- **If the player fails,** the Voice PE speaks the response itself, see [Limits](#limits). You can turn this off in the options with **Voice PE speaks if the player fails**. Then the response is skipped, and the LED ring lights up red for about 1 second.
 
 ## Which players work
-When in doubt, VoicePort leaves the current playback alone and skips the response. The LED ring then lights up red for about 1 second.
+When in doubt, VoicePort leaves the current playback alone. Where the table says "No response" or "Never", the player stays silent and the Voice PE speaks the response itself, unless you have turned that off.
 
 | Player | Nothing playing | Music playing | Music paused |
 | --- | --- | --- | --- |
@@ -143,8 +143,8 @@ actions:
 ## Limits
 | Area | Limit |
 | --- | --- |
-| **Failure** | If Home Assistant fails, there is no response. If the player fails, neither, unless **Voice PE speaks if the player fails** is on. |
-| **Voice PE speaks if the player fails** | Off by default, and only tested with a simulated Voice PE. It steps in if the player is unavailable or cannot play a response right now, for example because of a queue. It speaks at its own volume, not at the speech volume. It does not step in at speech volume 0, or once the player has received the response, because you could then hear it twice. |
+| **Failure** | If Home Assistant fails, there is no response. If the player fails, the Voice PE speaks itself, unless you have turned that off. |
+| **Voice PE speaks if the player fails** | On by default, but so far only tested with a simulated Voice PE. It steps in if the player is unavailable or cannot play a response right now, for example because of a queue. It speaks at its own volume, not at the speech volume. It does not step in at speech volume 0, or once the player has received the response, because you could then hear it twice. |
 | **Player state** | No response if the player is unavailable or does not report its state clearly. |
 | **Speech volume** | No response if one is set but Home Assistant cannot change or restore the volume of the player. On Sonos, Music Assistant and Squeezebox, also none at speech volume 0. |
 | **Sonos** | No response on speakers that do not support announcements (older models). |
@@ -259,11 +259,11 @@ After that, continue with point 5 of [step 4](#4-install-the-firmware).
 
 **Do I need a Sonos speaker?** No, but Sonos and Music Assistant work best, because they can also speak while music is playing. The [table](#which-players-work) shows what other players can do.
 
-**Why is there no response while my streaming player is playing?** Many players have a queue that Home Assistant can neither read nor restore. A response would delete it, so VoicePort skips it. If the player is also available through Music Assistant, select it there.
+**Why does my streaming player not respond while it is playing?** Many players have a queue that Home Assistant can neither read nor restore. A response would delete it, so VoicePort leaves the player alone and the Voice PE speaks itself. If the player is also available through Music Assistant, select it there.
 
-**Does the Voice PE still make any sound itself?** Yes: sounds, timers, the chime before announcements and music that you play on it. Only speech goes to the player.
+**Does the Voice PE still make any sound itself?** Yes: sounds, timers, the chime before announcements and music that you play on it. Speech goes to the player, and only comes from the Voice PE if the player fails.
 
-**What happens if the player or Home Assistant fails?** If the player fails, there is no response and the LED ring lights up red. If you turn on **Voice PE speaks if the player fails** in the options, the Voice PE speaks itself. If Home Assistant fails, there is never a response.
+**What happens if the player or Home Assistant fails?** If the player fails, the Voice PE speaks the response itself. If you turn off **Voice PE speaks if the player fails** in the options, there is no response and the LED ring lights up red. If Home Assistant fails, there is never a response.
 
 **Do I lose my device or automations in Home Assistant?** The name and entities of the Voice PE are kept. You usually have to enter the Wi-Fi credentials again.
 
@@ -290,7 +290,7 @@ After that, continue with point 5 of [step 4](#4-install-the-firmware).
 | **Satellites** | Every Assist satellite, also Linux Voice Assistant or Wyoming | Only the Voice PE |
 | **Players** | Those with announcements, others through Music Assistant | Also simple players, whose media is resumed |
 | **End of the response** | Not detected on the player. The satellite follows the length of the audio | Follow-up questions only start once the player is done |
-| **Player fails** | Not shown on the satellite | Red LED ring on the Voice PE |
+| **Player fails** | Not shown on the satellite | The Voice PE speaks itself, or shows a red LED ring |
 | **Rules for responses** | Templates, also depending on states in Home Assistant | Two options and a card |
 | **Home Assistant** | Hooks into internal functions, which an update can break | Uses an event and an action, internals only for extras |
 
@@ -308,7 +308,7 @@ The [changelog](CHANGELOG.md) and the respective [release](https://github.com/ri
 **Installed by hand and now switching to the Marketplace:** Back up the folder `custom_components/voiceport`, keep the entry under **Devices & services** and install VoicePort through the Marketplace as in [step 2](#2-install-the-integration). It replaces the folder. Then restart Home Assistant.
 
 ## Permissions and privacy
-- **In Home Assistant:** Only administrators can set it up. Like every custom integration, VoicePort runs with full access inside Home Assistant. It only controls the players you select, their Sonos button for canceling the status action of the Voice PE and, if you turn it on, its own player. It only enables that button after you confirm the repair message.
+- **In Home Assistant:** Only administrators can set it up. Like every custom integration, VoicePort runs with full access inside Home Assistant. It only controls the players you select, their Sonos button for canceling the status action of the Voice PE and its own player if yours fails. It only enables that button after you confirm the repair message.
 - **On the Voice PE:** The ESPHome option that allows a device to perform Home Assistant actions is not needed and can stay off.
 - **On the network:** The player loads the response directly from Home Assistant. VoicePort does not use a cloud service of its own.
 - **Sounds:** The confirmation, error and test sound can be fetched from Home Assistant without logging in, because the player has to load them. Other files in the folder are not served.
@@ -326,7 +326,7 @@ recorder:
 ## Troubleshooting
 | What you see | What to check |
 | --- | --- |
-| The Voice PE still answers itself | The original firmware is running. The diagnostics show `has_voiceport_firmware: false`. |
+| The Voice PE answers itself | Either the player cannot play the response right now: press **Test output** on the device page of the Voice PE, the message tells you the reason. Or the original firmware is running: then the diagnostics show `has_voiceport_firmware: false`. |
 | LED ring red for about 1 second, no response | Press **Test output** on the device page of the Voice PE, the message tells you the reason. Is a player selected in the options? Does it fit the [table](#which-players-work)? |
 | No response, red only after about 5 seconds | The integration is missing or disabled, or Home Assistant cannot be reached. |
 | No response, red only after about 20 seconds | The player cannot reach Home Assistant. Press **Test output** on the device page of the Voice PE, the message tells you the reason. |

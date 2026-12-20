@@ -715,7 +715,7 @@ Quellen: [Include default repositories](https://www.hacs.xyz/docs/publish/includ
 - **Meldungen:** ein Text für jeden Grund in `SkipReason`, in beiden Sprachen. Ein Stopp durch den Nutzer ist kein Fehler.
 
 ## Voice PE als Ersatz (N2, 2026-12-20)
-Option `voice_pe_fallback`, ab Werk aus (Daniel, 2026-12-20). Im Code von ESPHome 2026.12.1 und HA 2026.12.2 gelesen und mit einem nachgebildeten Player geprüft, nicht am Gerät.
+Option `voice_pe_fallback`, ab Werk an, auch für Einträge ohne gespeicherten Wert (Daniel, 2026-12-20). Im Code von ESPHome 2026.12.1 und HA 2026.12.2 gelesen und mit einem nachgebildeten Player geprüft, nicht am Gerät.
 - **Wann:** `check_player` nennt einen Grund, nicht zu spielen, geprüft direkt vor der Wiedergabe. Nicht bei Sprachlautstärke 0, denn dann will jemand Stille. Nicht nach einem Fehler oder fehlendem Start, weil der Player die Antwort dann haben kann.
 - **Ansage statt Medium:** Die Firmware senkt ihre Medien um 20 dB, bis der Dialog beendet ist, normale Wiedergabe wäre also kaum zu hören. Über den Ansagekanal spielt auch die Original-Firmware Antworten. Er spricht in der Lautstärke des Voice PE.
 - **Keine zweite Umwandlung:** Sprache und Ansagen haben schon das Format des Voice PE (MP3), deshalb ist `bypass_proxy` gesetzt. Die Töne sind WAV-Dateien, die HA umwandelt.

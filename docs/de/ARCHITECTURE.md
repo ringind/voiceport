@@ -128,14 +128,14 @@ sequenceDiagram
 Einzelheiten: [Audiopfad](firmware/audio.md#ansagen-karte-41-2026-12-20).
 
 ## Anbindung der Player
-`check_player` in `strategy.py` ist eine Funktion ohne Nebenwirkungen. Sie entscheidet anhand des Player-Zustands und der Sprachlautstärke. Im Zweifel entfällt die Antwort und der Player bleibt unberührt.
+`check_player` in `strategy.py` ist eine Funktion ohne Nebenwirkungen. Sie entscheidet anhand des Player-Zustands und der Sprachlautstärke. Im Zweifel bleibt der Player unberührt, und der Voice PE spricht die Antwort selbst (Option `voice_pe_fallback`, ab Werk an).
 
 | Strategie | Wann | Was passiert |
 | --- | --- | --- |
 | `ANNOUNCE` | Sonos, Music Assistant und Squeezebox, wenn der Player Ansagen unterstützt. ESPHome, wenn ein Medium aktiv ist und Ansagen eine eigene Pipeline haben | Der Player spricht mit eigener Lautstärke (ESPHome: mit der des Mediums) und setzt die Musik selbst fort |
 | `PLAY` | Andere Player, es läuft nichts | Lautstärke setzen, abspielen, Lautstärke zurücksetzen |
 | `RESTORE` | Andere Player mit einfachem Audio, das sich neu starten lässt | Pausieren, Lautstärke setzen, abspielen, dann das alte Medium an seiner Position neu starten |
-| Auslassen | Alles andere, zum Beispiel mögliche Warteschlange, pausierte Medien, Gruppen oder angenommener Zustand | Keine Aktion am Player, `error` an das Gerät |
+| Auslassen | Alles andere, zum Beispiel mögliche Warteschlange, pausierte Medien, Gruppen oder angenommener Zustand | Keine Aktion am Player. Der Voice PE spricht selbst, oder `error` geht an das Gerät |
 
 ### Sonos
 - **Wiedergabe:** `media_player.play_media` mit `announce: true` und der Lautstärke in `extra`. Sonos mischt die Sprache in die Musik.
@@ -183,8 +183,8 @@ Im Code heißt das „Ducking“: Die Musik wird leiser, während der Voice PE z
 | Das Gerät übergibt die Antwort, HA greift sie nicht ab | Pipeline-Ereignisse gehen nur an die Satelliten-Entität. Abgreifen hieße, in HA-Interna einzugreifen, und die interne Sprache muss ohnehin in der Firmware abgeschaltet werden |
 | Ereignis an HA, Aktion zurück an das Gerät | Ein Ereignis braucht keine Freigabe. Damit das Gerät Aktionen aufrufen darf, wäre eine ESPHome-Option nötig, die ab Werk aus ist |
 | Stummer Player statt gar keinem | ESPHome behält seinen normalen Ablauf. LED, Rückfragen, Ansagen und die Meldung an HA funktionieren wie im Original |
-| Lieber keine Antwort als eine zerstörte Warteschlange | HA kann die Warteschlange eines Players weder lesen noch wiederherstellen |
-| Ersatz über den internen Lautsprecher nur als Option, ab Werk aus | Sprache kommt vom gewählten Player, einen Fehler zeigt der rote LED-Ring. Mit der Option spielt die Integration auf dem Voice PE selbst, aber nur, wenn der Player die Antwort nicht bekommen hat. Sonst wäre sie womöglich doppelt zu hören |
+| Lieber keine Antwort vom Player als eine zerstörte Warteschlange | HA kann die Warteschlange eines Players weder lesen noch wiederherstellen |
+| Der interne Lautsprecher ersetzt nur einen ausgefallenen Player, abschaltbar | Sprache kommt vom gewählten Player. Fällt er aus, spielt die Integration auf dem Voice PE selbst, aber nur, wenn der Player die Antwort nicht bekommen hat. Sonst wäre sie womöglich doppelt zu hören |
 | Länge berechnen statt dem Player vertrauen | Viele Player melden das Ende nicht oder nicht unterscheidbar von einem Stopp |
 | Genau eine Endmeldung, nach der Wiederherstellung | Eine Rückfrage öffnet das Mikrofon erst, wenn der Player wieder frei ist |
 | Adressen nie protokollieren | Sie enthalten ein Zugriffstoken. Die Protokolle nennen deshalb nur die Art eines Fehlers, nicht seine Meldung |

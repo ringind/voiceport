@@ -715,7 +715,7 @@ Sources: [Include default repositories](https://www.hacs.xyz/docs/publish/includ
 - **Messages:** one text for every reason in `SkipReason`, in both languages. A stop by the user is not an error.
 
 ## Voice PE as the fallback (N2, 2026-12-20)
-Option `voice_pe_fallback`, off by default (Daniel, 2026-12-20). Read in the code of ESPHome 2026.12.1 and HA 2026.12.2 and tested with a simulated player, not on the device.
+Option `voice_pe_fallback`, on by default, also for entries without a stored value (Daniel, 2026-12-20). Read in the code of ESPHome 2026.12.1 and HA 2026.12.2 and tested with a simulated player, not on the device.
 - **When:** `check_player` gives a reason not to play, checked right before the playback. Not at speech volume 0, because somebody wants silence then. Not after an error or a missing start, because the player can have the response.
 - **Announcement instead of media:** The firmware lowers its media by 20 dB until the dialog has ended, so normal playback would hardly be heard. The announcement pipeline is also the one the original firmware uses for responses. It speaks at the volume of the Voice PE.
 - **No second conversion:** Speech and announcements already have the format of the Voice PE (MP3), so `bypass_proxy` is set. The sounds are WAV files, which HA converts.

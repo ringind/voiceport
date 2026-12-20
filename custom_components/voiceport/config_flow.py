@@ -165,7 +165,7 @@ class VoicePortOptionsFlow(OptionsFlowWithReload):
                     )
                 ),
                 probatio.Required(
-                    CONF_FALLBACK, default=False
+                    CONF_FALLBACK, default=True
                 ): selector.BooleanSelector(),
                 # On for new entries. Without the option, an entry that already has
                 # a player does not lower music, so show it as off.

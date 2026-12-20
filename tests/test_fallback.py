@@ -84,7 +84,6 @@ class Setup:
             options={
                 "media_player": PLAYER,
                 "speech_volume": 45,
-                "voice_pe_fallback": True,
             },
         )
         self.entry.add_to_hass(hass)
@@ -137,7 +136,10 @@ async def test_voice_pe_speaks(
     voice_pe: Setup,
     changes: dict[str, Any],
 ) -> None:
-    """Acceptance: the response is heard once, then the dialog goes on as usual."""
+    """Acceptance: the response is heard once, then the dialog goes on as usual.
+
+    Also for entries from before the option, it is on by default.
+    """
     await voice_pe.load(hass)
     players[0].change(**changes)
     voice_pe.device.send()
@@ -151,7 +153,6 @@ async def test_voice_pe_speaks(
     ("options", "own"),
     [
         ({"voice_pe_fallback": False}, {}),
-        ({"voice_pe_fallback": None}, {}),
         # Who sets 0 wants silence.
         ({"speech_volume": 0}, {}),
         ({}, {"is_volume_muted": True}),
@@ -165,7 +166,7 @@ async def test_stays_silent(
     options: dict[str, Any],
     own: dict[str, Any],
 ) -> None:
-    """Acceptance: off by default, then everything stays as it was."""
+    """Acceptance: if it is turned off, only the red LED shows the failure."""
     await voice_pe.load(hass, **options)
     players[0].change(available=False)
     voice_pe.own.change(**own)
