@@ -1,7 +1,7 @@
 # Changelog
 The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
 
-## 0.10.1 (not yet released)
+## 0.10.1 (2026-12-20)
 Firmware: no need to flash again. Contains everything from the pre-release 0.10.0. Tested on the device with a Sonos speaker: a sound instead of a confirmation, "quieter" while music plays and the action `voiceport.stop`.
 - **"Quieter" with Music Assistant:** also applies to the old volume if the assistant only knows the second entity of the speaker, for example the one from Sonos.
 - **README:** why a stop has no effect with Music Assistant, and which player to select for Sonos instead.
