@@ -482,7 +482,7 @@ Vor den Änderungen: HA 2026.12.2, Assistent „EnhancedGPT“ (eigener Agent, l
 - **Größter Anteil:** der Agent. Selbst die Uhrzeit braucht über 3 s, weil er dafür zwei Runden dreht.
 - **Früher Start:** spart bei diesen kurzen Antworten rechnerisch höchstens 0,2 bis 1 s, bei langen mehr.
 - **Musik leiser:** Die Box ändert den Pegel 24 bis 52 ms nach `volume_set`. HA meldet ihn erst 0,3 bis 1,0 s später. Die 5,8 s oben waren die Meldung, nicht der Ton.
-- **Ende der Sprache:** Die Voice PE wartet 0,7 s Stille ab („Sprechpausen-Erkennung“ auf „default“). „aggressive“ wartet 0,25 s, schneidet aber eher Pausen ab. Nicht geändert.
+- **Ende der Sprache:** Die Voice PE wartet 0,7 s Stille ab („Sprechpausen-Erkennung“ auf „default“). „aggressive“ wartet 0,25 s, schneidet aber eher Pausen ab. Daniel hat das abgelehnt (2026-12-20), es bleibt bei „default“.
 - **`finished`** kam zwischen 0,89 s zu früh und 0,56 s zu spät gegenüber dem echten Ende an der Box.
 
 **Maßnahmen**
