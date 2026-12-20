@@ -21,6 +21,7 @@ from homeassistant.const import ATTR_ENTITY_ID, SERVICE_MEDIA_STOP
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
+from .sounds import PAUSE_NAME, URL_PATH
 from .strategy import MUSIC_ASSISTANT, SONOS
 
 _LOGGER = logging.getLogger(__name__)
@@ -194,21 +195,40 @@ async def _async_stop_squeezebox(
         )
 
 
-async def async_announce_esphome(hass: HomeAssistant, entity_id: str, url: str) -> None:
+async def async_announce_esphome(
+    hass: HomeAssistant, entity_id: str, url: str, bypass_proxy: bool = False
+) -> None:
     """Let an ESPHome media player play the response over its media.
 
     Returns when the player has the address, not when the response has ended. It has no
     separate volume for a single announcement. Errors can contain the URL with its
     token and must not be logged.
+
+    Home Assistant converts the audio, unless it is bypassed for audio that already has
+    the format of the player.
     """
+    data: dict[str, Any] = {
+        ATTR_ENTITY_ID: entity_id,
+        ATTR_MEDIA_ANNOUNCE: True,
+        ATTR_MEDIA_CONTENT_ID: url,
+        ATTR_MEDIA_CONTENT_TYPE: MediaType.MUSIC,
+    }
+    if bypass_proxy:
+        data[ATTR_MEDIA_EXTRA] = {"bypass_proxy": True}
     await hass.services.async_call(
-        MEDIA_PLAYER_DOMAIN,
-        SERVICE_PLAY_MEDIA,
-        {
-            ATTR_ENTITY_ID: entity_id,
-            ATTR_MEDIA_ANNOUNCE: True,
-            ATTR_MEDIA_CONTENT_ID: url,
-            ATTR_MEDIA_CONTENT_TYPE: MediaType.MUSIC,
-        },
-        blocking=True,
+        MEDIA_PLAYER_DOMAIN, SERVICE_PLAY_MEDIA, data, blocking=True
     )
+
+
+async def async_cancel_voice_pe(hass: HomeAssistant, entity_id: str) -> None:
+    """End an announcement on the Voice PE itself.
+
+    The stop action of Home Assistant only ends media, not an announcement. A new
+    announcement replaces the old one, so a moment of silence ends it.
+    """
+    try:
+        await async_announce_esphome(hass, entity_id, f"{URL_PATH}{PAUSE_NAME}")
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.warning(
+            "Cannot cancel the response on %s: %s", entity_id, type(err).__name__
+        )

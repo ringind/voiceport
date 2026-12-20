@@ -12,13 +12,14 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_DEVICE_ID, Platform
 from homeassistant.core import callback
-from homeassistant.helpers import device_registry as dr, entity_registry as er, selector
+from homeassistant.helpers import device_registry as dr, selector
 
 from .const import (
     CONF_CONFIRMATION,
     CONF_DUCK_ANNOUNCE,
     CONF_DUCK_MUSIC,
     CONF_DUCK_PLAYERS,
+    CONF_FALLBACK,
     CONF_MEDIA_PLAYER,
     CONF_MORE_PLAYERS,
     CONF_NOT_UNDERSTOOD,
@@ -29,7 +30,11 @@ from .const import (
     VOICE_PE_MODEL,
 )
 from .rules import Reply
-from .satellite import async_find_satellite, async_get_satellite
+from .satellite import (
+    async_find_satellite,
+    async_get_own_players,
+    async_get_satellite,
+)
 from .target import async_target_exists, async_target_supported
 
 USER_SCHEMA = probatio.Schema(
@@ -159,6 +164,9 @@ class VoicePortOptionsFlow(OptionsFlowWithReload):
                         multiple=True,
                     )
                 ),
+                probatio.Required(
+                    CONF_FALLBACK, default=False
+                ): selector.BooleanSelector(),
                 # On for new entries. Without the option, an entry that already has
                 # a player does not lower music, so show it as off.
                 probatio.Required(
@@ -201,9 +209,5 @@ class VoicePortOptionsFlow(OptionsFlowWithReload):
         if found is None:
             return []
         return [
-            entity.entity_id
-            for entity in er.async_entries_for_device(
-                er.async_get(self.hass), found[0].id, include_disabled_entities=True
-            )
-            if entity.domain == Platform.MEDIA_PLAYER
+            entity.entity_id for entity in async_get_own_players(self.hass, found[0].id)
         ]

@@ -67,9 +67,7 @@ def _press(hass: HomeAssistant) -> asyncio.Task[Any]:
 
 async def _until_test_plays(player: FakePlayer) -> str:
     async with asyncio.timeout(3):
-        while not (
-            urls := [c[1] for c in player.calls if "/test-" in str(c[-1])]
-        ):
+        while not (urls := [c[1] for c in player.calls if "/test-" in str(c[-1])]):
             await asyncio.sleep(0.001)
     return urls[0]
 

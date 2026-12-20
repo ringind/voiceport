@@ -143,6 +143,19 @@ def check_player(
     return Strategy.RESTORE if _is_restorable(snapshot) else SkipReason.MEDIA
 
 
+def check_voice_pe(snapshot: PlayerSnapshot | None) -> Strategy | SkipReason:
+    """Return whether the player of the Voice PE itself can speak a response.
+
+    Always as an announcement: its firmware lowers normal media by 20 dB until the
+    dialog has ended.
+    """
+    if snapshot is None:
+        return SkipReason.UNAVAILABLE
+    if Feature.PLAY_MEDIA | Feature.MEDIA_ANNOUNCE not in snapshot.supported_features:
+        return SkipReason.NO_PLAY_MEDIA
+    return SkipReason.MUTED if snapshot.is_volume_muted else Strategy.ANNOUNCE
+
+
 def _is_esphome_mixing(snapshot: PlayerSnapshot) -> bool:
     """Return whether an ESPHome player has media that continues after an announcement.
 

@@ -42,6 +42,8 @@ NOTES = {
 LEVEL = 0.4
 # Seconds of silence, see ducking.py. Longer than most questions.
 SILENCE = 15
+# Enough to replace an announcement on the Voice PE, see announce.py.
+PAUSE = 0.2
 
 
 class Sound(StrEnum):
@@ -52,6 +54,8 @@ class Sound(StrEnum):
 
 
 SILENCE_NAME = "silence.wav"
+PAUSE_NAME = "pause.wav"
+SILENCES = {SILENCE_NAME: SILENCE, PAUSE_NAME: PAUSE}
 
 DATA_TEST_SOUNDS: HassKey[dict[str, CountedSound]] = HassKey("voiceport_test_sounds")
 
@@ -86,7 +90,9 @@ class CountedSound:
 
 
 @contextmanager
-def async_add_test_sound(hass: HomeAssistant, request_id: str) -> Iterator[CountedSound]:
+def async_add_test_sound(
+    hass: HomeAssistant, request_id: str
+) -> Iterator[CountedSound]:
     """Serve a test sound for the duration of the test."""
     sounds = hass.data.setdefault(DATA_TEST_SOUNDS, {})
     sound = CountedSound(request_id)
@@ -131,9 +137,9 @@ def create_sound(sound: str) -> bytes:
     return _wav(samples.tobytes())
 
 
-def create_silence() -> bytes:
+def create_silence(seconds: float = SILENCE) -> bytes:
     """Return silence as WAV."""
-    return _wav(bytes(2 * RATE * SILENCE))
+    return _wav(bytes(2 * round(RATE * seconds)))
 
 
 def _wav(samples: bytes) -> bytes:
@@ -161,8 +167,8 @@ class SoundView(HomeAssistantView):
         """Return a file of the user or the built-in sound."""
         # A changed file should be heard at once.
         headers = {"Cache-Control": "no-cache"}
-        if name == SILENCE_NAME:
-            data = await self._hass.async_add_executor_job(create_silence)
+        if (seconds := SILENCES.get(name)) is not None:
+            data = await self._hass.async_add_executor_job(create_silence, seconds)
             return self._async_wav(data, headers)
         test_sound = self._hass.data.get(DATA_TEST_SOUNDS, {}).get(name)
         if test_sound is not None:

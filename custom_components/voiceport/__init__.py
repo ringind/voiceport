@@ -17,20 +17,23 @@ from .const import (
     CONF_DUCK_ANNOUNCE,
     CONF_DUCK_MUSIC,
     CONF_DUCK_PLAYERS,
+    CONF_FALLBACK,
     CONF_SPEECH_VOLUME,
     DOMAIN as DOMAIN,
 )
 from .ducking import async_duck_while_listening, async_restore_music
 from .incoming import SpeechRequest, async_listen
+from .player_state import async_capture_player
 from .queue import async_get_queue
 from .repeats import async_play_once
 from .rules import Reply, async_choose_reply, async_find_run
-from .satellite import async_find_satellite
+from .satellite import async_find_satellite, async_get_own_players
 from .selection import PlayerSelection, get_players
 from .services import async_setup_services
 from .sounds import SoundView, async_get_sound_url
 from .speech import async_play_speech
 from .status import Status, StatusReporter
+from .strategy import SkipReason, check_player
 from .target import (
     async_check_support,
     async_delete_cancel_issue,
@@ -115,6 +118,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
     queue = async_get_queue(hass)
 
     @callback
+    def _async_get_free_own_player() -> str | None:
+        """Return the player of this Voice PE.
+
+        None if it speaks for another Voice PE right now. Waiting for it while the
+        own player is reserved could block both forever.
+        """
+        return next(
+            (
+                player.entity_id
+                for player in async_get_own_players(hass, device.id)
+                if not player.disabled
+                and not queue.async_get_lock(player.entity_id).locked()
+            ),
+            None,
+        )
+
+    @callback
     def _async_speech(request: SpeechRequest) -> None:
         # Read now, because it can change while the response waits or plays.
         media_player = selection.current
@@ -147,6 +167,31 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
                 request = replace(
                     request, url=await async_get_sound_url(hass, sound, request.url)
                 )
+
+            if (
+                entry.options.get(CONF_FALLBACK, False)
+                # Who sets 0 wants silence.
+                and speech_volume != 0
+                # Only before the playback. After an unclear end, the response could
+                # be heard twice.
+                and isinstance(
+                    check_player(
+                        async_capture_player(hass, media_player), speech_volume
+                    ),
+                    SkipReason,
+                )
+                and (own := _async_get_free_own_player()) is not None
+            ):
+                _LOGGER.info(
+                    "%s cannot play response %s, the Voice PE speaks itself",
+                    media_player,
+                    request.request_id,
+                )
+                # Not once for several Voice PEs, each one speaks in its own room.
+                async with queue.async_get_lock(own):
+                    return await async_play_speech(
+                        hass, own, None, request, on_start, on_voice_pe=True
+                    )
 
             async def _async_play_now(
                 on_loaded: Callable[[str], None] | None = None,

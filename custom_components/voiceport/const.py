@@ -32,6 +32,9 @@ CONF_DUCK_ANNOUNCE = "duck_with_announcement"
 CONF_NOT_UNDERSTOOD = "not_understood"
 CONF_CONFIRMATION = "confirmation"
 
+# Key in entry.options: speak on the Voice PE if the player cannot. Missing counts as off.
+CONF_FALLBACK = "voice_pe_fallback"
+
 # Set by ESPHome from the firmware's project name "Nabu Casa.Home Assistant Voice PE".
 # Custom firmware has to keep that project name.
 VOICE_PE_MANUFACTURER = "Nabu Casa"

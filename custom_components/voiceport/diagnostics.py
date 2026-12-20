@@ -16,6 +16,7 @@ from .const import (
     CONF_DUCK_ANNOUNCE,
     CONF_DUCK_MUSIC,
     CONF_DUCK_PLAYERS,
+    CONF_FALLBACK,
     CONF_NOT_UNDERSTOOD,
     CONF_SPEECH_VOLUME,
     ESPHOME_DOMAIN,
@@ -39,6 +40,7 @@ async def async_get_config_entry_diagnostics(
     return {
         "speech_volume": speech_volume,
         "selectable_players": len(get_players(entry.options)),
+        "voice_pe_fallback": entry.options.get(CONF_FALLBACK, False),
         "duck_music": entry.options.get(CONF_DUCK_MUSIC, False),
         "further_players_to_lower": len(entry.options.get(CONF_DUCK_PLAYERS, [])),
         "duck_with_announcement": entry.options.get(CONF_DUCK_ANNOUNCE, False),

@@ -147,7 +147,9 @@ async def _options(
 async def test_entity_and_options(hass: HomeAssistant) -> None:
     """The entity only exists with a choice, and follows the options."""
     entry = await _setup(hass, _add_voice_pe(hass)[0])
-    first, second, third = (_add_player(hass, name) for name in ("eins", "zwei", "drei"))
+    first, second, third = (
+        _add_player(hass, name) for name in ("eins", "zwei", "drei")
+    )
     await _options(hass, entry, media_player=first)
     assert _select_id(hass) is None
 

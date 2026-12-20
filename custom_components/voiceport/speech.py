@@ -12,6 +12,7 @@ from .announce import (
     async_announce_sonos,
     async_announce_squeezebox,
     async_cancel_sonos,
+    async_cancel_voice_pe,
 )
 from .duration import async_measure_duration
 from .incoming import SpeechRequest
@@ -23,6 +24,7 @@ from .playback import (
 )
 from .player_state import async_capture_player
 from .restore import async_play_and_restore
+from .sounds import URL_PATH
 from .status import Status
 from .strategy import (
     ESPHOME,
@@ -32,6 +34,7 @@ from .strategy import (
     SkipReason,
     Strategy,
     check_player,
+    check_voice_pe,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -48,14 +51,20 @@ async def async_play_speech(
     request: SpeechRequest,
     on_start: Callable[[], None],
     on_loaded: Callable[[str], None] | None = None,
+    on_voice_pe: bool = False,
 ) -> Status:
     """Play the response and return its final status once the player is restored.
+
+    The last option is for the player of the Voice PE itself, which then speaks at its
+    own volume.
 
     Must only be called when the player is free, because its state is captured
     here. Errors can contain the URL and must not be logged.
     """
     before = async_capture_player(hass, player)
-    strategy = check_player(before, speech_volume)
+    strategy = (
+        check_voice_pe(before) if on_voice_pe else check_player(before, speech_volume)
+    )
     if before is None or isinstance(strategy, SkipReason):
         _LOGGER.info(
             "Response %s not played on %s: %s", request.request_id, player, strategy
@@ -73,7 +82,13 @@ async def async_play_speech(
 
     async def _announce() -> None:
         nonlocal announced
-        if before.platform == ESPHOME:
+        if on_voice_pe:
+            # Home Assistant generates speech and announcements in the format of the
+            # Voice PE. Converting media twice would also end the first conversion.
+            await async_announce_esphome(
+                hass, player, request.url, bypass_proxy=URL_PATH not in request.url
+            )
+        elif before.platform == ESPHOME:
             await async_announce_esphome(hass, player, request.url)
         else:
             await async_announce_sonos(hass, player, request.url, speech_volume)
@@ -134,7 +149,10 @@ async def async_play_speech(
                 duration,
             )
     except asyncio.CancelledError:
-        if announced and before.platform != ESPHOME:
+        if on_voice_pe:
+            # Also if the action was interrupted, the Voice PE can have the address.
+            await async_cancel_voice_pe(hass, player)
+        elif announced and before.platform != ESPHOME:
             await async_cancel_sonos(hass, player)
         elif announced or (started and before.platform == MUSIC_ASSISTANT):
             _LOGGER.info(

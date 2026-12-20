@@ -168,8 +168,7 @@ def async_follow_rename(
         for key in PLAYER_LIST_KEYS:
             if key in options:
                 options[key] = [
-                    new_id if player == entity_id else player
-                    for player in options[key]
+                    new_id if player == entity_id else player for player in options[key]
                 ]
         hass.config_entries.async_update_entry(entry, options=options)
         hass.config_entries.async_schedule_reload(entry.entry_id)
