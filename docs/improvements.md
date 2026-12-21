@@ -19,6 +19,8 @@ Benefit, effort and risk: high, medium or low. Effort in cards, one card is one 
 
 The [comparison with hass-tts-relay](comparison_hass_tts_relay.md) (R1 to R10) is implemented, see [checks.md](checks.md#comparison-with-hass-tts-relay-r1-to-r10-2026-12-20). R11, a mode without our firmware, is not implemented (Daniel, 2026-12-20).
 
+The further ideas N1 to N17 of 2026-12-20 and the status of every item, done or open, are in the [roadmap](../ROADMAP.md#improvements).
+
 ## Recommended order
 1. **T6, T5 and Z7:** test what is new and the rest of 0.10 and work off the unchecked cases on the device.
 2. **Z2:** a small card that protects against a silent error.
