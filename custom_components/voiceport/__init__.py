@@ -241,11 +241,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
     duck_music = entry.options.get(CONF_DUCK_MUSIC, False)
 
     @callback
-    def _async_players_to_lower() -> list[str]:
+    def _async_players_to_lower() -> list[tuple[str, bool]]:
         player = selection.current
         # The output player first, its volume matters for the response.
-        own = [player] if duck_music and player is not None else []
-        return own + duck_players
+        own = [(player, False)] if duck_music and player is not None else []
+        return own + [(p, True) for p in duck_players]
 
     to_watch = list(dict.fromkeys((players if duck_music else []) + duck_players))
     if to_watch:

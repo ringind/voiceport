@@ -21,6 +21,9 @@ from homeassistant.const import (
     SERVICE_VOLUME_MUTE,
     SERVICE_VOLUME_SET,
     SERVICE_VOLUME_UP,
+    STATE_IDLE,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
 )
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
@@ -53,6 +56,8 @@ _LOGGER = logging.getLogger(__name__)
 
 # State of the satellite between the wake word and the end of the question.
 STATE_LISTENING = "listening"
+# States of the satellite in which no question is open.
+RESTING_STATES = frozenset({STATE_IDLE, STATE_UNAVAILABLE, STATE_UNKNOWN})
 
 # Share of the old volume that remains while listening.
 DUCK_FACTOR = 0.3
@@ -60,6 +65,8 @@ DUCK_FACTOR = 0.3
 MIN_LEVEL = 0.01
 # Seconds after which the volume returns even if the satellite still listens.
 MAX_LISTENING = 60
+# The same for further players, which stay low until the response has ended.
+MAX_HOLD = 300
 # Seconds for one action.
 ACTION_TIMEOUT = 10
 # Seconds until the player has to report the old volume, and how often it is set.
@@ -141,11 +148,13 @@ class PlayerDucking:
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._async_hass_stops)
 
     @callback
-    def async_start(self, entry_id: str, use_clip: bool = False) -> None:
+    def async_start(
+        self, entry_id: str, use_clip: bool = False, limit: float | None = None
+    ) -> None:
         """Lower the music, because the satellite of this entry listens."""
         self._async_forget(entry_id)
         self._listening[entry_id] = self._hass.loop.call_later(
-            MAX_LISTENING, self.async_stop, entry_id
+            MAX_LISTENING if limit is None else limit, self.async_stop, entry_id
         )
         self._requested = True
         self._use_clip = use_clip
@@ -167,13 +176,13 @@ class PlayerDucking:
             and self._hass.loop.time() - self._restored_at <= COMMAND_WINDOW
         ):
             lowered = self._last
-        # While somebody listens, the music has to stay low.
-        if (
-            lowered is None
-            or self._listening
-            or command.command_id == self._last_command_id
-        ):
+        if lowered is None or command.command_id == self._last_command_id:
             return
+        # Whoever addresses the player wants to hear the result: it no longer stays
+        # low until the end of the response (further players, N4b).
+        for entry_id in list(self._listening):
+            self._async_forget(entry_id)
+        self._requested = False
         self._last_command_id = command.command_id
         self._repeat = _Repeat(lowered, command)
         self._async_update()
@@ -472,41 +481,59 @@ def async_duck_while_listening(
     entry: ConfigEntry,
     satellite: str,
     players: list[str],
-    get_players: Callable[[], list[str]],
+    get_players: Callable[[], list[tuple[str, bool]]],
     use_clip: bool = False,
 ) -> None:
     """Lower players whenever the satellite listens, until the entry is unloaded.
 
-    The function returns which of the players to lower for this question. With the
-    clip, Sonos lowers the music itself, if its cancel button is enabled.
+    The function returns which of the players to lower for this question, each with
+    whether it stays low until the response has ended. The output player returns at
+    once, because its volume matters for the response. Further players, such as a
+    TV, stay low until the satellite rests again (N4b). With the clip, Sonos lowers
+    the music itself, if its cancel button is enabled.
     """
     lowered: list[PlayerDucking] = []
+    held: list[PlayerDucking] = []
 
     @callback
-    def _async_stop() -> None:
-        for ducking in lowered:
+    def _async_stop(duckings: list[PlayerDucking]) -> None:
+        for ducking in duckings:
             ducking.async_stop(entry.entry_id)
-        lowered.clear()
+        duckings.clear()
+
+    @callback
+    def _async_stop_all() -> None:
+        _async_stop(lowered)
+        _async_stop(held)
 
     @callback
     def _async_changed(event: Event[EventStateChangedData]) -> None:
         new, old = event.data["new_state"], event.data["old_state"]
-        if new is None or new.state != STATE_LISTENING:
-            _async_stop()
+        if new is None or new.state in RESTING_STATES:
+            _async_stop_all()
+        elif new.state != STATE_LISTENING:
+            _async_stop(lowered)
         elif old is None or old.state != STATE_LISTENING:
-            _async_stop()
+            _async_stop(lowered)
             chosen: list[str] = []
-            for player in get_players():
+            # A follow-up question keeps the held players low instead of
+            # restoring them for a moment.
+            still_held = list(held)
+            held.clear()
+            for player, hold in get_players():
                 # The same speaker can have two entities. The second one would take
                 # the lowered volume for the old one.
                 if any(async_is_same_speaker(hass, player, p) for p in chosen):
                     continue
                 chosen.append(player)
                 ducking = async_get_ducking(hass, player)
-                lowered.append(ducking)
-                ducking.async_start(entry.entry_id, use_clip)
+                (held if hold else lowered).append(ducking)
+                ducking.async_start(
+                    entry.entry_id, use_clip, MAX_HOLD if hold else None
+                )
+            _async_stop([d for d in still_held if d not in held])
 
-    entry.async_on_unload(_async_stop)
+    entry.async_on_unload(_async_stop_all)
     entry.async_on_unload(
         async_track_state_change_event(hass, satellite, _async_changed)
     )

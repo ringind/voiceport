@@ -4,15 +4,11 @@ from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_IDLE, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import CONF_MEDIA_PLAYER, CONF_MORE_PLAYERS, CONF_SELECTED_PLAYER
-from .ducking import STATE_LISTENING
-
-# States of the satellite in which no question is open.
-RESTING_STATES = frozenset({STATE_IDLE, STATE_UNAVAILABLE, STATE_UNKNOWN})
+from .ducking import RESTING_STATES, STATE_LISTENING
 
 
 def get_players(options: Mapping[str, Any]) -> list[str]:

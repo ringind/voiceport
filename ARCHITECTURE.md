@@ -170,7 +170,7 @@ A new player with announcements of its own needs an adapter in `announce.py`, an
 - **Level:** 30% of the current volume, at least 1%.
 - **Shared per player:** The music stays low as long as one of the Voice PEs listens. Otherwise a second one would take the lowered volume for the original.
 - **Never during a response:** Lowering needs the same lock as the queue.
-- **Further players (option):** each with its own instance, so a TV that does not react never delays the response. They return to their volume when listening ends, not only after the response.
+- **Further players (option):** each with its own instance, so a TV that does not react never delays the response. They stay low until the satellite rests again, that is after the response, at most 5 minutes. A follow-up question keeps them low. A volume command for one of them ends that early and applies to its old volume.
 - **Before the response:** The old volume is set first. For Sonos it is enough that the player has accepted it, because the announcement has its own volume. For all others, including Music Assistant, Squeezebox and ESPHome, VoicePort waits until HA reports the old volume, at most 10 s.
 - **Not applied** if nothing is playing, the player is muted, is an HA group, only has an assumed state, or its volume is unknown or cannot be set.
 - **User changes** to the volume or mute while listening are kept.

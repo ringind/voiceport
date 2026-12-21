@@ -1,6 +1,10 @@
 # Changelog
 The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
 
+## 0.11.1 (pre-release, 2026-12-21)
+Firmware: no need to flash again. Contains everything from the pre-release 0.11.0, tested on the device except for the change below.
+- **Further players stay quieter until the response has ended,** for example the TV. Until now they returned to their volume after 2 to 4 seconds, when listening ended, which was hardly audible. A command such as "TV louder" starts from their old volume.
+
 ## 0.11.0 (pre-release, 2026-12-20)
 Firmware: no need to flash again. What is new has been tested on a computer, not yet on the device.
 - **Voice PE speaks if the player fails:** If the player is unavailable or cannot play a response right now, the Voice PE speaks it itself, also in existing entries. Until now the response was skipped. You can turn this off in the options. [Limits](README.md#limits)

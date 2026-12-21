@@ -1,6 +1,10 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
+## 0.11.1 (Vorabversion, 2026-12-21)
+Firmware: neu flashen nicht nötig. Enthält alles aus der Vorabversion 0.11.0, am Gerät geprüft bis auf die Änderung unten.
+- **Weitere Player bleiben leiser, bis die Antwort zu Ende ist,** zum Beispiel der Fernseher. Bisher kehrten sie nach 2 bis 4 Sekunden zu ihrer Lautstärke zurück, wenn das Zuhören endete, was kaum zu hören war. Ein Befehl wie „Fernseher lauter“ geht von ihrer alten Lautstärke aus.
+
 ## 0.11.0 (Vorabversion, 2026-12-20)
 Firmware: neu flashen nicht nötig. Das Neue ist am Rechner geprüft, noch nicht am Gerät.
 - **Voice PE spricht, wenn der Player ausfällt:** Ist der Player nicht verfügbar oder kann er gerade keine Antwort abspielen, spricht der Voice PE sie selbst, auch bei bestehenden Einträgen. Bisher entfiel die Antwort. Das lässt sich in den Optionen abschalten. [Grenzen](../../README.de.md#grenzen)

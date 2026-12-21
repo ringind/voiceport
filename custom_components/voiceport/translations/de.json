@@ -141,7 +141,7 @@
           "more_media_players": "Weitere Player zum Umschalten",
           "voice_pe_fallback": "Voice PE spricht, wenn der Player ausfällt",
           "duck_music": "Musik beim Zuhören leiser stellen",
-          "duck_media_players": "Diese Player beim Zuhören auch leiser stellen",
+          "duck_media_players": "Diese Player bei einer Frage auch leiser stellen",
           "duck_with_announcement": "Sonos die Musik selbst leiser machen lassen",
           "not_understood": "Wenn kein Befehl erkannt wurde",
           "confirmation": "Nach einem ausgeführten Befehl"
@@ -151,7 +151,7 @@
           "more_media_players": "Optional. Ab einem weiteren Player bekommt das Gerät des Voice PE die Entität „Ausgabe-Player“, mit der du oder eine Automation zwischen diesen Playern umschaltet.",
           "voice_pe_fallback": "Ist der Mediaplayer nicht verfügbar oder kann er gerade keine Antwort abspielen, spricht der Voice PE sie selbst, in seiner eigenen Lautstärke.",
           "duck_music": "Senkt laufende Musik auf diesem Mediaplayer, solange der Voice PE zuhört. Danach gilt wieder die alte Lautstärke.",
-          "duck_media_players": "Optional, zum Beispiel der Fernseher. Sie werden leiser, solange der Voice PE zuhört, unabhängig von der Option darüber. Geht nur, wenn Home Assistant ihre Lautstärke kennt und einstellen kann.",
+          "duck_media_players": "Optional, zum Beispiel der Fernseher. Sie werden leiser, sobald der Voice PE zuhört, und bleiben es, bis die Antwort zu Ende ist, unabhängig von der Option darüber. Geht nur, wenn Home Assistant ihre Lautstärke kennt und einstellen kann.",
           "duck_with_announcement": "Nur für Sonos, als Versuch. Spielt Stille als Ansage ab, die Lautstärke bleibt dabei unberührt. Braucht die Taste „Durchsage abbrechen“ des Lautsprechers. Sonst ändert VoicePort die Lautstärke.",
           "not_understood": "Gilt, wenn Home Assistant selbst antwortet und kein Satz gepasst hat, zum Beispiel nach einer Fehlauslösung. Antworten eines Sprachmodells werden immer gesprochen.",
           "confirmation": "Gilt für Befehle, die Home Assistant selbst ausführt, zum Beispiel Licht einschalten. Antworten auf Fragen werden immer gesprochen."

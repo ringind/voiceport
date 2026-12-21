@@ -170,7 +170,7 @@ Im Code heißt das „Ducking“: Die Musik wird leiser, während der Voice PE z
 - **Pegel:** 30 % der aktuellen Lautstärke, mindestens 1 %.
 - **Je Player gemeinsam:** Die Musik bleibt leise, solange einer der Voice PE zuhört. Sonst hielte ein zweiter die abgesenkte Lautstärke für die ursprüngliche.
 - **Nie während einer Antwort:** Das Leiserstellen braucht dieselbe Sperre wie die Warteschlange.
-- **Weitere Player (Option):** jeder mit eigener Instanz, damit ein Fernseher, der nicht reagiert, nie die Antwort verzögert. Sie kehren zu ihrer Lautstärke zurück, wenn das Zuhören endet, nicht erst nach der Antwort.
+- **Weitere Player (Option):** jeder mit eigener Instanz, damit ein Fernseher, der nicht reagiert, nie die Antwort verzögert. Sie bleiben leise, bis der Satellit wieder ruht, also nach der Antwort, höchstens 5 Minuten. Eine Rückfrage lässt sie leise. Ein Lautstärkebefehl für einen von ihnen beendet das vorher und gilt für seine alte Lautstärke.
 - **Vor der Antwort:** Zuerst wird die alte Lautstärke gesetzt. Bei Sonos genügt, dass der Player sie angenommen hat, weil die Ansage eine eigene Lautstärke hat. Bei allen anderen, auch Music Assistant, Squeezebox und ESPHome, wartet VoicePort, bis HA die alte Lautstärke meldet, höchstens 10 s.
 - **Entfällt**, wenn nichts läuft, der Player stumm oder eine HA-Gruppe ist, nur einen angenommenen Zustand hat oder seine Lautstärke unbekannt oder nicht einstellbar ist.
 - **Eingriffe des Benutzers** in Lautstärke oder Stummschaltung während des Zuhörens bleiben erhalten.

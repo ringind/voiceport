@@ -706,7 +706,8 @@ Sources: [Include default repositories](https://www.hacs.xyz/docs/publish/includ
 - **Location:** option `duck_media_players`, independent of `duck_music`. Same code per player as for the output player, so restoring, user changes and several Voice PEs work the same way.
 - **State `on`:** also counts as audible, because many TVs report nothing else.
 - **Same speaker twice:** If two entities belong to one speaker (`async_is_same_speaker`), only the first one is lowered. Otherwise the second one would take the lowered volume for the old one.
-- **Only while listening:** During the response they are back at their volume. A command such as "TV quieter" would otherwise meet the lowered volume.
+- **Until the end of the response (N4b, Daniel, 2026-12-21):** Only while listening was too short: on the device the Sonos speaker got its old volume back after 2 to 4 seconds and did not even report the lowered one. Now they stay low until the satellite is `idle`, `unavailable` or `unknown`, at most 5 minutes (`MAX_HOLD`). The output player still returns when listening ends, because its volume matters for the response.
+- **Volume commands:** A command such as "TV quieter" during the question meets the lowered volume. VoicePort then ends the lowering of this player and applies the command to its old volume (`async_repeat`), the same as for the output player. Also if another satellite is listening at that moment.
 - **Limit:** After a crash of HA while listening, all lowered players stay quiet (Z2 in [improvements.md](improvements.md)).
 
 ## Test output (N5, 2026-12-20)
@@ -722,4 +723,14 @@ Option `voice_pe_fallback`, on by default, also for entries without a stored val
 - **Stop:** The stop action of HA only reaches the media pipeline. A new announcement replaces the running one, so 0.2 s of silence (`pause.wav`) ends it.
 - **End:** calculated from the length plus 1 s, as for Sonos. Only then `finished` follows, and after a question the device listens again.
 - **Several Voice PEs:** With a failed player, the same announcement is heard on each of them. If the player of the Voice PE is speaking for another one, the response is skipped instead of waiting, which could block both.
-- **Open:** everything on the device, above all the volume, the stop and whether the follow-up question starts cleanly.
+- **Open:** nothing beyond the [device test of 0.11.0](#device-test-of-0110-2026-12-21).
+
+## Device test of 0.11.0 (2026-12-21)
+Pre-release 0.11.0 through the Marketplace, HA 2026.12.2, one Voice PE, Sonos One "C Büro 2" as the output player, Sonos Port "C Büro" as the second one. Daniel listened and reported each case as OK or not, details from the logbook and the history of HA.
+
+| Case | Result |
+| --- | --- |
+| Button "Test output" (N5) | OK, test sound on the selected player |
+| Voice PE as the fallback (N2) | OK: with the player unavailable the Voice PE answered, at a suitable volume. Stop by button and by "Stop" and the follow-up question worked |
+| Switching the output player (N3) | OK. The entity takes precedence over the field in the options until it is switched again or the field is changed. That once looked like an error during the test, but it is as intended |
+| Further player while listening (N4) | Not audible. VoicePort set 0.22 instead of 0.75 at each question and the old volume 2 to 4 s later, when listening ended. Sonos did not report the lowered volume. Changed to N4b, see [Further players while listening](#further-players-while-listening-n4-2026-12-20) |

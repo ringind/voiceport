@@ -1,5 +1,6 @@
 """Checks the entity "Output player" and further players that get quieter (N3, N4)."""
 
+import asyncio
 from typing import Any
 
 import pytest
@@ -11,6 +12,7 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry, setup_test_component_platform
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components.voiceport import ducking
 from custom_components.voiceport.const import DOMAIN
 
 from test_ducking import (
@@ -28,6 +30,10 @@ from test_restore import (
     short_limits as short_limits,  # noqa: PLC0414
 )
 from test_speech import SPEECH
+from test_volume_command import (
+    _quieter,
+    chat_log as chat_log,  # noqa: PLC0414
+)
 
 OTHER = "media_player.bad"
 BOTH = {"more_media_players": [OTHER], "speech_volume": 45}
@@ -212,21 +218,74 @@ async def test_further_player_gets_quieter(
     state: S,
     duck_music: bool,
 ) -> None:
-    """Acceptance: the TV is quieter while listening, also if it only reports "on"."""
+    """Acceptance: the TV stays quieter until the response has ended (N4b).
+
+    Also if it only reports "on". The output player returns at once.
+    """
     kitchen, tv = players
     tv.change(state=state)
     satellite = await _add(hass, duck_music=duck_music, duck_media_players=[OTHER])
     await satellite.settle("listening")
     assert tv.calls == [LOW]
     assert kitchen.calls == ([LOW] if duck_music else [])
-    # The choice of the user stays.
     await satellite.settle("processing")
+    assert kitchen.calls == ([LOW, OLD] if duck_music else [])
+    await satellite.settle("responding")
+    assert tv.calls == [LOW]
+    await satellite.settle("idle")
     assert tv.calls == [LOW, OLD]
+    # The choice of the user stays.
     await satellite.settle("listening")
     tv.change(volume_level=0.5)
     await satellite.settle("idle")
     assert hass.states.get(OTHER).attributes["volume_level"] == 0.5
     assert hass.states.get(PLAYER).attributes["volume_level"] == 0.22
+
+
+async def test_further_player_follow_up(
+    hass: HomeAssistant, players: tuple[FakePlayer, FakePlayer]
+) -> None:
+    """A follow-up question keeps the TV low, without a jump to its volume."""
+    _, tv = players
+    satellite = await _add(hass, duck_media_players=[OTHER])
+    for state in ("listening", "processing", "responding", "listening"):
+        await satellite.settle(state)
+    assert tv.calls == [LOW]
+    await satellite.settle("unavailable")
+    assert tv.calls == [LOW, OLD]
+
+
+async def test_further_player_command(
+    hass: HomeAssistant, players: tuple[FakePlayer, FakePlayer]
+) -> None:
+    """Acceptance: "TV 10 % quieter" applies to its old volume, and it stays there."""
+    _, tv = players
+    satellite = await _add(hass, duck_media_players=[OTHER])
+    await satellite.settle("listening")
+    await satellite.settle("processing")
+    # What Home Assistant does with the lowered volume.
+    tv.change(volume_level=0)
+    _quieter(target=OTHER)
+    await satellite.settle("responding")
+    assert hass.states.get(OTHER).attributes["volume_level"] == 0.12
+    await satellite.settle("idle")
+    assert hass.states.get(OTHER).attributes["volume_level"] == 0.12
+
+
+async def test_further_player_time_limit(
+    hass: HomeAssistant,
+    players: tuple[FakePlayer, FakePlayer],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """If the satellite never rests again, the TV still returns."""
+    monkeypatch.setattr(ducking, "MAX_HOLD", 0.05)
+    _, tv = players
+    satellite = await _add(hass, duck_media_players=[OTHER])
+    await satellite.settle("listening")
+    await satellite.settle("responding")
+    await asyncio.sleep(0.1)
+    await satellite.settle()
+    assert tv.calls == [LOW, OLD]
 
 
 async def test_further_player_fails(

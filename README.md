@@ -31,7 +31,7 @@ Your Voice PE listens. The Home Assistant media player of your choice answers.
 - Long responses start while the assistant is still writing, as with the original.
 - **Wake word and question without a pause:** Works if "Next-generation voice" is on in Home Assistant ([step 5](#5-select-wake-words-and-test-the-response)). There is then no wake sound, and only the light shows that the Voice PE is listening.
 - VoicePort lowers playing music to 30% of its volume while the Voice PE listens, so that it understands you better. The old volume is back before the response. You can turn this off in the options.
-- **The TV gets quieter too, if you like:** Under **Also lower these players while listening** you select further players. They get quieter while the Voice PE listens, and their old volume returns as soon as you have finished speaking.
+- **The TV gets quieter too, if you like:** Under **Also lower these players during a question** you select further players. They get quieter as soon as the Voice PE listens, and their old volume returns when the response has ended. If you change their volume by voice, for example "TV louder", that starts from their old volume.
 - **"Quieter" while music plays** applies to the volume you had before you spoke, not to the lowered one.
 - **Several Voice PEs, one player:** If the same announcement goes to several Voice PEs with the same player within 5 seconds, it is heard once. It also ends on all of them if you stop it.
 - **If the player fails,** the Voice PE speaks the response itself, see [Limits](#limits). You can turn this off in the options with **Voice PE speaks if the player fails**. Then the response is skipped, and the LED ring lights up red for about 1 second.
