@@ -22,7 +22,7 @@ Every night, CI (`.github/workflows/beta.yml`) runs the tests with the newest ve
 
 ```sh
 uv venv --python 3.14 .venv-beta
-uv pip install --python .venv-beta "pytest-homeassistant>=0b0" "homeassistant>=0b0" pytest-cov
+uv pip install --python .venv-beta "pytest-homeassistant[bluetooth]>=0b0" "homeassistant>=0b0" pytest-cov
 .venv-beta/bin/python -m pytest --deselect tests/test_environment.py::test_pinned_version
 ```
 

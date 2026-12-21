@@ -685,6 +685,7 @@ Sources: [Include default repositories](https://www.hacs.xyz/docs/publish/includ
 ## CI: beta of Home Assistant (T1, 2026-12-20)
 - **Location:** `.github/workflows/beta.yml`, daily at 05:23 UTC and by hand, commands as in `tests/README.md`. Runs on GitHub only once it is on the main branch.
 - **Version:** The newest one on PyPI. `>=0b0` allows pre-releases for these two packages only. Checked with the state of PyPI shortly before 2026.12.0 (`--exclude-newer`): 2026.12.0b7 is chosen, all other packages are stable. Between the betas, the newest stable version runs.
+- **Extra `bluetooth` (2026-12-21):** The first scheduled run failed in every test: habluetooth 10.0.1 has no `recover_adapter` any more, which the bluetooth fixture of `pytest-homeassistant` patches. Without the extra nothing pins habluetooth, so the newest one came in. The extra pins the versions HA itself uses (2026.12.3: habluetooth 7.2.1). With it all 828 tests pass on the computer.
 - **Blocks nothing:** no run on a push, pull request or release. If it fails, GitHub sends an email.
 - **Internals:** The tests for `rules.py` and `volume_command.py` use fakes and would not notice a change in HA. `tests/test_ha_internals.py` therefore looks for the names they read in the source of HA, as `test_method_of_home_assistant` already does for `wake_words.py`. It notices renamed or removed names, not a changed meaning.
 - **Evidence:** On 2026-12-20 all tests pass on the computer with 2026.12.3, apart from the one for the pinned version, which is left out. Not yet run on GitHub.
