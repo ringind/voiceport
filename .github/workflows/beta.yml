@@ -26,5 +26,5 @@ jobs:
       # Word for word as in tests/README.md, checked in tests/test_workflows.py.
       - run: |
           uv venv --python 3.14 .venv-beta
-          uv pip install --python .venv-beta "pytest-homeassistant>=0b0" "homeassistant>=0b0" pytest-cov
+          uv pip install --python .venv-beta "pytest-homeassistant[bluetooth]>=0b0" "homeassistant>=0b0" pytest-cov
           .venv-beta/bin/python -m pytest --deselect tests/test_environment.py::test_pinned_version
