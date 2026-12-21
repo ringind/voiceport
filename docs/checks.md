@@ -734,3 +734,5 @@ Pre-release 0.11.0 through the Marketplace, HA 2026.12.2, one Voice PE, Sonos On
 | Voice PE as the fallback (N2) | OK: with the player unavailable the Voice PE answered, at a suitable volume. Stop by button and by "Stop" and the follow-up question worked |
 | Switching the output player (N3) | OK. The entity takes precedence over the field in the options until it is switched again or the field is changed. That once looked like an error during the test, but it is as intended |
 | Further player while listening (N4) | Not audible. VoicePort set 0.22 instead of 0.75 at each question and the old volume 2 to 4 s later, when listening ended. Sonos did not report the lowered volume. Changed to N4b, see [Further players while listening](#further-players-while-listening-n4-2026-12-20) |
+
+After the change to N4b, 0.11.1 on the same setup: "C Büro" went from 0.75 to 0.22 when listening started and back at the moment the satellite was `idle`, both times 35 to 40 s later, after the response. Daniel heard it as intended. Not tested: a follow-up question and "C Büro louder" during the question.

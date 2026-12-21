@@ -734,3 +734,5 @@ Vorabversion 0.11.0 über den Marketplace, HA 2026.12.2, ein Voice PE, Sonos One
 | Voice PE als Ersatz (N2) | OK: Bei nicht verfügbarem Player antwortete der Voice PE, in passender Lautstärke. Stopp per Taste und per „Stop“ und die Rückfrage gingen |
 | Ausgabe-Player umschalten (N3) | OK. Die Entität geht dem Feld in den Optionen vor, bis sie wieder umgeschaltet oder das Feld geändert wird. Das sah im Test einmal wie ein Fehler aus, ist aber so gewollt |
 | Weiterer Player beim Zuhören (N4) | Nicht hörbar. VoicePort setzte bei jeder Frage 0,22 statt 0,75 und 2 bis 4 s später, als das Zuhören endete, wieder die alte Lautstärke. Sonos meldete die gesenkte nicht. Geändert zu N4b, siehe [Weitere Player beim Zuhören](#weitere-player-beim-zuhören-n4-2026-12-20) |
+
+Nach der Änderung zu N4b, 0.11.1 im selben Aufbau: „C Büro“ ging zu Beginn des Zuhörens von 0,75 auf 0,22 und erst in dem Moment zurück, in dem der Satellit `idle` war, beide Male 35 bis 40 s später, nach der Antwort. Daniel hörte es wie gewollt. Nicht geprüft: eine Rückfrage und „C Büro lauter“ während der Frage.

@@ -15,7 +15,7 @@ Benefit, effort and risk: high, medium or low. Effort in cards, one card is one 
 | D6 | **Firmware updates through Home Assistant:** own `update` entity that reads the manifest of the installer page | F, R | medium to high, no USB cable needed | medium, 1 to 2 cards | medium, a faulty image reaches all devices |
 | T5 | **Test the rest of 0.10 on the device:** lowering by announcement with a directly selected Sonos speaker (time until the silence ends), the one-click button, the same announcement on several devices. The rest is [checked](checks.md#device-test-of-0100-2026-12-20-from-1929) | – | medium, only tested on a computer | low, 1 card with Daniel | low |
 | T4 | **Real test with another type of player,** for example a DLNA device, Squeezebox or ESPHome. So far Sonos, directly and through Music Assistant | – | medium | low, with Daniel | low |
-| T6 | **Test the rest of 0.11 on the device:** lowering a further player until the end of the response (N4b), with a follow-up question and with "TV quieter". The rest is [checked](checks.md#device-test-of-0110-2026-12-21) | – | high, before a stable release | low, 1 card with Daniel | low |
+| T6 | **Test the rest of 0.11 on the device:** a further player with a follow-up question and with "TV quieter" (N4b). The rest is [checked](checks.md#device-test-of-0110-2026-12-21) | – | high, before a stable release | low, 1 card with Daniel | low |
 
 The [comparison with hass-tts-relay](comparison_hass_tts_relay.md) (R1 to R10) is implemented, see [checks.md](checks.md#comparison-with-hass-tts-relay-r1-to-r10-2026-12-20). R11, a mode without our firmware, is not implemented (Daniel, 2026-12-20).
 

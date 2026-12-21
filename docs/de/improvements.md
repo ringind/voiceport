@@ -15,7 +15,7 @@ Nutzen, Aufwand und Risiko: hoch, mittel oder niedrig. Aufwand in Karten, eine K
 | D6 | **Firmware-Updates über Home Assistant:** eigene `update`-Entität, die das Manifest der Installer-Seite liest | F, R | mittel bis hoch, kein USB-Kabel nötig | mittel, 1 bis 2 Karten | mittel, ein fehlerhaftes Abbild erreicht alle Geräte |
 | T5 | **Rest von 0.10 am Gerät prüfen:** Absenken per Ansage mit einem direkt gewählten Sonos-Lautsprecher (Zeit bis zum Ende der Stille), die Taste per Klick, dieselbe Ansage auf mehreren Geräten. Der Rest ist [geprüft](checks.md#gerätetest-von-0100-2026-12-20-ab-1929) | – | mittel, nur am Rechner geprüft | niedrig, 1 Karte mit Daniel | niedrig |
 | T4 | **Echter Test mit einem anderen Player-Typ,** zum Beispiel einem DLNA-Gerät, Squeezebox oder ESPHome. Bisher Sonos, direkt und über Music Assistant | – | mittel | niedrig, mit Daniel | niedrig |
-| T6 | **Rest von 0.11 am Gerät prüfen:** einen weiteren Player bis zum Ende der Antwort leiser stellen (N4b), mit Rückfrage und mit „Fernseher leiser“. Der Rest ist [geprüft](checks.md#gerätetest-von-0110-2026-12-21) | – | hoch, vor einer stabilen Version | niedrig, 1 Karte mit Daniel | niedrig |
+| T6 | **Rest von 0.11 am Gerät prüfen:** ein weiterer Player bei einer Rückfrage und mit „Fernseher leiser“ (N4b). Der Rest ist [geprüft](checks.md#gerätetest-von-0110-2026-12-21) | – | hoch, vor einer stabilen Version | niedrig, 1 Karte mit Daniel | niedrig |
 
 Der [Vergleich mit hass-tts-relay](comparison_hass_tts_relay.md) (R1 bis R10) ist umgesetzt, siehe [checks.md](checks.md#vergleich-mit-hass-tts-relay-r1-bis-r10-2026-12-20). R11, ein Modus ohne unsere Firmware, wird nicht umgesetzt (Daniel, 2026-12-20).
 
