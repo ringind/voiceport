@@ -17,12 +17,22 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.start import async_at_started
 
 from .announce import async_get_cancel_button
-from .const import CONF_MEDIA_PLAYER, DOMAIN
+from .const import (
+    CONF_DUCK_PLAYERS,
+    CONF_MEDIA_PLAYER,
+    CONF_MORE_PLAYERS,
+    CONF_SELECTED_PLAYER,
+    DOMAIN,
+)
 from .player_state import async_capture_player
 from .strategy import UNDECIDED, UNSUPPORTED, SkipReason, check_player
 
 if TYPE_CHECKING:
     from . import VoicePortConfigEntry
+
+# Options with the entity ID of a player, and with a list of them.
+PLAYER_KEYS = (CONF_MEDIA_PLAYER, CONF_SELECTED_PLAYER)
+PLAYER_LIST_KEYS = (CONF_MORE_PLAYERS, CONF_DUCK_PLAYERS)
 
 
 @callback
@@ -96,24 +106,27 @@ def async_delete_cancel_issue(hass: HomeAssistant, entry_id: str) -> None:
 
 @callback
 def async_watch_cancel_button(
-    hass: HomeAssistant, entry: VoicePortConfigEntry, player: str | None
+    hass: HomeAssistant, entry: VoicePortConfigEntry, players: list[str]
 ) -> None:
     """Offer to enable the button that a stop on Sonos needs.
 
-    The issue is not deleted on unload. Otherwise one that the user ignored would
-    return with every reload.
+    With several players one button after the other. The issue is not deleted on
+    unload. Otherwise one that the user ignored would return with every reload.
     """
 
     @callback
     def _async_check(
         _event: Event[er.EventEntityRegistryUpdatedData] | None = None,
     ) -> None:
-        button = async_get_cancel_button(hass, player) if player is not None else None
-        # A button that the user disabled stays as it is.
-        if (
-            button is None
-            or button.disabled_by is not er.RegistryEntryDisabler.INTEGRATION
-        ):
+        for player in players:
+            button = async_get_cancel_button(hass, player)
+            # A button that the user disabled stays as it is.
+            if (
+                button is not None
+                and button.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+            ):
+                break
+        else:
             async_delete_cancel_issue(hass, entry.entry_id)
             return
         ir.async_create_issue(
@@ -128,14 +141,41 @@ def async_watch_cancel_button(
         )
 
     _async_check()
-    if player is None:
-        return
-    if (button := async_get_cancel_button(hass, player)) is not None:
-        entry.async_on_unload(
-            async_track_entity_registry_updated_event(
-                hass, button.entity_id, _async_check
+    for player in players:
+        if (button := async_get_cancel_button(hass, player)) is not None:
+            entry.async_on_unload(
+                async_track_entity_registry_updated_event(
+                    hass, button.entity_id, _async_check
+                )
             )
-        )
+
+
+@callback
+def async_follow_rename(
+    hass: HomeAssistant, entry: VoicePortConfigEntry, entity_id: str
+) -> None:
+    """Replace the player everywhere in the options when its entity ID changes."""
+
+    @callback
+    def _async_updated(event: Event[er.EventEntityRegistryUpdatedData]) -> None:
+        if event.data["action"] != "update" or "entity_id" not in event.data["changes"]:
+            return
+        new_id = event.data["entity_id"]
+        options = dict(entry.options)
+        for key in PLAYER_KEYS:
+            if options.get(key) == entity_id:
+                options[key] = new_id
+        for key in PLAYER_LIST_KEYS:
+            if key in options:
+                options[key] = [
+                    new_id if player == entity_id else player for player in options[key]
+                ]
+        hass.config_entries.async_update_entry(entry, options=options)
+        hass.config_entries.async_schedule_reload(entry.entry_id)
+
+    entry.async_on_unload(
+        async_track_entity_registry_updated_event(hass, entity_id, _async_updated)
+    )
 
 
 @callback
@@ -144,6 +184,8 @@ def async_watch_target(
 ) -> None:
     """Report a missing media player as a repair issue and follow renames."""
     issue_id = f"media_player_missing_{entry.entry_id}"
+    if entity_id != entry.options.get(CONF_MEDIA_PLAYER):
+        issue_id += f"_{entity_id}"
 
     @callback
     def _async_check(_hass: HomeAssistant | None = None) -> None:
@@ -167,20 +209,16 @@ def async_watch_target(
     def _async_registry_updated(
         event: Event[er.EventEntityRegistryUpdatedData],
     ) -> None:
-        if event.data["action"] == "update" and "entity_id" in event.data["changes"]:
-            hass.config_entries.async_update_entry(
-                entry,
-                options={**entry.options, CONF_MEDIA_PLAYER: event.data["entity_id"]},
-            )
-            hass.config_entries.async_schedule_reload(entry.entry_id)
-            return
-        _async_check()
+        # A rename reloads the entry instead.
+        if event.data["action"] != "update" or "entity_id" not in event.data["changes"]:
+            _async_check()
 
     @callback
     def _async_state_changed(event: Event[EventStateChangedData]) -> None:
         if event.data["old_state"] is None or event.data["new_state"] is None:
             _async_check()
 
+    async_follow_rename(hass, entry, entity_id)
     entry.async_on_unload(
         async_track_entity_registry_updated_event(
             hass, entity_id, _async_registry_updated

@@ -36,17 +36,19 @@ One config entry per Voice PE, identified by its MAC address. The player, the sp
 
 | Area | Modules | Task |
 | --- | --- | --- |
-| Setup | `__init__.py`, `config_flow.py`, `satellite.py`, `number.py` | Connects all parts, finds the Voice PE in the registries, provides the "Speech volume" entity |
+| Setup | `__init__.py`, `config_flow.py`, `satellite.py`, `number.py`, `select.py`, `button.py` | Connects all parts, finds the Voice PE in the registries, provides the entities |
+| Output player | `selection.py` | Keeps the player from the question to the end of the response, even if an automation switches it |
 | Input | `incoming.py` | Accepts the two events of its own device and checks ID and URL |
 | Order | `queue.py` | One response at a time per player, recognizes duplicates, sends exactly one final report |
 | Decision | `player_state.py`, `strategy.py` | Captures the player and decides whether and how it may be interrupted |
 | Playback | `speech.py`, `announce.py`, `output.py`, `playback.py`, `duration.py` | Runs a response, controls the player, detects start and end |
 | Return | `restore.py`, `user_change.py` | Undoes its own changes and keeps those of the user |
-| Listening | `ducking.py` | Lowers music while the Voice PE listens |
+| Listening | `ducking.py` | Lowers the output player and further selected players while the Voice PE listens |
 | Volume commands | `volume_command.py` | Applies "quieter" and similar commands to the old volume if they met the lowered one |
 | Response rules | `rules.py`, `sounds.py` | Decides whether a response is spoken, replaced by a sound or left out, and serves the sounds |
 | Several devices | `repeats.py` | Plays the same announcement to several Voice PEs with one player once |
 | Automations | `services.py` | Action `voiceport.stop` |
+| Setup help | `output_check.py` | Plays a test sound like a response and gives the reason if it fails |
 | Feedback | `status.py`, `target.py`, `repairs.py`, `diagnostics.py` | Status to the device, repair messages, also fixable ones, diagnostics |
 | Compatibility | `wake_words.py` | Fills the wake word fields for firmware that does not report announcements. Otherwise it does nothing |
 
@@ -126,14 +128,14 @@ sequenceDiagram
 Details: [audio path](firmware/audio.md#announcements-card-41-2026-12-20).
 
 ## Player backends
-`check_player` in `strategy.py` is a function without side effects. It decides from the state of the player and the speech volume. When in doubt, the response is skipped and the player stays untouched.
+`check_player` in `strategy.py` is a function without side effects. It decides from the state of the player and the speech volume. When in doubt, the player stays untouched, and the Voice PE speaks the response itself (option `voice_pe_fallback`, on by default).
 
 | Strategy | When | What happens |
 | --- | --- | --- |
 | `ANNOUNCE` | Sonos, Music Assistant and Squeezebox, if the player supports announcements. ESPHome, if media is active and announcements have their own pipeline | The player speaks at its own volume (ESPHome: at that of the media) and continues the music itself |
 | `PLAY` | Other players, nothing is playing | Set the volume, play, restore the volume |
 | `RESTORE` | Other players with simple audio that can be started again | Pause, set the volume, play, then start the old media again at its position |
-| Skip | Everything else, for example a possible queue, paused media, groups or an assumed state | No action on the player, `error` to the device |
+| Skip | Everything else, for example a possible queue, paused media, groups or an assumed state | No action on the player. The Voice PE speaks itself, or `error` goes to the device |
 
 ### Sonos
 - **Playback:** `media_player.play_media` with `announce: true` and the volume in `extra`. Sonos mixes the speech into the music.
@@ -168,6 +170,7 @@ A new player with announcements of its own needs an adapter in `announce.py`, an
 - **Level:** 30% of the current volume, at least 1%.
 - **Shared per player:** The music stays low as long as one of the Voice PEs listens. Otherwise a second one would take the lowered volume for the original.
 - **Never during a response:** Lowering needs the same lock as the queue.
+- **Further players (option):** each with its own instance, so a TV that does not react never delays the response. They stay low until the satellite rests again, that is after the response, at most 5 minutes. A follow-up question keeps them low. A volume command for one of them ends that early and applies to its old volume.
 - **Before the response:** The old volume is set first. For Sonos it is enough that the player has accepted it, because the announcement has its own volume. For all others, including Music Assistant, Squeezebox and ESPHome, VoicePort waits until HA reports the old volume, at most 10 s.
 - **Not applied** if nothing is playing, the player is muted, is an HA group, only has an assumed state, or its volume is unknown or cannot be set.
 - **User changes** to the volume or mute while listening are kept.
@@ -180,8 +183,8 @@ A new player with announcements of its own needs an adapter in `announce.py`, an
 | The device hands over the response, HA does not intercept it | Pipeline events only go to the satellite entity. Intercepting them would mean changing HA internals, and the internal speech has to be turned off in the firmware anyway |
 | Event to HA, action back to the device | An event needs no permission. Letting the device call actions would need an ESPHome option that is off by default |
 | Silent player instead of no player | ESPHome keeps its normal sequence. LED, follow-up questions, announcements and the report to HA work as in the original |
-| Better no response than a destroyed queue | HA can neither read nor restore the queue of a player |
-| No replacement through the internal speaker | Speech only comes from the selected player, also in case of an error. The red LED ring shows the error |
+| Better no response from the player than a destroyed queue | HA can neither read nor restore the queue of a player |
+| The internal speaker only replaces a failed player, can be turned off | Speech comes from the selected player. If that fails, the integration plays on the Voice PE itself, but only if the player has not received the response. Otherwise it could be heard twice |
 | Calculate the length instead of trusting the player | Many players do not report the end, or not distinguishably from a stop |
 | Exactly one final report, after the restoration | A follow-up question only opens the microphone when the player is free again |
 | Never log addresses | They contain an access token. The logs therefore only name the type of an error, not its message |

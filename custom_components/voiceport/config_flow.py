@@ -12,21 +12,29 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_DEVICE_ID, Platform
 from homeassistant.core import callback
-from homeassistant.helpers import device_registry as dr, entity_registry as er, selector
+from homeassistant.helpers import device_registry as dr, selector
 
 from .const import (
     CONF_CONFIRMATION,
     CONF_DUCK_ANNOUNCE,
     CONF_DUCK_MUSIC,
+    CONF_DUCK_PLAYERS,
+    CONF_FALLBACK,
     CONF_MEDIA_PLAYER,
+    CONF_MORE_PLAYERS,
     CONF_NOT_UNDERSTOOD,
+    CONF_SELECTED_PLAYER,
     DOMAIN,
     ESPHOME_DOMAIN,
     VOICE_PE_MANUFACTURER,
     VOICE_PE_MODEL,
 )
 from .rules import Reply
-from .satellite import async_find_satellite, async_get_satellite
+from .satellite import (
+    async_find_satellite,
+    async_get_own_players,
+    async_get_satellite,
+)
 from .target import async_target_exists, async_target_supported
 
 USER_SCHEMA = probatio.Schema(
@@ -120,31 +128,60 @@ class VoicePortOptionsFlow(OptionsFlowWithReload):
         """Let the user pick any media player except those of the Voice PE."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            # The player can disappear while the form is open.
-            player = user_input[CONF_MEDIA_PLAYER]
-            if not async_target_exists(self.hass, player):
-                errors[CONF_MEDIA_PLAYER] = "media_player_not_found"
-            elif not async_target_supported(self.hass, player):
-                errors[CONF_MEDIA_PLAYER] = "media_player_unsupported"
-            else:
-                return self.async_create_entry(
-                    data={**self.config_entry.options, **user_input}
-                )
+            # A player can disappear while the form is open.
+            for key, players in (
+                (CONF_MEDIA_PLAYER, [user_input[CONF_MEDIA_PLAYER]]),
+                (CONF_MORE_PLAYERS, user_input[CONF_MORE_PLAYERS]),
+            ):
+                if not all(async_target_exists(self.hass, p) for p in players):
+                    errors[key] = "media_player_not_found"
+                elif not all(async_target_supported(self.hass, p) for p in players):
+                    errors[key] = "media_player_unsupported"
+            if not errors:
+                options = {**self.config_entry.options, **user_input}
+                if options[CONF_MEDIA_PLAYER] != self.config_entry.options.get(
+                    CONF_MEDIA_PLAYER
+                ):
+                    # Who picks a new player here wants to hear it at once.
+                    options.pop(CONF_SELECTED_PLAYER, None)
+                return self.async_create_entry(data=options)
 
+        own_players = self._async_own_media_players()
         schema = probatio.Schema(
             {
                 probatio.Required(CONF_MEDIA_PLAYER): selector.EntitySelector(
                     selector.EntitySelectorConfig(
                         domain=Platform.MEDIA_PLAYER,
-                        exclude_entities=self._async_own_media_players(),
+                        exclude_entities=own_players,
                     )
                 ),
+                probatio.Optional(
+                    CONF_MORE_PLAYERS, default=list
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        domain=Platform.MEDIA_PLAYER,
+                        exclude_entities=own_players,
+                        multiple=True,
+                    )
+                ),
+                probatio.Required(
+                    CONF_FALLBACK, default=True
+                ): selector.BooleanSelector(),
                 # On for new entries. Without the option, an entry that already has
                 # a player does not lower music, so show it as off.
                 probatio.Required(
                     CONF_DUCK_MUSIC,
                     default=CONF_MEDIA_PLAYER not in self.config_entry.options,
                 ): selector.BooleanSelector(),
+                probatio.Optional(
+                    CONF_DUCK_PLAYERS, default=list
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        domain=Platform.MEDIA_PLAYER,
+                        exclude_entities=own_players,
+                        multiple=True,
+                    )
+                ),
                 probatio.Required(
                     CONF_DUCK_ANNOUNCE, default=False
                 ): selector.BooleanSelector(),
@@ -172,9 +209,5 @@ class VoicePortOptionsFlow(OptionsFlowWithReload):
         if found is None:
             return []
         return [
-            entity.entity_id
-            for entity in er.async_entries_for_device(
-                er.async_get(self.hass), found[0].id, include_disabled_entities=True
-            )
-            if entity.domain == Platform.MEDIA_PLAYER
+            entity.entity_id for entity in async_get_own_players(self.hass, found[0].id)
         ]

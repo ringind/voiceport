@@ -36,17 +36,19 @@ Ein Konfigurationseintrag je Voice PE, erkannt an der MAC-Adresse. Player, Sprac
 
 | Bereich | Module | Aufgabe |
 | --- | --- | --- |
-| Einrichtung | `__init__.py`, `config_flow.py`, `satellite.py`, `number.py` | Verbindet alle Teile, findet den Voice PE in den Registern, stellt die Entität „Sprachlautstärke“ bereit |
+| Einrichtung | `__init__.py`, `config_flow.py`, `satellite.py`, `number.py`, `select.py`, `button.py` | Verbindet alle Teile, findet den Voice PE in den Registern, stellt die Entitäten bereit |
+| Ausgabe-Player | `selection.py` | Hält den Player von der Frage bis zum Ende der Antwort fest, auch wenn eine Automation ihn umschaltet |
 | Eingang | `incoming.py` | Nimmt die zwei Ereignisse des eigenen Geräts an und prüft ID und URL |
 | Reihenfolge | `queue.py` | Je Player eine Antwort nach der anderen, erkennt Doppelte, sendet genau eine Endmeldung |
 | Entscheidung | `player_state.py`, `strategy.py` | Erfasst den Player und entscheidet, ob und wie er unterbrochen werden darf |
 | Wiedergabe | `speech.py`, `announce.py`, `output.py`, `playback.py`, `duration.py` | Führt eine Antwort aus, steuert den Player, erkennt Start und Ende |
 | Rückkehr | `restore.py`, `user_change.py` | Nimmt eigene Änderungen zurück und lässt die des Benutzers stehen |
-| Zuhören | `ducking.py` | Stellt Musik leiser, während der Voice PE zuhört |
+| Zuhören | `ducking.py` | Stellt den Ausgabe-Player und weitere gewählte Player leiser, während der Voice PE zuhört |
 | Lautstärkebefehle | `volume_command.py` | Wendet „leiser“ und ähnliche Befehle auf die alte Lautstärke an, wenn sie die abgesenkte getroffen haben |
 | Antwortregeln | `rules.py`, `sounds.py` | Entscheidet, ob eine Antwort gesprochen, durch einen Ton ersetzt oder weggelassen wird, und liefert die Töne aus |
 | Mehrere Geräte | `repeats.py` | Spielt dieselbe Ansage an mehrere Voice PE mit einem Player nur einmal |
 | Automationen | `services.py` | Aktion `voiceport.stop` |
+| Einrichtungshilfe | `output_check.py` | Spielt einen Testton wie eine Antwort und nennt den Grund, wenn es nicht klappt |
 | Rückmeldung | `status.py`, `target.py`, `repairs.py`, `diagnostics.py` | Status an das Gerät, Reparaturhinweise, auch behebbare, Diagnosedaten |
 | Kompatibilität | `wake_words.py` | Füllt die Felder für Aktivierungswörter bei Firmware, die keine Ansagen meldet. Sonst tut es nichts |
 
@@ -126,14 +128,14 @@ sequenceDiagram
 Einzelheiten: [Audiopfad](firmware/audio.md#ansagen-karte-41-2026-12-20).
 
 ## Anbindung der Player
-`check_player` in `strategy.py` ist eine Funktion ohne Nebenwirkungen. Sie entscheidet anhand des Player-Zustands und der Sprachlautstärke. Im Zweifel entfällt die Antwort und der Player bleibt unberührt.
+`check_player` in `strategy.py` ist eine Funktion ohne Nebenwirkungen. Sie entscheidet anhand des Player-Zustands und der Sprachlautstärke. Im Zweifel bleibt der Player unberührt, und der Voice PE spricht die Antwort selbst (Option `voice_pe_fallback`, ab Werk an).
 
 | Strategie | Wann | Was passiert |
 | --- | --- | --- |
 | `ANNOUNCE` | Sonos, Music Assistant und Squeezebox, wenn der Player Ansagen unterstützt. ESPHome, wenn ein Medium aktiv ist und Ansagen eine eigene Pipeline haben | Der Player spricht mit eigener Lautstärke (ESPHome: mit der des Mediums) und setzt die Musik selbst fort |
 | `PLAY` | Andere Player, es läuft nichts | Lautstärke setzen, abspielen, Lautstärke zurücksetzen |
 | `RESTORE` | Andere Player mit einfachem Audio, das sich neu starten lässt | Pausieren, Lautstärke setzen, abspielen, dann das alte Medium an seiner Position neu starten |
-| Auslassen | Alles andere, zum Beispiel mögliche Warteschlange, pausierte Medien, Gruppen oder angenommener Zustand | Keine Aktion am Player, `error` an das Gerät |
+| Auslassen | Alles andere, zum Beispiel mögliche Warteschlange, pausierte Medien, Gruppen oder angenommener Zustand | Keine Aktion am Player. Der Voice PE spricht selbst, oder `error` geht an das Gerät |
 
 ### Sonos
 - **Wiedergabe:** `media_player.play_media` mit `announce: true` und der Lautstärke in `extra`. Sonos mischt die Sprache in die Musik.
@@ -168,6 +170,7 @@ Im Code heißt das „Ducking“: Die Musik wird leiser, während der Voice PE z
 - **Pegel:** 30 % der aktuellen Lautstärke, mindestens 1 %.
 - **Je Player gemeinsam:** Die Musik bleibt leise, solange einer der Voice PE zuhört. Sonst hielte ein zweiter die abgesenkte Lautstärke für die ursprüngliche.
 - **Nie während einer Antwort:** Das Leiserstellen braucht dieselbe Sperre wie die Warteschlange.
+- **Weitere Player (Option):** jeder mit eigener Instanz, damit ein Fernseher, der nicht reagiert, nie die Antwort verzögert. Sie bleiben leise, bis der Satellit wieder ruht, also nach der Antwort, höchstens 5 Minuten. Eine Rückfrage lässt sie leise. Ein Lautstärkebefehl für einen von ihnen beendet das vorher und gilt für seine alte Lautstärke.
 - **Vor der Antwort:** Zuerst wird die alte Lautstärke gesetzt. Bei Sonos genügt, dass der Player sie angenommen hat, weil die Ansage eine eigene Lautstärke hat. Bei allen anderen, auch Music Assistant, Squeezebox und ESPHome, wartet VoicePort, bis HA die alte Lautstärke meldet, höchstens 10 s.
 - **Entfällt**, wenn nichts läuft, der Player stumm oder eine HA-Gruppe ist, nur einen angenommenen Zustand hat oder seine Lautstärke unbekannt oder nicht einstellbar ist.
 - **Eingriffe des Benutzers** in Lautstärke oder Stummschaltung während des Zuhörens bleiben erhalten.
@@ -180,8 +183,8 @@ Im Code heißt das „Ducking“: Die Musik wird leiser, während der Voice PE z
 | Das Gerät übergibt die Antwort, HA greift sie nicht ab | Pipeline-Ereignisse gehen nur an die Satelliten-Entität. Abgreifen hieße, in HA-Interna einzugreifen, und die interne Sprache muss ohnehin in der Firmware abgeschaltet werden |
 | Ereignis an HA, Aktion zurück an das Gerät | Ein Ereignis braucht keine Freigabe. Damit das Gerät Aktionen aufrufen darf, wäre eine ESPHome-Option nötig, die ab Werk aus ist |
 | Stummer Player statt gar keinem | ESPHome behält seinen normalen Ablauf. LED, Rückfragen, Ansagen und die Meldung an HA funktionieren wie im Original |
-| Lieber keine Antwort als eine zerstörte Warteschlange | HA kann die Warteschlange eines Players weder lesen noch wiederherstellen |
-| Kein Ersatz über den internen Lautsprecher | Sprache kommt nur vom gewählten Player, auch im Fehlerfall. Den Fehler zeigt der rote LED-Ring |
+| Lieber keine Antwort vom Player als eine zerstörte Warteschlange | HA kann die Warteschlange eines Players weder lesen noch wiederherstellen |
+| Der interne Lautsprecher ersetzt nur einen ausgefallenen Player, abschaltbar | Sprache kommt vom gewählten Player. Fällt er aus, spielt die Integration auf dem Voice PE selbst, aber nur, wenn der Player die Antwort nicht bekommen hat. Sonst wäre sie womöglich doppelt zu hören |
 | Länge berechnen statt dem Player vertrauen | Viele Player melden das Ende nicht oder nicht unterscheidbar von einem Stopp |
 | Genau eine Endmeldung, nach der Wiederherstellung | Eine Rückfrage öffnet das Mikrofon erst, wenn der Player wieder frei ist |
 | Adressen nie protokollieren | Sie enthalten ein Zugriffstoken. Die Protokolle nennen deshalb nur die Art eines Fehlers, nicht seine Meldung |

@@ -102,7 +102,11 @@ class Sonos(NativePlayer):
             translation_key="cancel_announcement",
             disabled_by=None if enabled else er.RegistryEntryDisabler.USER,
         )
-        hass.services.async_register("button", "press", self._press)
+        self.connect()
+
+    def connect(self) -> None:
+        """Receive the presses. The button of VoicePort replaces this at its setup."""
+        self.hass.services.async_register("button", "press", self._press)
 
     async def _press(self, call: ServiceCall) -> None:
         self.pressed += 1
@@ -114,6 +118,7 @@ async def test_sonos_lowers_itself(
     """Acceptance: the volume is never touched, the silence ends before the response."""
     sonos = Sonos(hass, player)
     satellite = await _add(hass, duck_with_announcement=True, speech_volume=45)
+    sonos.connect()
     device = await _respond(hass, satellite, aioclient_mock)
     await satellite.settle("listening")
     assert sonos.announced == [(SILENCE, {})]

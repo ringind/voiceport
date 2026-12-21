@@ -15,6 +15,8 @@ from .const import (
     CONF_CONFIRMATION,
     CONF_DUCK_ANNOUNCE,
     CONF_DUCK_MUSIC,
+    CONF_DUCK_PLAYERS,
+    CONF_FALLBACK,
     CONF_NOT_UNDERSTOOD,
     CONF_SPEECH_VOLUME,
     ESPHOME_DOMAIN,
@@ -22,6 +24,7 @@ from .const import (
 from .player_state import async_capture_player
 from .rules import Reply
 from .satellite import async_get_node_name, async_is_online
+from .selection import get_players
 from .status import get_action_name
 from .strategy import check_player
 
@@ -36,7 +39,10 @@ async def async_get_config_entry_diagnostics(
     name = async_get_node_name(hass, data.device_id)
     return {
         "speech_volume": speech_volume,
+        "selectable_players": len(get_players(entry.options)),
+        "voice_pe_fallback": entry.options.get(CONF_FALLBACK, True),
         "duck_music": entry.options.get(CONF_DUCK_MUSIC, False),
+        "further_players_to_lower": len(entry.options.get(CONF_DUCK_PLAYERS, [])),
         "duck_with_announcement": entry.options.get(CONF_DUCK_ANNOUNCE, False),
         "not_understood": entry.options.get(CONF_NOT_UNDERSTOOD, Reply.SPEAK),
         "confirmation": entry.options.get(CONF_CONFIRMATION, Reply.SPEAK),

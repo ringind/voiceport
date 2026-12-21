@@ -26,6 +26,20 @@ def async_get_satellite(
 
 
 @callback
+def async_get_own_players(
+    hass: HomeAssistant, device_id: str
+) -> list[er.RegistryEntry]:
+    """Return the media players of a Voice PE, which use its internal speaker."""
+    return [
+        entity
+        for entity in er.async_entries_for_device(
+            er.async_get(hass), device_id, include_disabled_entities=True
+        )
+        if entity.domain == Platform.MEDIA_PLAYER
+    ]
+
+
+@callback
 def async_get_node_name(hass: HomeAssistant, device_id: str) -> str | None:
     """Return the ESPHome name of a Voice PE, which its actions start with.
 

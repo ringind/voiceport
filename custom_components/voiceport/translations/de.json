@@ -21,9 +21,19 @@
     }
   },
   "entity": {
+    "button": {
+      "test_output": {
+        "name": "Ausgabe testen"
+      }
+    },
     "number": {
       "speech_volume": {
         "name": "Sprachlautstärke"
+      }
+    },
+    "select": {
+      "output_player": {
+        "name": "Ausgabe-Player"
       }
     }
   },
@@ -33,6 +43,60 @@
     },
     "device_not_set_up": {
       "message": "Mindestens ein ausgewähltes Gerät ist nicht in VoicePort eingerichtet oder nicht geladen."
+    },
+    "test_no_player": {
+      "message": "Wähle zuerst in den Optionen des VoicePort-Eintrags einen Mediaplayer aus."
+    },
+    "test_no_url": {
+      "message": "Home Assistant kennt seine eigene Adresse nicht. Trage die lokale URL in den Netzwerkeinstellungen von Home Assistant ein."
+    },
+    "test_busy": {
+      "message": "{entity_id} war zu lange mit anderen Antworten beschäftigt. Versuche es erneut."
+    },
+    "test_not_loaded": {
+      "message": "{entity_id} hat den Testton nicht geladen. Wahrscheinlich erreicht der Player Home Assistant nicht. Prüfe, ob er die lokale URL aus den Netzwerkeinstellungen von Home Assistant öffnen kann."
+    },
+    "test_failed": {
+      "message": "{entity_id} hat einen Fehler gemeldet oder den Testton nicht bis zum Ende abgespielt. Prüfe den Player in Home Assistant."
+    },
+    "skip_unavailable": {
+      "message": "{entity_id} fehlt oder ist nicht verfügbar. Prüfe Strom und Netzwerk."
+    },
+    "skip_unclear_state": {
+      "message": "Keine Antwort möglich: Der Zustand von {entity_id} verrät nicht, ob gerade etwas läuft."
+    },
+    "skip_off": {
+      "message": "Keine Antwort möglich: {entity_id} kann ausgeschaltet keine Antwort abspielen. Schalte den Player ein."
+    },
+    "skip_no_play_media": {
+      "message": "{entity_id} kann keine Medien abspielen. Wähle einen anderen Mediaplayer aus."
+    },
+    "skip_group": {
+      "message": "{entity_id} ist eine Gruppe. Wähle stattdessen einen einzelnen Mediaplayer aus."
+    },
+    "skip_assumed_state": {
+      "message": "Home Assistant nimmt den Zustand von {entity_id} nur an. Wähle einen anderen Mediaplayer aus."
+    },
+    "skip_no_volume_set": {
+      "message": "Die Lautstärke von {entity_id} lässt sich nicht auf die Sprachlautstärke einstellen. Wähle einen anderen Mediaplayer aus."
+    },
+    "skip_announce_at_zero": {
+      "message": "{entity_id} kann bei Sprachlautstärke 0 nicht sprechen. Stelle einen höheren Wert ein."
+    },
+    "skip_muted": {
+      "message": "Keine Antwort möglich: {entity_id} ist stummgeschaltet, und Home Assistant könnte das danach nicht wiederherstellen."
+    },
+    "skip_volume_unknown": {
+      "message": "Keine Antwort möglich: {entity_id} meldet seine Lautstärke nicht, sie ließe sich also nicht wiederherstellen."
+    },
+    "skip_paused": {
+      "message": "Keine Antwort möglich: Die pausierte Wiedergabe auf {entity_id} ließe sich nicht wiederherstellen. Stoppe sie zuerst."
+    },
+    "skip_queue": {
+      "message": "Keine Antwort möglich: Auf {entity_id} läuft etwas, und eine Antwort könnte die Warteschlange löschen. Stoppe zuerst die Wiedergabe."
+    },
+    "skip_media": {
+      "message": "Keine Antwort möglich: Die laufende Wiedergabe auf {entity_id} ließe sich nicht wieder starten. Stoppe sie zuerst."
     }
   },
   "issues": {
@@ -74,14 +138,20 @@
         "description": "VoicePort spielt die Antworten dieses Voice PE auf diesem Mediaplayer ab.",
         "data": {
           "media_player": "Mediaplayer",
+          "more_media_players": "Weitere Player zum Umschalten",
+          "voice_pe_fallback": "Voice PE spricht, wenn der Player ausfällt",
           "duck_music": "Musik beim Zuhören leiser stellen",
+          "duck_media_players": "Diese Player bei einer Frage auch leiser stellen",
           "duck_with_announcement": "Sonos die Musik selbst leiser machen lassen",
           "not_understood": "Wenn kein Befehl erkannt wurde",
           "confirmation": "Nach einem ausgeführten Befehl"
         },
         "data_description": {
           "media_player": "Jeder Mediaplayer in Home Assistant, außer dem Voice PE selbst.",
+          "more_media_players": "Optional. Ab einem weiteren Player bekommt das Gerät des Voice PE die Entität „Ausgabe-Player“, mit der du oder eine Automation zwischen diesen Playern umschaltet.",
+          "voice_pe_fallback": "Ist der Mediaplayer nicht verfügbar oder kann er gerade keine Antwort abspielen, spricht der Voice PE sie selbst, in seiner eigenen Lautstärke.",
           "duck_music": "Senkt laufende Musik auf diesem Mediaplayer, solange der Voice PE zuhört. Danach gilt wieder die alte Lautstärke.",
+          "duck_media_players": "Optional, zum Beispiel der Fernseher. Sie werden leiser, sobald der Voice PE zuhört, und bleiben es, bis die Antwort zu Ende ist, unabhängig von der Option darüber. Geht nur, wenn Home Assistant ihre Lautstärke kennt und einstellen kann.",
           "duck_with_announcement": "Nur für Sonos, als Versuch. Spielt Stille als Ansage ab, die Lautstärke bleibt dabei unberührt. Braucht die Taste „Durchsage abbrechen“ des Lautsprechers. Sonst ändert VoicePort die Lautstärke.",
           "not_understood": "Gilt, wenn Home Assistant selbst antwortet und kein Satz gepasst hat, zum Beispiel nach einer Fehlauslösung. Antworten eines Sprachmodells werden immer gesprochen.",
           "confirmation": "Gilt für Befehle, die Home Assistant selbst ausführt, zum Beispiel Licht einschalten. Antworten auf Fragen werden immer gesprochen."

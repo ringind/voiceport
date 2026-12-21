@@ -1,8 +1,8 @@
 37
-B5, D4, D3, T1 and T3 from docs/improvements.md (Daniel, 2026-12-20) are in pull request 4 of ringind/voiceport (branch `claude/project-thread-qqh82b`). With Daniel's yes it is merged once all checks are green. Integration and firmware are unchanged, so no release is needed. Evidence and limits: the last five sections of docs/checks.md from "Update in the Marketplace".
-New: night volume example and update path in both READMEs, `.github/workflows/beta.yml` and `probe.yml`, `tests/test_ha_internals.py`. Tests: `.venv/bin/python -m pytest` (793 passed), also with HA 2026.12.3. Dialog probe 70 of 70 in a clean copy.
-D3 is submitted: https://github.com/hacs/default/pull/16859, waiting for the review by HACS. After the merge of pull request 4: start the workflow "Home Assistant beta" once by hand, it has not run on GitHub yet.
-0.10.1 is released. In Daniel's HA (2026.12.3) integration 0.10.0 and the published firmware 0.9.0 are running, player "C Büro 2" from Sonos, speech volume 20%. Open: Daniel updates to 0.10.1 through the Marketplace (also checks the click path from D4) and restarts HA. T5 in docs/improvements.md.
+N2 to N5 and N4b from the ideas analysis (Daniel, 2026-12-20 and 21) are merged into main with pull request 5 and released as 0.11.2. Firmware unchanged, so no flashing.
+New: selection.py and select.py (N3), `duck_media_players` (N4), button.py and output_check.py (N5), `voice_pe_fallback` in `__init__.py` and speech.py (N2, on by default, Daniel). Evidence and limits: the last four sections of docs/checks.md.
+Tests: `.venv/bin/python -m pytest -n 4`. Device test: docs/checks.md, "Device test of 0.11.0".
+0.11.2 is the stable release. Device test of 0.11.0 and 0.11.1 done, open only follow-up question and volume command with a further player (T6). For a release: raise the version in manifest.json and firmware/core.yaml, README "Version", name the section "Unreleased" in both changelogs. D3 waits for HACS: https://github.com/hacs/default/pull/16859. The workflow "Home Assistant beta" still has to be started once by hand.
 Only Daniel restarts HA. Flashing, push and release only with Daniel's yes. HA changes go in the local change log (`ha-config-docs/CHANGELOG.md`). Public Git repo: no MAC addresses, IP addresses or credentials. Device values are local in `firmware/build/rueckweg/GERAET.md`.
 Open from card 40, unchecked: "No wake word" in the second field, "Assistant 2" through the second word, failure of HA or player, speakers other than Sonos. A bare "Stopp" stays as it is (Daniel).
-Re-entry: steps/37.md (release approval), then the next item from docs/improvements.md.
+Re-entry: Daniel's yes for push and pull request, then T6 on the device, steps/37.md (release approval).

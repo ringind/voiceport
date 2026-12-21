@@ -695,3 +695,44 @@ Quellen: [Include default repositories](https://www.hacs.xyz/docs/publish/includ
 - **Änderungen an der Probe:** Sie wartet bis zu 10 s auf den Start des Programms und auf die LED beim frühen Start. Auf GitHub kam deren Meldung manchmal knapp nach der Prüfung an, die ersten Läufe schlugen deshalb fehl, obwohl das Gerät alles richtig machte. Schlägt die Probe fehl, zeigt der Job das Ende des Programmprotokolls. Die Firmware selbst ist unverändert.
 - **Nachweis:** Die Befehle des Workflows in einer sauberen Kopie am Rechner (macOS): 70 von 70 Prüfungen, 48 s mit Kompilieren. Ohne laufendes Programm schlägt sie wie gewünscht fehl.
 - **Linux:** läuft auf GitHub seit dem Pull Request zu dieser Änderung. Die Protokollprobe (`check.py`) besteht ebenfalls, läuft aber weiter nur am Rechner.
+
+## Ausgabe-Player (N3, 2026-12-20)
+- **Ort:** selection.py und select.py. Optionen `more_media_players` (Liste) und `selected_media_player`, das die Entität ohne Neuladen schreibt, wie die Sprachlautstärke. Wird der gewählte Player nicht mehr angeboten, gilt `media_player`. Ein anderer `media_player` in den Optionen setzt die Auswahl zurück.
+- **Entität:** nur ab zwei Playern, sonst wird sie aus dem Register entfernt. Zur Auswahl stehen Entitäts-IDs, weil Namen nicht eindeutig sind (Sonos und Music Assistant).
+- **Fest während einer Frage:** von `listening`, bis der Satellit `idle`, `unavailable` oder `unknown` ist. So spricht auch der Player, dessen Musik gesenkt wurde. Ansagen ohne Frage davor nehmen sofort die Auswahl.
+- **Umbenannte oder fehlende Player:** Einer Umbenennung wird in allen Optionen gefolgt. Jeder wählbare Player hat einen eigenen Reparaturhinweis, wenn er fehlt. Die Sonos-Taste wird für einen Lautsprecher nach dem anderen angeboten.
+
+## Weitere Player beim Zuhören (N4, 2026-12-20)
+- **Ort:** Option `duck_media_players`, unabhängig von `duck_music`. Je Player derselbe Code wie beim Ausgabe-Player. Wiederherstellen, Änderungen des Nutzers und mehrere Voice PE gehen deshalb genauso.
+- **Zustand `on`:** zählt auch als hörbar, weil viele Fernseher nichts anderes melden.
+- **Derselbe Lautsprecher doppelt:** Gehören zwei Entitäten zu einem Lautsprecher (`async_is_same_speaker`), wird nur die erste gesenkt. Die zweite würde sonst die gesenkte Lautstärke für die alte halten.
+- **Bis zum Ende der Antwort (N4b, Daniel, 2026-12-21):** Nur beim Zuhören war zu kurz: Am Gerät hatte der Sonos-Lautsprecher nach 2 bis 4 Sekunden wieder seine alte Lautstärke und meldete die gesenkte nicht einmal. Jetzt bleiben sie leise, bis der Satellit `idle`, `unavailable` oder `unknown` ist, höchstens 5 Minuten (`MAX_HOLD`). Der Ausgabe-Player kehrt weiter zurück, wenn das Zuhören endet, weil seine Lautstärke für die Antwort zählt.
+- **Lautstärkebefehle:** Ein Befehl wie „Fernseher leiser“ während der Frage trifft auf die gesenkte Lautstärke. VoicePort beendet dann das Absenken dieses Players und wendet den Befehl auf seine alte Lautstärke an (`async_repeat`), wie beim Ausgabe-Player. Auch wenn in dem Moment ein anderer Satellit zuhört.
+- **Grenze:** Nach einem Absturz von HA beim Zuhören bleiben alle gesenkten Player leise (Z2 in [improvements.md](improvements.md)).
+
+## Ausgabe testen (N5, 2026-12-20)
+- **Ort:** button.py und output_check.py. Nutzt Warteschlange, Leiserstellen, Strategie und Wiedergabe einer Antwort, aber nicht den Voice PE, geht also auch mit der Original-Firmware, und nie den Ersatz.
+- **Nachweis, dass der Player HA erreicht hat:** Sonos nimmt eine Ansage auch an, wenn es sie nicht laden kann. Deshalb hat jeder Test eine eigene Adresse, und VoicePort zählt, wie oft sie geladen wird, abgesehen von der eigenen Messung. Lädt sie bis 5 s nach dem berechneten Ende niemand, ist das ein Fehler. Bei Music Assistant und ESPHome lädt deren Server oder HA den Ton, das beweist also nicht, dass der Lautsprecher ihn abspielt.
+- **Meldungen:** ein Text für jeden Grund in `SkipReason`, in beiden Sprachen. Ein Stopp durch den Nutzer ist kein Fehler.
+
+## Voice PE als Ersatz (N2, 2026-12-20)
+Option `voice_pe_fallback`, ab Werk an, auch für Einträge ohne gespeicherten Wert (Daniel, 2026-12-20). Im Code von ESPHome 2026.12.1 und HA 2026.12.2 gelesen und mit einem nachgebildeten Player geprüft, nicht am Gerät.
+- **Wann:** `check_player` nennt einen Grund, nicht zu spielen, geprüft direkt vor der Wiedergabe. Nicht bei Sprachlautstärke 0, denn dann will jemand Stille. Nicht nach einem Fehler oder fehlendem Start, weil der Player die Antwort dann haben kann.
+- **Ansage statt Medium:** Die Firmware senkt ihre Medien um 20 dB, bis der Dialog beendet ist, normale Wiedergabe wäre also kaum zu hören. Über den Ansagekanal spielt auch die Original-Firmware Antworten. Er spricht in der Lautstärke des Voice PE.
+- **Keine zweite Umwandlung:** Sprache und Ansagen haben schon das Format des Voice PE (MP3), deshalb ist `bypass_proxy` gesetzt. Die Töne sind WAV-Dateien, die HA umwandelt.
+- **Stopp:** Die Stopp-Aktion von HA erreicht nur den Medienkanal. Eine neue Ansage ersetzt die laufende, deshalb beenden 0,2 s Stille (`pause.wav`) sie.
+- **Ende:** aus der Länge plus 1 s berechnet, wie bei Sonos. Erst dann folgt `finished`, und nach einer Frage hört das Gerät wieder zu.
+- **Mehrere Voice PE:** Bei ausgefallenem Player ist dieselbe Ansage auf jedem zu hören. Spricht der Player des Voice PE gerade für einen anderen, entfällt die Antwort, statt zu warten. Das könnte beide blockieren.
+- **Offen:** nichts über den [Gerätetest von 0.11.0](#gerätetest-von-0110-2026-12-21) hinaus.
+
+## Gerätetest von 0.11.0 (2026-12-21)
+Vorabversion 0.11.0 über den Marketplace, HA 2026.12.2, ein Voice PE, Sonos One „C Büro 2“ als Ausgabe-Player, Sonos Port „C Büro“ als zweiter. Daniel hörte zu und meldete je Fall OK oder nicht, Einzelheiten aus Logbuch und Verlauf von HA.
+
+| Fall | Ergebnis |
+| --- | --- |
+| Taste „Ausgabe testen“ (N5) | OK, Testton am gewählten Player |
+| Voice PE als Ersatz (N2) | OK: Bei nicht verfügbarem Player antwortete der Voice PE, in passender Lautstärke. Stopp per Taste und per „Stop“ und die Rückfrage gingen |
+| Ausgabe-Player umschalten (N3) | OK. Die Entität geht dem Feld in den Optionen vor, bis sie wieder umgeschaltet oder das Feld geändert wird. Das sah im Test einmal wie ein Fehler aus, ist aber so gewollt |
+| Weiterer Player beim Zuhören (N4) | Nicht hörbar. VoicePort setzte bei jeder Frage 0,22 statt 0,75 und 2 bis 4 s später, als das Zuhören endete, wieder die alte Lautstärke. Sonos meldete die gesenkte nicht. Geändert zu N4b, siehe [Weitere Player beim Zuhören](#weitere-player-beim-zuhören-n4-2026-12-20) |
+
+Nach der Änderung zu N4b, 0.11.1 im selben Aufbau: „C Büro“ ging zu Beginn des Zuhörens von 0,75 auf 0,22 und erst in dem Moment zurück, in dem der Satellit `idle` war, beide Male 35 bis 40 s später, nach der Antwort. Daniel hörte es wie gewollt. Nicht geprüft: eine Rückfrage und „C Büro lauter“ während der Frage.

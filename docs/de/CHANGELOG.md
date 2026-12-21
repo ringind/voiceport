@@ -1,6 +1,20 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
+## 0.11.2 (2026-12-21)
+Firmware: neu flashen nicht nötig. Enthält alles aus den Vorabversionen 0.11.0 und 0.11.1. Am Gerät mit Sonos-Lautsprechern geprüft: der Voice PE als Ersatz, das Umschalten des Ausgabe-Players, die Taste „Ausgabe testen“ und ein weiterer Player, der bis zum Ende der Antwort leise bleibt.
+
+## 0.11.1 (Vorabversion, 2026-12-21)
+Firmware: neu flashen nicht nötig. Enthält alles aus der Vorabversion 0.11.0, am Gerät geprüft bis auf die Änderung unten.
+- **Weitere Player bleiben leiser, bis die Antwort zu Ende ist,** zum Beispiel der Fernseher. Bisher kehrten sie nach 2 bis 4 Sekunden zu ihrer Lautstärke zurück, wenn das Zuhören endete, was kaum zu hören war. Ein Befehl wie „Fernseher lauter“ geht von ihrer alten Lautstärke aus.
+
+## 0.11.0 (Vorabversion, 2026-12-20)
+Firmware: neu flashen nicht nötig. Das Neue ist am Rechner geprüft, noch nicht am Gerät.
+- **Voice PE spricht, wenn der Player ausfällt:** Ist der Player nicht verfügbar oder kann er gerade keine Antwort abspielen, spricht der Voice PE sie selbst, auch bei bestehenden Einträgen. Bisher entfiel die Antwort. Das lässt sich in den Optionen abschalten. [Grenzen](../../README.de.md#grenzen)
+- **Entität „Ausgabe-Player“:** Wähle in den Optionen weitere Player, dann schaltest du oder eine Automation um, welcher antwortet, zum Beispiel je nach Raum.
+- **Weitere Player werden beim Zuhören leiser,** zum Beispiel der Fernseher.
+- **Knopf „Ausgabe testen“:** spielt einen Testton über den gewählten Player. Klappt es nicht, nennt eine Meldung den Grund. Er ersetzt den Test mit YAML bei der Installation.
+
 ## 0.10.1 (2026-12-20)
 Firmware: neu flashen nicht nötig. Enthält alles aus der Vorabversion 0.10.0. Am Gerät mit einem Sonos-Lautsprecher geprüft: Ton statt Bestätigung, „leiser“ bei laufender Musik und die Aktion `voiceport.stop`.
 - **„Leiser“ mit Music Assistant:** gilt auch dann für die alte Lautstärke, wenn der Assistent nur die zweite Entität des Lautsprechers kennt, zum Beispiel die von Sonos.

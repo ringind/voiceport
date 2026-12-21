@@ -18,6 +18,9 @@ from test_init import MAC, OTHER_MAC, _add_voice_pe, _setup
 TEXTS = Path(__file__).parents[1] / "custom_components/voiceport/translations/en.json"
 # The form always stores these. They keep the behavior without the options.
 DEFAULTS = {
+    "more_media_players": [],
+    "voice_pe_fallback": True,
+    "duck_media_players": [],
     "duck_with_announcement": False,
     "not_understood": "speak",
     "confirmation": "speak",

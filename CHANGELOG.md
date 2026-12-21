@@ -1,6 +1,20 @@
 # Changelog
 The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
 
+## 0.11.2 (2026-12-21)
+Firmware: no need to flash again. Contains everything from the pre-releases 0.11.0 and 0.11.1. Tested on the device with Sonos speakers: the Voice PE as the fallback, switching the output player, the button "Test output" and a further player that stays quiet until the response has ended.
+
+## 0.11.1 (pre-release, 2026-12-21)
+Firmware: no need to flash again. Contains everything from the pre-release 0.11.0, tested on the device except for the change below.
+- **Further players stay quieter until the response has ended,** for example the TV. Until now they returned to their volume after 2 to 4 seconds, when listening ended, which was hardly audible. A command such as "TV louder" starts from their old volume.
+
+## 0.11.0 (pre-release, 2026-12-20)
+Firmware: no need to flash again. What is new has been tested on a computer, not yet on the device.
+- **Voice PE speaks if the player fails:** If the player is unavailable or cannot play a response right now, the Voice PE speaks it itself, also in existing entries. Until now the response was skipped. You can turn this off in the options. [Limits](README.md#limits)
+- **Entity "Output player":** Select further players in the options, and you or an automation switch which one answers, for example by room.
+- **Further players get quieter while listening,** for example the TV.
+- **Button "Test output":** plays a test sound through the selected player. If it fails, a message tells you the reason. It replaces the test with YAML during the installation.
+
 ## 0.10.1 (2026-12-20)
 Firmware: no need to flash again. Contains everything from the pre-release 0.10.0. Tested on the device with a Sonos speaker: a sound instead of a confirmation, "quieter" while music plays and the action `voiceport.stop`.
 - **"Quieter" with Music Assistant:** also applies to the old volume if the assistant only knows the second entity of the speaker, for example the one from Sonos.
