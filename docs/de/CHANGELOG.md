@@ -1,6 +1,9 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
+## 0.11.2 (2026-12-21)
+Firmware: neu flashen nicht nötig. Enthält alles aus den Vorabversionen 0.11.0 und 0.11.1. Am Gerät mit Sonos-Lautsprechern geprüft: der Voice PE als Ersatz, das Umschalten des Ausgabe-Players, die Taste „Ausgabe testen“ und ein weiterer Player, der bis zum Ende der Antwort leise bleibt.
+
 ## 0.11.1 (Vorabversion, 2026-12-21)
 Firmware: neu flashen nicht nötig. Enthält alles aus der Vorabversion 0.11.0, am Gerät geprüft bis auf die Änderung unten.
 - **Weitere Player bleiben leiser, bis die Antwort zu Ende ist,** zum Beispiel der Fernseher. Bisher kehrten sie nach 2 bis 4 Sekunden zu ihrer Lautstärke zurück, wenn das Zuhören endete, was kaum zu hören war. Ein Befehl wie „Fernseher lauter“ geht von ihrer alten Lautstärke aus.
