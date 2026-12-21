@@ -8,50 +8,50 @@ The current work step is in STATUS.md. Every card ends with a check, the evidenc
 
 ## Cards
 
-| Card | Status | Note |
-|---|---|---|
-| [01 · HA rules](steps/01.md) | Done | |
-| [02 · HACS rules](steps/02.md) | Done | |
-| [03 · Quality target](steps/03.md) | Done | |
-| [04 · Firmware base](steps/04.md) | Done | |
-| [05 · Audio path](steps/05.md) | Done | |
-| [06 · Transport](steps/06.md) | Done | |
-| [07 · Test environment](steps/07.md) | Done | |
-| [08 · Manifest](steps/08.md) | Done | |
-| [09 · Setup](steps/09.md) | Done | |
-| [10 · Lifecycle](steps/10.md) | Done | |
-| [11 · Target selection](steps/11.md) | Done | |
-| [12 · Speech volume](steps/12.md) | Done | |
-| [13 · Input](steps/13.md) | Done | |
-| [14 · Queue](steps/14.md) | Done | |
-| [15 · State](steps/15.md) | Done | |
-| [16 · Strategy](steps/16.md) | Done | |
-| [17 · Native announcement](steps/17.md) | Done | |
-| [18 · End of playback](steps/18.md) | Done | |
-| [19 · Generic output](steps/19.md) | Done | |
-| [20 · Restore](steps/20.md) | Done | |
-| [21 · User changes](steps/21.md) | Done | |
-| [22 · Orchestration](steps/22.md) | Done | |
-| [23 · Firmware structure](steps/23.md) | Done | |
-| [24 · Internal speech](steps/24.md) | Done | |
-| [25 · Handover](steps/25.md) | Done | |
-| [26 · Feedback](steps/26.md) | Done | |
-| [27 · Dialog](steps/27.md) | Done | |
-| [28 · Localization](steps/28.md) | Done | |
-| [29 · Troubleshooting](steps/29.md) | Done | |
-| [30 · CI for HA](steps/30.md) | Done | |
-| [31 · CI for HACS](steps/31.md) | Done | |
-| [32 · Test automation](steps/32.md) | Done | |
-| [33 · Installation](steps/33.md) | Done | |
-| [34 · Package check](steps/34.md) | Done | |
-| [35 · HA acceptance](steps/35.md) | Done | |
-| [36 · Device test](steps/36.md) | Done | |
-| [38 · Music while listening](steps/38.md) | Done | 38 to 40 before 37, so that the release approval checks the finished state |
-| [39 · Wake word](steps/39.md) | Done | Two wake words since 0.6.0 |
-| [40 · Performance improvement](steps/40.md) | Done | Cases not yet checked on the device continue as Z7 |
-| [41 · Announcements from Home Assistant](steps/41.md) | Done | Started before the acceptance of 40, at Daniel's request. Released in 0.8.0, same as B1 |
-| [42 · Music Assistant](steps/42.md) | Done | Released in 0.8.0, same as B2 |
-| [37 · Release approval](steps/37.md) | In progress | Next card. Waits for the rest of the device test of 0.11 (T6) |
+| Card | Title | Status | Evidence | Note |
+|---|---|---|---|---|
+| 01 | [HA rules](steps/01.md) | Done | [checks.md](docs/checks.md#sources-card-01-retrieved-2026-12-19) |  |
+| 02 | [HACS rules](steps/02.md) | Done | [checks.md](docs/checks.md#hacs-sources-card-02-retrieved-2026-12-19) |  |
+| 03 | [Quality target](steps/03.md) | Done | [checks.md](docs/checks.md#bronze-sources-and-scope-card-03-retrieved-2026-12-19) |  |
+| 04 | [Firmware base](steps/04.md) | Done | [firmware/README.md](firmware/README.md) |  |
+| 05 | [Audio path](steps/05.md) | Done | [firmware/audio.md](firmware/audio.md) |  |
+| 06 | [Transport](steps/06.md) | Done | [protocol.md](docs/protocol.md) |  |
+| 07 | [Test environment](steps/07.md) | Done | [tests/README.md](tests/README.md) |  |
+| 08 | [Manifest](steps/08.md) | Done | [checks.md](docs/checks.md#manifest-required) |  |
+| 09 | [Setup](steps/09.md) | Done | [tests/README.md](tests/README.md) |  |
+| 10 | [Lifecycle](steps/10.md) | Done | [checks.md](docs/checks.md#lifecycle-card-10-2026-12-19) |  |
+| 11 | [Target selection](steps/11.md) | Done | [checks.md](docs/checks.md#target-player-card-11-2026-12-19) |  |
+| 12 | [Speech volume](steps/12.md) | Done | [checks.md](docs/checks.md#speech-volume-card-12-2026-12-19) |  |
+| 13 | [Input](steps/13.md) | Done | [checks.md](docs/checks.md#input-card-13-2026-12-19) |  |
+| 14 | [Queue](steps/14.md) | Done | [checks.md](docs/checks.md#queue-card-14-2026-12-19) |  |
+| 15 | [State](steps/15.md) | Done | [checks.md](docs/checks.md#player-state-card-15-2026-12-19) |  |
+| 16 | [Strategy](steps/16.md) | Done | [checks.md](docs/checks.md#strategy-card-16-2026-12-19) |  |
+| 17 | [Native announcement](steps/17.md) | Done | [checks.md](docs/checks.md#native-announcement-card-17-2026-12-19) |  |
+| 18 | [End of playback](steps/18.md) | Done | [checks.md](docs/checks.md#end-of-playback-card-18-2026-12-19) |  |
+| 19 | [Generic output](steps/19.md) | Done | [checks.md](docs/checks.md#generic-output-card-19-2026-12-19) |  |
+| 20 | [Restore](steps/20.md) | Done | [checks.md](docs/checks.md#restore-card-20-2026-12-19) |  |
+| 21 | [User changes](steps/21.md) | Done | [checks.md](docs/checks.md#user-changes-card-21-2026-12-19) |  |
+| 22 | [Orchestration](steps/22.md) | Done | [checks.md](docs/checks.md#orchestration-card-22-2026-12-19) |  |
+| 23 | [Firmware structure](steps/23.md) | Done | [firmware/README.md](firmware/README.md) |  |
+| 24 | [Internal speech](steps/24.md) | Done | [firmware/README.md](firmware/README.md) |  |
+| 25 | [Handover](steps/25.md) | Done | [firmware/README.md](firmware/README.md) |  |
+| 26 | [Feedback](steps/26.md) | Done | [firmware/README.md](firmware/README.md) |  |
+| 27 | [Dialog](steps/27.md) | Done | [firmware/README.md](firmware/README.md) |  |
+| 28 | [Localization](steps/28.md) | Done | [checks.md](docs/checks.md#texts-card-28-2026-12-19) |  |
+| 29 | [Troubleshooting](steps/29.md) | Done | [checks.md](docs/checks.md#troubleshooting-card-29-2026-12-19) |  |
+| 30 | [CI for HA](steps/30.md) | Done | [checks.md](docs/checks.md#ci-hassfest-card-30-2026-12-19) |  |
+| 31 | [CI for HACS](steps/31.md) | Done | [checks.md](docs/checks.md#ci-hacs-card-31-2026-12-19) |  |
+| 32 | [Test automation](steps/32.md) | Done | [checks.md](docs/checks.md#ci-tests-card-32-2026-12-19) |  |
+| 33 | [Installation](steps/33.md) | Done | [checks.md](docs/checks.md#installation-guide-card-33-2026-12-19) |  |
+| 34 | [Package check](steps/34.md) | Done | [checks.md](docs/checks.md#packages-card-34-2026-12-19) |  |
+| 35 | [HA acceptance](steps/35.md) | Done | [checks.md](docs/checks.md#ha-acceptance-card-35-2026-12-19) |  |
+| 36 | [Device test](steps/36.md) | Done | [checks.md](docs/checks.md#device-test-card-36-2026-12-19) |  |
+| 38 | [Music while listening](steps/38.md) | Done | [checks.md](docs/checks.md#music-while-listening-card-38-2026-12-19) | 38 to 40 before 37, so that the release approval checks the finished state |
+| 39 | [Wake word](steps/39.md) | Done | [checks.md](docs/checks.md#wake-words-card-39-2026-12-19) | Two wake words since 0.6.0 |
+| 40 | [Performance improvement](steps/40.md) | Done | [checks.md](docs/checks.md#performance-card-40-2026-12-19) | Cases not yet checked on the device continue as Z7 |
+| 41 | [Announcements from Home Assistant](steps/41.md) | Done | [CHANGELOG.md](CHANGELOG.md#080-2026-12-20) | Started before the acceptance of 40, at Daniel's request. Released in 0.8.0, same as B1 |
+| 42 | [Music Assistant](steps/42.md) | Done | [music_assistant.md](docs/music_assistant.md) | Released in 0.8.0, same as B2 |
+| 37 | [Release approval](steps/37.md) | In progress | [checks.md](docs/checks.md#releases) | Next card. Waits for the rest of the device test of 0.11 (T6) |
 
 ## Improvements
 
@@ -61,7 +61,7 @@ All items from the [ideas](docs/improvements.md), the [comparison with hass-tts-
 
 ### Performance (P)
 
-| No. | Measure | Where | Status | Evidence |
+| No. | Title | Where | Status | Evidence |
 |---|---|---|---|---|
 | P1 | Faster assistant | HA | Done | [checks.md](docs/checks.md#faster-assistant-p1-2026-12-20), [performance.md](docs/performance.md#assistant-p1) |
 | P2 | Shorter start on the speaker | HA | No change, already as intended | [performance.md](docs/performance.md#start-on-the-speaker-p2) |
@@ -71,7 +71,7 @@ All items from the [ideas](docs/improvements.md), the [comparison with hass-tts-
 
 ### Reliability (Z)
 
-| No. | Measure | Where | Status | Evidence |
+| No. | Title | Where | Status | Evidence |
 |---|---|---|---|---|
 | Z1 | Emergency output on the Voice PE if Home Assistant or the integration fails | F, I | Open, partly covered by N2 if only the player fails | [improvements.md](docs/improvements.md) |
 | Z2 | Restore lowered music after a crash of Home Assistant | I | Open, recommended before more lowering | [improvements.md](docs/improvements.md) |
@@ -83,7 +83,7 @@ All items from the [ideas](docs/improvements.md), the [comparison with hass-tts-
 
 ### Operation (B)
 
-| No. | Measure | Where | Status | Evidence |
+| No. | Title | Where | Status | Evidence |
 |---|---|---|---|---|
 | B1 | Announcements and conversations from Home Assistant | F, I | Done, 0.8.0 | Card 41 |
 | B2 | Music Assistant as the player | I | Done, 0.8.0 | Card 42 |
@@ -93,7 +93,7 @@ All items from the [ideas](docs/improvements.md), the [comparison with hass-tts-
 
 ### Docs and Marketplace (D)
 
-| No. | Measure | Where | Status | Evidence |
+| No. | Title | Where | Status | Evidence |
 |---|---|---|---|---|
 | D1 | Finished firmware and installer in the browser | R, F | Done, 0.9.0 | [checks.md](docs/checks.md#ci-firmware-t2-and-d1-2026-12-20) |
 | D2 | README in English, limits as a table | R | Done, 0.9.0 | [README](README.md#limits) |
@@ -104,7 +104,7 @@ All items from the [ideas](docs/improvements.md), the [comparison with hass-tts-
 
 ### Tests and CI (T)
 
-| No. | Measure | Where | Status | Evidence |
+| No. | Title | Where | Status | Evidence |
 |---|---|---|---|---|
 | T1 | Nightly run against the beta of Home Assistant | R | Done, pull request 4. Still has to be started once by hand | [checks.md](docs/checks.md#ci-beta-of-home-assistant-t1-2026-12-20) |
 | T2 | Build the firmware in the CI | R | Done, 0.9.0 | [checks.md](docs/checks.md#ci-firmware-t2-and-d1-2026-12-20) |
@@ -115,7 +115,7 @@ All items from the [ideas](docs/improvements.md), the [comparison with hass-tts-
 
 ### Comparison with hass-tts-relay (R)
 
-| No. | Measure | Where | Status | Evidence |
+| No. | Title | Where | Status | Evidence |
 |---|---|---|---|---|
 | R1 | Quiet on misses | I | Done, 0.10.0 | [checks.md](docs/checks.md#response-rules-r1-and-r2-2026-12-20) |
 | R2 | Sound instead of a confirmation | I | Done, 0.10.0 | [checks.md](docs/checks.md#response-rules-r1-and-r2-2026-12-20) |
@@ -133,7 +133,7 @@ All items from the [ideas](docs/improvements.md), the [comparison with hass-tts-
 
 From the analysis of 2026-12-20, compared with 0.10.1 and Home Assistant 2026.12.3. N2 to N5 were decided by Daniel on 2026-12-20, N4b on 2026-12-21. Nothing else is decided.
 
-| No. | Idea | Firmware | Status | Evidence |
+| No. | Title | Firmware | Status | Evidence |
 |---|---|---|---|---|
 | N1 | Handle the new "Mmhmm?" prompt of Home Assistant after a short silence, otherwise the external player plays it and words spoken meanwhile are lost | no | Open, recommended before the next monthly release of Home Assistant | – |
 | N2 | Voice PE speaks if the player fails | no | Done, 0.11.0, on by default (Daniel) | [checks.md](docs/checks.md#voice-pe-as-the-fallback-n2-2026-12-20) |
