@@ -19,6 +19,8 @@ Nutzen, Aufwand und Risiko: hoch, mittel oder niedrig. Aufwand in Karten, eine K
 
 Der [Vergleich mit hass-tts-relay](comparison_hass_tts_relay.md) (R1 bis R10) ist umgesetzt, siehe [checks.md](checks.md#vergleich-mit-hass-tts-relay-r1-bis-r10-2026-12-20). R11, ein Modus ohne unsere Firmware, wird nicht umgesetzt (Daniel, 2026-12-20).
 
+Die weiteren Ideen N1 bis N17 vom 2026-12-20 und der Status aller Punkte, erledigt oder offen, stehen in der [Roadmap](ROADMAP.md#verbesserungen).
+
 ## Empfohlene Reihenfolge
 1. **T6, T5 und Z7:** das Neue und den Rest von 0.10 prüfen und die ungeprüften Fälle am Gerät abarbeiten.
 2. **Z2:** eine kleine Karte, die vor einem stillen Fehler schützt.
