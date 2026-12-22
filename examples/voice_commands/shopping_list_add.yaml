@@ -1,0 +1,51 @@
+# Automation "Voice: add to the shopping list". Guide: docs/voice_commands.md
+# Replace: todo.your_shopping_list.
+alias: "Voice: add to the shopping list"
+description: >-
+  "Füge {item} der Einkaufsliste hinzu", "Setze {item} auf die Einkaufsliste" and
+  similar. Writes to the list below, because the built-in command of Home Assistant
+  always uses its internal shopping list. Answers with the item, or with an error.
+mode: queued
+variables:
+  shopping_list: todo.your_shopping_list
+triggers:
+  - trigger: conversation
+    command:
+      - "[(und|ich|du|ja|so|also|dann|bitte|okay|nabu|okay nabu|jarvis|hey jarvis)] (füge|füg) [bitte] {item} [(zu|zur|auf)] [(der|die|meiner|unserer)] (einkaufsliste|einkaufs liste|einkaufszettel) hinzu"
+      - "[(und|ich|du|ja|so|also|dann|bitte|okay|nabu|okay nabu|jarvis|hey jarvis)] (füge|füg) [bitte] {item} (zur|zu der|der|meiner|unserer) liste hinzu"
+      - "[(und|ich|du|ja|so|also|dann|bitte|okay|nabu|okay nabu|jarvis|hey jarvis)] (füge|füg) [bitte] {item} [(zu|zum)] [(dem|meinem|unserem)] einkauf hinzu"
+      - "[(und|ich|du|ja|so|also|dann|bitte|okay|nabu|okay nabu|jarvis|hey jarvis)] (füge|füg) [bitte] [(zu|zur)] [(der|meiner|unserer)] (einkaufsliste|einkaufs liste) {item} hinzu"
+      - "[(und|ich|du|ja|so|also|dann|bitte|okay|nabu|okay nabu|jarvis|hey jarvis)] (setz|setze|schreib|schreibe|nimm|nehme|pack|packe|tu|tue) [bitte] {item} (auf|in) [(die|meine|unsere|den|meinen|unseren)] (einkaufsliste|einkaufs liste|einkaufszettel|liste)"
+      - "[bitte] {item} (auf|in|zu|zur) [(die|der|meine|meiner|unsere|unserer)] (einkaufsliste|einkaufs liste|liste) (setzen|schreiben|nehmen|packen|hinzufügen|ergänzen)"
+      - "{item} auf die (einkaufsliste|einkaufs liste)"
+actions:
+  - alias: Clean up the item
+    variables:
+      item: >-
+        {{ trigger.slots.item | trim
+           | regex_replace('^bitte ', '', ignorecase=True)
+           | regex_replace('[.!?,]+$', '')
+           | regex_replace(' (?:zu der|zu|zur|zum|auf|in|der|die|dem|den|meiner|meine|unserer|unsere)$', '', ignorecase=True)
+           | trim }}
+  - alias: Add it to the list
+    action: todo.add_item
+    target:
+      entity_id: "{{ shopping_list }}"
+    data:
+      item: "{{ item }}"
+    continue_on_error: true
+  - alias: Read the open items to check
+    action: todo.get_items
+    target:
+      entity_id: "{{ shopping_list }}"
+    data:
+      status:
+        - needs_action
+    response_variable: check
+    continue_on_error: true
+  - alias: Report the result
+    set_conversation_response: >-
+      {%- set items = (check | default({}, true)).get(shopping_list, {}).get('items', [])
+          | map(attribute='summary') | map('lower') | map('trim') | list -%}
+      {{ item ~ ' hinzugefügt.' if item | lower in items
+         else item ~ ' konnte ich nicht auf die Einkaufsliste setzen.' }}

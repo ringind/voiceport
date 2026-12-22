@@ -140,6 +140,8 @@ actions:
            else 'media_player.your_soundbar' }}
 ```
 
+**More examples:** starting radio stations, a shopping list of your choice and a confirmation tone for language models, ready to copy with German sentences: [voice commands](docs/voice_commands.md).
+
 ## Limits
 | Area | Limit |
 | --- | --- |

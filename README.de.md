@@ -140,6 +140,8 @@ actions:
            else 'media_player.deine_soundbar' }}
 ```
 
+**Weitere Beispiele:** Radiosender starten, eine Einkaufsliste deiner Wahl und ein Bestätigungston für Sprachmodelle, zum Kopieren mit deutschen Sätzen: [Sprachbefehle](docs/de/voice_commands.md).
+
 ## Grenzen
 | Bereich | Grenze |
 | --- | --- |

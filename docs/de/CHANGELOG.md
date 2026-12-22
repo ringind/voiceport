@@ -1,6 +1,9 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
+## Unveröffentlicht
+- **Beispiele für Sprachbefehle:** Radiosender starten, Artikel auf eine Einkaufsliste deiner Wahl setzen und abhaken und ein Bestätigungston für Sprachmodelle. Integration und Firmware sind unverändert. [Anleitung](voice_commands.md)
+
 ## 0.11.2 (2026-12-21)
 Firmware: neu flashen nicht nötig. Enthält alles aus den Vorabversionen 0.11.0 und 0.11.1. Am Gerät mit Sonos-Lautsprechern geprüft: der Voice PE als Ersatz, das Umschalten des Ausgabe-Players, die Taste „Ausgabe testen“ und ein weiterer Player, der bis zum Ende der Antwort leise bleibt.
 

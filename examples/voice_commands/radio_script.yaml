@@ -1,0 +1,121 @@
+# Script "Play radio". Guide: docs/voice_commands.md
+# Replace: the rooms and their players (keys are area IDs), and default_room.
+alias: Play radio
+description: >-
+  Plays a radio station on the speaker of a room. Always use this tool when the
+  user wants a radio station (for example "Spiele NDR 2"), never the media search.
+  'station' is the name of the station, 'room' the room of the voice device or the
+  room the user named. If success is true, reply with nothing, otherwise with the
+  text from 'speech'.
+icon: mdi:radio
+mode: queued
+fields:
+  station:
+    name: Station
+    description: Name of the radio station, for example NDR 2
+    required: true
+    example: NDR 2
+    selector:
+      text:
+  room:
+    name: Room
+    description: Name or area ID of the room. Empty = default room.
+    required: false
+    example: Wohnzimmer
+    selector:
+      text:
+variables:
+  default_room: wohnzimmer
+  # sonos: entity of the Sonos integration, it knows the Sonos favorites.
+  # music_assistant: entity of the same speaker from Music Assistant.
+  rooms:
+    wohnzimmer:
+      sonos: media_player.your_living_room_sonos
+      music_assistant: media_player.your_living_room_music_assistant
+    kuche:
+      sonos: media_player.your_kitchen_sonos
+      music_assistant: media_player.your_kitchen_music_assistant
+sequence:
+  - alias: Find the players of the room
+    variables:
+      players: >-
+        {{ rooms.get(room | default('', true) | slugify, rooms[default_room]) }}
+  - alias: Look for a matching Sonos favorite
+    variables:
+      favorite: >-
+        {%- macro norm(name) -%}
+        {{ name | string | lower | regex_replace('[^a-z0-9äöüß]', '')
+           | regex_replace('^radio', '') | regex_replace('zwei$', '2')
+           | regex_replace('drei$', '3') }}
+        {%- endmacro -%}
+        {%- set ns = namespace(hit='') -%}
+        {%- for source in state_attr(players.sonos, 'source_list') or []
+            if source != 'TV' and not ns.hit and norm(source) == norm(station) -%}
+        {%- set ns.hit = source -%}
+        {%- endfor -%}
+        {{ ns.hit }}
+  - alias: Start the favorite directly
+    if:
+      - condition: template
+        value_template: "{{ favorite | string | length > 0 }}"
+    then:
+      - action: media_player.select_source
+        target:
+          entity_id: "{{ players.sonos }}"
+        data:
+          source: "{{ favorite }}"
+      - variables:
+          result:
+            success: true
+            speech: ""
+      - stop: Favorite started
+        response_variable: result
+  - alias: Search the station in Music Assistant
+    action: music_assistant.search
+    data:
+      config_entry_id: "{{ config_entry_id(players.music_assistant) }}"
+      name: "{{ station | string | trim }}"
+      media_type:
+        - radio
+      limit: 10
+    response_variable: found
+  - alias: Choose the best match
+    note: The same name if there is one, otherwise the first result.
+    variables:
+      hit_uri: >-
+        {%- macro norm(name) -%}
+        {{ name | string | lower | regex_replace('[^a-z0-9äöüß]', '')
+           | regex_replace('^radio', '') | regex_replace('zwei$', '2')
+           | regex_replace('drei$', '3') }}
+        {%- endmacro -%}
+        {%- set ns = namespace(hit='') -%}
+        {%- for radio in found.radio
+            if not ns.hit and norm(radio.name) == norm(station) -%}
+        {%- set ns.hit = radio.uri -%}
+        {%- endfor -%}
+        {{ ns.hit or (found.radio[0].uri if found.radio else '') }}
+  - alias: Report that there is no such station
+    if:
+      - condition: template
+        value_template: "{{ hit_uri | string | length == 0 }}"
+    then:
+      - variables:
+          result:
+            success: false
+            speech: "Den Sender {{ station }} habe ich nicht gefunden."
+      - stop: Station not found
+        response_variable: result
+  - alias: Play it through Music Assistant
+    action: music_assistant.play_media
+    target:
+      entity_id: "{{ players.music_assistant }}"
+    data:
+      media_id: "{{ hit_uri }}"
+      media_type: radio
+      enqueue: replace
+  - variables:
+      result:
+        success: true
+        speech: ""
+  - stop: Station started through Music Assistant
+    response_variable: result
