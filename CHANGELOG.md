@@ -1,6 +1,9 @@
 # Changelog
 The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
 
+## Unreleased
+- **Examples for voice commands:** starting radio stations, adding to and checking off a shopping list of your choice, and a confirmation tone for language models. The integration and the firmware are unchanged. [Guide](docs/voice_commands.md)
+
 ## 0.11.2 (2026-12-21)
 Firmware: no need to flash again. Contains everything from the pre-releases 0.11.0 and 0.11.1. Tested on the device with Sonos speakers: the Voice PE as the fallback, switching the output player, the button "Test output" and a further player that stays quiet until the response has ended.
 

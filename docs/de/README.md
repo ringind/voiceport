@@ -3,6 +3,7 @@ Alle Dokumente gibt es auf Englisch und Deutsch. Beide Fassungen werden zusammen
 
 **Für Nutzer:**
 - [README](../../README.de.md): Überblick, Installation, Fragen und Antworten, Hilfe
+- [Sprachbefehle](voice_commands.md): Beispiele für Radio, Einkaufsliste und Bestätigungston
 - [Änderungsverlauf](CHANGELOG.md)
 
 **Für Entwickler:**

@@ -1,0 +1,46 @@
+# Automation "Voice: play radio". Needs radio_script.yaml. Guide: docs/voice_commands.md
+# Replace: the stations and rooms in the sentence, and the same rooms in room_words.
+alias: "Voice: play radio"
+description: >-
+  Starts the listed radio stations without a language model: "Spiele {station}
+  [im {room}]". Without a room, the area of the voice device applies. The stations
+  are a fixed list on purpose, a placeholder would also catch films, series and songs.
+mode: queued
+variables:
+  room_words: wohnzimmer|küche
+triggers:
+  - trigger: conversation
+    command:
+      - >-
+        [(und|ich|ja|so|also|dann|bitte|okay|nabu|okay nabu|jarvis|hey jarvis)]
+        (spiel|spiele|starte) [bitte] [mir] [mal] [bitte]
+        [(den sender|den radiosender|das radio|sender|radiosender|radio)]
+        (ndr 2|ndr zwei|wdr 2|wdr zwei|hr3|hr 3|hr drei)
+        [(im|in der|auf dem) (wohnzimmer|küche)] [(ab|an)]
+actions:
+  - alias: Clean up the sentence
+    variables:
+      clean: >-
+        {{ trigger.sentence | lower | regex_replace('[.!?,]', '') | trim
+           | regex_replace(' (?:ab|an)$', '') }}
+  - alias: Read the station and the room
+    variables:
+      room: >-
+        {{ clean | regex_findall('(?:im|in der|auf dem) (' ~ room_words ~ ')$')
+           | first | default('', true)
+           or (area_id(trigger.device_id) if trigger.device_id else '')
+           or '' }}
+      station: >-
+        {{ clean
+           | regex_replace(' (?:im|in der|auf dem) (?:' ~ room_words ~ ')$', '')
+           | regex_replace('^(?:.* )?(?:spiele|spiel|starte) ', '')
+           | regex_replace('^(?:(?:bitte|mir|mal) )+', '')
+           | regex_replace('^(?:den sender|den radiosender|das radio|sender|radiosender) ', '')
+           | trim }}
+  - action: script.play_radio
+    data:
+      station: "{{ station }}"
+      room: "{{ room }}"
+    response_variable: radio
+  - alias: Speak only if it failed
+    set_conversation_response: "{{ '' if radio.success else radio.speech }}"

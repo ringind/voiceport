@@ -8,6 +8,7 @@ secrets.yaml
 *.key
 .cache/
 .pytest_cache/
+tests/testing_config/
 firmware/build/
 dist/
 .coverage

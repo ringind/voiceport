@@ -1,0 +1,114 @@
+# Automation "Voice: check off the shopping list". Guide: docs/voice_commands.md
+# Replace: todo.your_shopping_list.
+alias: "Voice: check off the shopping list"
+description: >-
+  "Streiche {item} von der Einkaufsliste", "Hake {item} auf der Einkaufsliste ab",
+  "Lösche {item} ..." and similar. Marks the item as completed on the list below, also
+  for "lösche", so it can be brought back. Answers with the item, or with an error.
+mode: queued
+variables:
+  shopping_list: todo.your_shopping_list
+triggers:
+  - trigger: conversation
+    command:
+      - "[(und|ich|du|ja|so|also|dann|bitte|okay|nabu|okay nabu|jarvis|hey jarvis)] (streich|streiche|entfern|entferne|lösch|lösche|löscht|löschst|hak|hake) [bitte] {item} (von|auf|aus) [(der|meiner|unserer|dem|meinem|unserem)] (einkaufsliste|einkaufs liste|einkaufszettel|liste) [(ab|raus|runter|heraus|herunter)]"
+      - "[(und|ich|du|ja|so|also|dann|bitte|okay|nabu|okay nabu|jarvis|hey jarvis)] (nimm|nehme) [bitte] {item} (von|aus) [(der|meiner|unserer|dem|meinem|unserem)] (einkaufsliste|einkaufs liste|einkaufszettel|liste) [(raus|runter|heraus|herunter)]"
+      - "[(und|ich|du|ja|so|also|dann|bitte|okay|nabu|okay nabu|jarvis|hey jarvis)] (streich|streiche|entfern|entferne|lösch|lösche|löscht|löschst|nimm|nehme) [bitte] {item} (von|aus) [(dem|meinem|unserem)] einkauf [(raus|runter)]"
+      - "[bitte] {item} (von|auf|aus) [(der|meiner|unserer|dem|meinem|unserem)] (einkaufsliste|einkaufs liste|einkaufszettel|liste) (streichen|abhaken|entfernen|löschen|abschließen)"
+      - "[bitte] {item} (von|aus) [(der|meiner|unserer|dem|meinem|unserem)] (einkaufsliste|einkaufs liste|einkaufszettel|liste) (nehmen|runternehmen|rausnehmen)"
+actions:
+  - alias: Clean up the item
+    variables:
+      item: >-
+        {{ trigger.slots.item | trim
+           | regex_replace('^(?:bitte )?(?:(?:der|die|das|den) )?', '', ignorecase=True)
+           | regex_replace('[.!?,]+$', '') | trim }}
+  - alias: Read the open items
+    action: todo.get_items
+    target:
+      entity_id: "{{ shopping_list }}"
+    data:
+      status:
+        - needs_action
+    response_variable: open_items
+    continue_on_error: true
+  - alias: Find matching items
+    note: >-
+      The exact name first, duplicates included. Otherwise word by word with up to 2
+      letters of difference at the end, for example Zwiebel and Zwiebeln. No matches
+      inside a word on purpose, so that Eis does not check off Reis.
+    variables:
+      matches: >-
+        {%- set wanted = item | string | lower -%}
+        {%- set ns = namespace(exact=[], similar=[]) -%}
+        {%- for i in (open_items | default({}, true)).get(shopping_list, {}).get('items', []) -%}
+          {%- set name = i.summary | lower | trim -%}
+          {%- set entry = {'uid': i.uid, 'name': i.summary | trim} -%}
+          {%- if name == wanted -%}
+            {%- set ns.exact = ns.exact + [entry] -%}
+          {%- else -%}
+            {%- set words = namespace(all=wanted | length > 0) -%}
+            {%- for x in wanted.split() -%}
+              {%- set word = namespace(found=false) -%}
+              {%- for y in name.split() -%}
+                {%- if x == y or (x | length > 2 and y | length > 2
+                    and (x | length - y | length) | abs <= 2
+                    and (x.startswith(y) or y.startswith(x))) -%}
+                  {%- set word.found = true -%}
+                {%- endif -%}
+              {%- endfor -%}
+              {%- if not word.found -%}{%- set words.all = false -%}{%- endif -%}
+            {%- endfor -%}
+            {%- if words.all -%}{%- set ns.similar = ns.similar + [entry] -%}{%- endif -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ ns.exact or ns.similar }}
+  - alias: Collect the different names
+    variables:
+      names: "{{ matches | map(attribute='name') | map('lower') | unique | list }}"
+  - alias: Check off, ask back or report an error
+    choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ open_items is not defined or shopping_list not in open_items }}"
+        sequence:
+          - set_conversation_response: Die Einkaufsliste ist gerade nicht erreichbar.
+      - conditions:
+          - condition: template
+            value_template: "{{ names | length == 0 }}"
+        sequence:
+          - set_conversation_response: "{{ item }} steht nicht auf der Einkaufsliste."
+      - conditions:
+          - condition: template
+            value_template: "{{ names | length > 1 }}"
+        sequence:
+          - set_conversation_response: >-
+              Das passt zu mehreren Artikeln: {{ names | join(', ') }}. Bitte sag den
+              genauen Namen.
+    default:
+      - repeat:
+          for_each: "{{ matches | map(attribute='uid') | list }}"
+          sequence:
+            - action: todo.update_item
+              target:
+                entity_id: "{{ shopping_list }}"
+              data:
+                item: "{{ repeat.item }}"
+                status: completed
+              continue_on_error: true
+      - alias: Read the open items again to check
+        action: todo.get_items
+        target:
+          entity_id: "{{ shopping_list }}"
+        data:
+          status:
+            - needs_action
+        response_variable: check
+        continue_on_error: true
+      - alias: Report the result
+        set_conversation_response: >-
+          {%- set left = (check | default({}, true)).get(shopping_list, {}).get('items', [])
+              | map(attribute='uid') | list -%}
+          {{ item ~ ' konnte ich nicht von der Einkaufsliste streichen.'
+             if matches | map(attribute='uid') | select('in', left) | list
+             else matches[0].name ~ ' gestrichen.' }}

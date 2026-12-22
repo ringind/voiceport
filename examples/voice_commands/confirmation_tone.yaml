@@ -1,0 +1,22 @@
+# Automation "Voice: confirmation tone". Guide: docs/voice_commands.md
+# Replace: the Assist satellites, one line for each voice device.
+alias: "Voice: confirmation tone"
+description: >-
+  Plays a short tone on the voice device when a command ends without a spoken answer.
+  The device then changes directly from processing to idle, without responding.
+mode: parallel
+max: 4
+triggers:
+  - trigger: state
+    entity_id:
+      - assist_satellite.your_voice_pe
+    from: processing
+    to: idle
+actions:
+  - alias: Play the tone on the same device
+    action: assist_satellite.announce
+    target:
+      entity_id: "{{ trigger.entity_id }}"
+    data:
+      media_id: /api/assist_satellite/static/preannounce.mp3
+      preannounce: false
