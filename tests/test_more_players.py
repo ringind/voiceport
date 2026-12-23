@@ -21,6 +21,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from custom_components.voiceport import playback
 from custom_components.voiceport.strategy import SkipReason, Strategy, check_player
 
+from fetching import fetch
 from test_ducking import (
     LOW,
     OLD,
@@ -76,6 +77,7 @@ class NativePlayer:
 
     async def _play(self, media_type: str, media_id: str, **kwargs: Any) -> None:
         assert kwargs["announce"] is True
+        media_id = fetch(self.hass, media_id)
         self.announced.append((media_id, kwargs.get("extra", {})))
         if self.fail:
             raise HomeAssistantError(media_id)

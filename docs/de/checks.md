@@ -709,7 +709,7 @@ Quellen: [Include default repositories](https://www.hacs.xyz/docs/publish/includ
 - **Derselbe Lautsprecher doppelt:** Gehören zwei Entitäten zu einem Lautsprecher (`async_is_same_speaker`), wird nur die erste gesenkt. Die zweite würde sonst die gesenkte Lautstärke für die alte halten.
 - **Bis zum Ende der Antwort (N4b, Daniel, 2026-12-21):** Nur beim Zuhören war zu kurz: Am Gerät hatte der Sonos-Lautsprecher nach 2 bis 4 Sekunden wieder seine alte Lautstärke und meldete die gesenkte nicht einmal. Jetzt bleiben sie leise, bis der Satellit `idle`, `unavailable` oder `unknown` ist, höchstens 5 Minuten (`MAX_HOLD`). Der Ausgabe-Player kehrt weiter zurück, wenn das Zuhören endet, weil seine Lautstärke für die Antwort zählt.
 - **Lautstärkebefehle:** Ein Befehl wie „Fernseher leiser“ während der Frage trifft auf die gesenkte Lautstärke. VoicePort beendet dann das Absenken dieses Players und wendet den Befehl auf seine alte Lautstärke an (`async_repeat`), wie beim Ausgabe-Player. Auch wenn in dem Moment ein anderer Satellit zuhört.
-- **Grenze:** Nach einem Absturz von HA beim Zuhören bleiben alle gesenkten Player leise (Z2 in [improvements.md](improvements.md)).
+- **Nach einem Absturz von HA beim Zuhören** bleiben alle gesenkten Player leise, bis HA wieder gestartet ist ([fast_path.md](fast_path.md)).
 
 ## Ausgabe testen (N5, 2026-12-20)
 - **Ort:** button.py und output_check.py. Nutzt Warteschlange, Leiserstellen, Strategie und Wiedergabe einer Antwort, aber nicht den Voice PE, geht also auch mit der Original-Firmware, und nie den Ersatz.
@@ -737,3 +737,21 @@ Vorabversion 0.11.0 über den Marketplace, HA 2026.12.2, ein Voice PE, Sonos One
 | Weiterer Player beim Zuhören (N4) | Nicht hörbar. VoicePort setzte bei jeder Frage 0,22 statt 0,75 und 2 bis 4 s später, als das Zuhören endete, wieder die alte Lautstärke. Sonos meldete die gesenkte nicht. Geändert zu N4b, siehe [Weitere Player beim Zuhören](#weitere-player-beim-zuhören-n4-2026-12-20) |
 
 Nach der Änderung zu N4b, 0.11.1 im selben Aufbau: „C Büro“ ging zu Beginn des Zuhörens von 0,75 auf 0,22 und erst in dem Moment zurück, in dem der Satellit `idle` war, beide Male 35 bis 40 s später, nach der Antwort. Daniel hörte es wie gewollt. Nicht geprüft: eine Rückfrage und „C Büro lauter“ während der Frage.
+
+## Schneller Weg (2026-12-23)
+Was er tut und warum: [fast_path.md](fast_path.md). Alles unten ist auf dem Rechner geprüft, nichts an einem Voice PE oder einem echten Lautsprecher.
+
+| Geprüft | Wie |
+| --- | --- |
+| Nur eine Stimme: Player lädt nie, lädt, aber meldet nichts, Gerät hat aufgegeben, keine Bestätigung, kein Player | `tests/test_fast_path.py` |
+| Vorbereitung, Lease, verlorenes Gerät, Lautstärke ohne Warten, ein Lautsprecher mit zwei Entitäten, Lautstärke nach einem Absturz | `tests/test_fast_path.py` |
+| Ton stückweise weitergereicht, zurückgezogene Adresse, Stille mit anschließender Sprache | `tests/test_fast_path.py`, über den Webserver von HA |
+| Stille und Übergang | Mit ffmpeg und minimp3 dekodiert für 48, 24, 22,05 kHz mono und 44,1 kHz stereo: Pegel während der Stille genau 0, danach der vollständige Ton |
+| Firmware | `check.py` 40 von 40, `check_dialog.py` 84 von 84, `esphome config voiceport.yaml` ohne Fehler |
+
+**Offen, am Gerät:**
+1. Antwort, Stopp, Rückfrage und Ansage wie bisher, mit Sonos und einmal mit Music Assistant.
+2. Player nicht verfügbar, Player ohne Netzwerk, Integration deaktiviert: Der Voice PE spricht, genau einmal, in passender Lautstärke, und lässt sich stoppen.
+3. HA neu starten, während die Musik abgesenkt ist: Die alte Lautstärke kehrt zurück.
+4. Zeit vom Ende der Frage bis zum ersten Wort, je fünfmal: vorher, mit dieser Version, mit **Sonos schon vor der Antwort starten**. Letzteres bleibt nur, wenn es deutlich schneller ist und die erste Silbe vollständig zu hören ist.
+5. Denkton: Lautstärke, und ob er bei einer schnellen Antwort stört.

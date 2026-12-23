@@ -143,6 +143,7 @@
           "duck_music": "Lower music while listening",
           "duck_media_players": "Also lower these players during a question",
           "duck_with_announcement": "Let Sonos lower the music itself",
+          "warm_start": "Let Sonos start before the response",
           "not_understood": "If no command was recognized",
           "confirmation": "After a completed command"
         },
@@ -153,6 +154,7 @@
           "duck_music": "Lowers music playing on this media player while the Voice PE listens. The old volume returns afterwards.",
           "duck_media_players": "Optional, for example the TV. They get quieter while the Voice PE listens and stay quieter until the response has ended, independent of the option above. Only works if Home Assistant knows and can set their volume.",
           "duck_with_announcement": "Only for Sonos, as an experiment. Plays silence as an announcement, so the volume stays untouched. Needs the button \"Cancel announcement\" of the speaker. Otherwise VoicePort changes the volume.",
+          "warm_start": "Only for Sonos, as an experiment. The speaker plays silence while the assistant is thinking, so that the response starts sooner. Music stays quieter during that time. Needs the button \"Cancel announcement\" of the speaker and a Voice PE with the firmware of this version, and does not work together with the option above.",
           "not_understood": "Applies if Home Assistant itself answers and no sentence matched, for example after a false activation. Responses of a language model are always spoken.",
           "confirmation": "Applies to commands that Home Assistant carries out itself, such as turning on a light. Answers to questions are always spoken."
         }

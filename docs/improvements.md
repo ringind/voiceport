@@ -5,8 +5,6 @@ Benefit, effort and risk: high, medium or low. Effort in cards, one card is one 
 
 | No. | Measure | Where | Benefit | Effort | Risk |
 |---|---|---|---|---|---|
-| Z1 | **Emergency output on the Voice PE:** If no `accepted` arrives within a short time after the handover, the Voice PE plays the response itself (optional, can be switched in Home Assistant). If only the player fails, the option [Voice PE speaks if the player fails](checks.md#voice-pe-as-the-fallback-n2-2026-12-20) already helps. If Home Assistant or the integration fails, only the red LED shows it | F, I | high, the response always arrives | medium to high, 2 cards | medium, must not play twice |
-| Z2 | **Restore lowered music after a crash of Home Assistant:** store the old volume when lowering, check it at the start and restore it. At present the music then stays quiet, and with further players to lower also the TV | I | medium | low, 1 card | low |
 | Z4 | **Away from the pre-release:** switch as soon as a stable base of the Voice PE firmware with speaking without a pause appears, and repeat the device test. Known risk: rejected "Okay Nabu" (Core, issue 197655) | F | medium | low to medium, 1 card | medium, flashing |
 | Z6 | **Same wake word as an Echo Show:** use different words or separate the devices by room, note on `duplicate_wake_up_detected` in the README | HA, R | medium, no lost questions | low | none |
 | Z7 | **Work off unchecked cases on the device:** "No wake word" in the second field, "Assistant 2" through the second word, failure of Home Assistant or the player, slow verification | – | medium | low, 1 card with Daniel | low |
@@ -23,6 +21,4 @@ The further ideas N1 to N17 of 2026-12-20 and the status of every item, done or 
 
 ## Recommended order
 1. **T6, T5 and Z7:** test what is new and the rest of 0.10 and work off the unchecked cases on the device.
-2. **Z2:** a small card that protects against a silent error.
-3. **Z1:** the largest remaining gap for users.
-4. The rest as needed. D3 waits for HACS.
+2. The rest as needed. D3 waits for HACS.

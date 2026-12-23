@@ -709,7 +709,7 @@ Sources: [Include default repositories](https://www.hacs.xyz/docs/publish/includ
 - **Same speaker twice:** If two entities belong to one speaker (`async_is_same_speaker`), only the first one is lowered. Otherwise the second one would take the lowered volume for the old one.
 - **Until the end of the response (N4b, Daniel, 2026-12-21):** Only while listening was too short: on the device the Sonos speaker got its old volume back after 2 to 4 seconds and did not even report the lowered one. Now they stay low until the satellite is `idle`, `unavailable` or `unknown`, at most 5 minutes (`MAX_HOLD`). The output player still returns when listening ends, because its volume matters for the response.
 - **Volume commands:** A command such as "TV quieter" during the question meets the lowered volume. VoicePort then ends the lowering of this player and applies the command to its old volume (`async_repeat`), the same as for the output player. Also if another satellite is listening at that moment.
-- **Limit:** After a crash of HA while listening, all lowered players stay quiet (Z2 in [improvements.md](improvements.md)).
+- **After a crash of HA while listening,** all lowered players stay quiet until HA has started again ([fast_path.md](fast_path.md)).
 
 ## Test output (N5, 2026-12-20)
 - **Location:** button.py and output_check.py. Uses the queue, ducking, strategy and playback of a response, but not the Voice PE, so it also works with the original firmware, and never the fallback.
@@ -737,3 +737,21 @@ Pre-release 0.11.0 through the Marketplace, HA 2026.12.2, one Voice PE, Sonos On
 | Further player while listening (N4) | Not audible. VoicePort set 0.22 instead of 0.75 at each question and the old volume 2 to 4 s later, when listening ended. Sonos did not report the lowered volume. Changed to N4b, see [Further players while listening](#further-players-while-listening-n4-2026-12-20) |
 
 After the change to N4b, 0.11.1 on the same setup: "C Büro" went from 0.75 to 0.22 when listening started and back at the moment the satellite was `idle`, both times 35 to 40 s later, after the response. Daniel heard it as intended. Not tested: a follow-up question and "C Büro louder" during the question.
+
+## Fast path (2026-12-23)
+What it does and why: [fast_path.md](fast_path.md). Everything below was checked on a computer, nothing on a Voice PE or a real speaker.
+
+| Checked | How |
+| --- | --- |
+| One voice only: player never loads, loads but does not report, device has given up, no confirmation, no player | `tests/test_fast_path.py` |
+| Preparation, lease, lost device, volume without waiting, one speaker with two entities, volume after a crash | `tests/test_fast_path.py` |
+| Sound passed on in pieces, withdrawn address, silence followed by speech | `tests/test_fast_path.py`, through the web server of HA |
+| Silence and transition | Decoded with ffmpeg and minimp3 for 48, 24, 22.05 kHz mono and 44.1 kHz stereo: level exactly 0 during the silence, then the complete tone |
+| Firmware | `check.py` 40 of 40, `check_dialog.py` 84 of 84, `esphome config voiceport.yaml` without errors |
+
+**Open, on the device:**
+1. Response, stop, follow-up question and announcement as before, with Sonos and once with Music Assistant.
+2. Player unavailable, player without a network connection, integration disabled: the Voice PE speaks, exactly once, at a suitable volume, and can be stopped.
+3. Restart HA while the music is lowered: the old volume returns.
+4. Time from the end of the question to the first word, five times each: before, with this version, with **Let Sonos start before the response**. The last one only stays if it is clearly faster and the first syllable is complete.
+5. Thinking sound: volume, and whether it disturbs a fast response.

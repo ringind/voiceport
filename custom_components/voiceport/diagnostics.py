@@ -19,6 +19,7 @@ from .const import (
     CONF_FALLBACK,
     CONF_NOT_UNDERSTOOD,
     CONF_SPEECH_VOLUME,
+    CONF_WARM_START,
     ESPHOME_DOMAIN,
 )
 from .player_state import async_capture_player
@@ -44,6 +45,7 @@ async def async_get_config_entry_diagnostics(
         "duck_music": entry.options.get(CONF_DUCK_MUSIC, False),
         "further_players_to_lower": len(entry.options.get(CONF_DUCK_PLAYERS, [])),
         "duck_with_announcement": entry.options.get(CONF_DUCK_ANNOUNCE, False),
+        "warm_start": entry.options.get(CONF_WARM_START, False),
         "not_understood": entry.options.get(CONF_NOT_UNDERSTOOD, Reply.SPEAK),
         "confirmation": entry.options.get(CONF_CONFIRMATION, Reply.SPEAK),
         "voice_pe": {

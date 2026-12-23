@@ -22,6 +22,7 @@ DEFAULTS = {
     "voice_pe_fallback": True,
     "duck_media_players": [],
     "duck_with_announcement": False,
+    "warm_start": False,
     "not_understood": "speak",
     "confirmation": "speak",
 }

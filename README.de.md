@@ -19,7 +19,7 @@ Dein Voice PE hört zu. Der gewählte Home Assistant Mediaplayer antwortet.
 - **Offen und nachvollziehbar:** feste Versionen, automatische Tests bei jeder Änderung und eine [Prüfliste](docs/de/checks.md) mit dem Nachweis zu jeder Entscheidung. Was nicht geprüft ist, steht auch so da.
 - **Gemacht für die Arbeit mit einem Coding Assistant:** kleine Karten, gespeicherter Fortschritt und feste Regeln, siehe [Entwicklung](#entwicklung).
 
-> **Entwicklungsstand:** Version 0.11, noch keine stabile 1.0. Die Firmware baut auf einer Vorabversion der Original-Firmware auf (26.12.0). Geprüft mit einem Voice PE und einem Sonos-Lautsprecher, direkt und über Music Assistant, nicht mit anderen Playern. Was in 0.11 neu ist, wurde am Gerät mit Sonos-Lautsprechern geprüft. Der Rückweg zur Original-Firmware mit dem offiziellen Installationsprogramm hat am Gerät geklappt. VoicePort ist kein Projekt von Home Assistant oder Nabu Casa.
+> **Entwicklungsstand:** Version 0.12, noch keine stabile 1.0. Die Firmware baut auf einer Vorabversion der Original-Firmware auf (26.12.0). Geprüft mit einem Voice PE und einem Sonos-Lautsprecher, direkt und über Music Assistant, nicht mit anderen Playern. Was in 0.12 neu ist, wurde nur auf dem Rechner geprüft, der Rest am Gerät mit Sonos-Lautsprechern. Der Rückweg zur Original-Firmware mit dem offiziellen Installationsprogramm hat am Gerät geklappt. VoicePort ist kein Projekt von Home Assistant oder Nabu Casa.
 
 [Änderungen am Voice PE](#was-sich-am-voice-pe-ändert) · [Player](#welche-player-funktionieren) · [Gesprochen, Ton oder still](#gesprochen-ton-oder-still) · [Grenzen](#grenzen) · [Installation](#installation) · [Q&A](#fragen-und-antworten) · [Alternativen](#alternativen) · [Aktualisieren](#aktualisieren) · [Rechte und Datenschutz](#rechte-und-datenschutz) · [Probleme](#wenn-etwas-nicht-klappt) · [Original-Firmware](#zurück-zur-original-firmware) · [Deinstallation](#deinstallation)
 
@@ -32,6 +32,7 @@ Dein Voice PE hört zu. Der gewählte Home Assistant Mediaplayer antwortet.
 - **Aktivierungswort und Frage ohne Pause:** Geht, wenn in Home Assistant „Next-generation voice“ an ist ([Schritt 5](#5-aktivierungswörter-wählen-und-antwort-testen)). Der Aktivierungston entfällt dann, nur das Licht zeigt, dass der Voice PE zuhört.
 - VoicePort senkt laufende Musik auf 30 % ihrer Lautstärke, solange der Voice PE zuhört. So versteht er dich besser. Vor der Antwort gilt wieder die alte Lautstärke. Das lässt sich in den Optionen abschalten.
 - **Auf Wunsch wird auch der Fernseher leiser:** Unter **Diese Player bei einer Frage auch leiser stellen** wählst du weitere Player. Sie werden leiser, sobald der Voice PE zuhört, und haben wieder ihre alte Lautstärke, wenn die Antwort zu Ende ist. Änderst du ihre Lautstärke per Sprache, etwa „Fernseher lauter“, geht das von der alten Lautstärke aus.
+- **Denkton:** Schalte auf der Geräteseite **Thinking sound** ein, dann spielt der Voice PE einen kurzen Ton, wenn die Antwort länger als eine Sekunde braucht. Ab Werk ist das aus.
 - **„Leiser“ bei laufender Musik** gilt für die Lautstärke, die du vor dem Sprechen hattest, nicht für die abgesenkte.
 - **Mehrere Voice PE, ein Player:** Geht dieselbe Ansage innerhalb von 5 Sekunden an mehrere Voice PE mit demselben Player, ist sie nur einmal zu hören. Stoppst du sie, endet sie auch für alle.
 - **Fällt der Player aus,** spricht der Voice PE die Antwort selbst, siehe [Grenzen](#grenzen). Das lässt sich in den Optionen mit **Voice PE spricht, wenn der Player ausfällt** abschalten. Dann entfällt die Antwort, und der LED-Ring leuchtet etwa 1 Sekunde rot.
@@ -145,16 +146,17 @@ actions:
 ## Grenzen
 | Bereich | Grenze |
 | --- | --- |
-| **Ausfall** | Fällt Home Assistant aus, bleibt die Antwort aus. Fällt der Player aus, spricht der Voice PE selbst, außer du hast das abgeschaltet. |
-| **Voice PE spricht, wenn der Player ausfällt** | Ab Werk an, aber bisher nur mit einem nachgebildeten Voice PE geprüft. Er springt ein, wenn der Player nicht verfügbar ist oder gerade keine Antwort abspielen kann, zum Beispiel wegen einer Warteschlange. Er spricht in seiner eigenen Lautstärke, nicht in der Sprachlautstärke. Er springt nicht ein bei Sprachlautstärke 0 und nicht mehr, sobald der Player die Antwort bekommen hat, denn sonst könntest du sie doppelt hören. |
+| **Ausfall** | Fällt Home Assistant aus, bleibt die Antwort aus. Antwortet nur VoicePort nicht, spricht der Voice PE nach 2 bis 15 Sekunden selbst. Fällt der Player aus, spricht der Voice PE selbst, außer du hast das abgeschaltet. |
+| **Voice PE spricht, wenn der Player ausfällt** | Ab Werk an, aber bisher nur mit einem nachgebildeten Voice PE geprüft. Er springt ein, wenn kein Player gewählt ist oder der Player nicht verfügbar ist, gerade keine Antwort abspielen kann, zum Beispiel wegen einer Warteschlange, oder sie nicht innerhalb von 5 bis 15 Sekunden lädt. Er spricht in seiner eigenen Lautstärke, nicht in der Sprachlautstärke. Er springt nicht ein bei Sprachlautstärke 0 und nicht mehr, sobald der Player die Antwort geladen hat, denn sonst könntest du sie doppelt hören. |
 | **Zustand des Players** | Keine Antwort, wenn der Player nicht verfügbar ist oder seinen Zustand nicht klar meldet. |
 | **Sprachlautstärke** | Keine Antwort, wenn eine gesetzt ist, Home Assistant die Lautstärke des Players aber nicht ändern oder nicht wiederherstellen kann. Bei Sonos, Music Assistant und Squeezebox auch keine bei Sprachlautstärke 0. |
 | **Sonos** | Keine Antwort auf Lautsprechern, die keine Durchsagen beherrschen (ältere Modelle). |
 | **Music Assistant** | Dessen eigene Einstellungen für Durchsagen gelten zusätzlich: Ab Werk begrenzt es die Sprachlautstärke auf 15 bis 75 %. Ein Stopp am Voice PE oder mit `voiceport.stop` bricht die Durchsage nicht ab, sie spricht zu Ende. Wähle für einen Sonos-Lautsprecher stattdessen den der Sonos-Integration, dort wirkt der Stopp, auch wenn Music Assistant die Musik spielt. Ein ausgeschalteter Player bleibt nach der Antwort an. |
 | **Squeezebox und ESPHome** | Nach deren Quellcode gebaut und nur mit nachgebildeten Playern geprüft. ESPHome spricht bei Musik in deren Lautstärke statt in der Sprachlautstärke und kann die Antwort nicht abbrechen. |
 | **Andere Player** | Keine Antwort, solange dort Video, eine Playlist oder ein Medium läuft, das nur die App des Anbieters starten kann (zum Beispiel `spotify:`). |
-| **Musik beim Zuhören leiser** | Geht nur, wenn Home Assistant die Lautstärke des Players kennt und ändern kann. Viele Fernseher lassen das nicht zu, wenn der Ton aus einer Soundbar kommt. Wähle dann die Soundbar. Stürzt Home Assistant ab, während du sprichst, bleiben die Player leise. |
+| **Musik beim Zuhören leiser** | Geht nur, wenn Home Assistant die Lautstärke des Players kennt und ändern kann. Viele Fernseher lassen das nicht zu, wenn der Ton aus einer Soundbar kommt. Wähle dann die Soundbar. Stürzt Home Assistant ab, während du sprichst, bleiben die Player leise, bis es wieder gestartet ist. |
 | **Sonos die Musik selbst leiser machen lassen** | Ein Versuch, ab Werk aus und nicht an einem echten Lautsprecher geprüft. Statt die Lautstärke zu ändern, spielt VoicePort bis zu 15 Sekunden Stille als Ansage. Braucht die Taste „Durchsage abbrechen“, sonst wird wie üblich die Lautstärke geändert. |
+| **Sonos schon vor der Antwort starten** | Ein Versuch, ab Werk aus und nicht an einem echten Lautsprecher geprüft. Der Lautsprecher spielt Stille, während der Assistent nachdenkt, damit die Antwort früher beginnt. Die Musik bleibt in dieser Zeit leiser. Braucht die Taste „Durchsage abbrechen“ und wirkt nicht zusammen mit **Sonos die Musik selbst leiser machen lassen**. [Einzelheiten](docs/de/fast_path.md) |
 | **Ton oder Stille statt Antwort** | Was der Assistent getan hat, liest VoicePort aus internen Debug-Daten von Home Assistant. Ändert ein Update sie, wird jede Antwort gesprochen. |
 | **Ansagen und Gespräche** | Am Gerät geprüft (mit Sonos): Textansagen mit und ohne Hinweiston, auch bei laufender Musik, und ein Gespräch mit Antwort. Eigene Audiodateien (`media_id`) sind nur am Rechner geprüft. |
 | **`ask_question`** | Kommt die Frage nicht zustande (Stopp, Fehler am Player oder Mikrofon stumm), hört der Voice PE nicht zu und die Aktion wartet weiter. Setze in Automationen eine Zeitgrenze. |
@@ -259,6 +261,8 @@ Danach geht es mit Punkt 5 von [Schritt 4](#4-firmware-installieren) weiter.
 ## Fragen und Antworten
 **Warum braucht der Voice PE eine andere Firmware?** Die Original-Firmware spielt jede Antwort selbst ab. Erst die VoicePort-Firmware übergibt sie an Home Assistant und wartet, bis der Player fertig ist.
 
+**Wie kommt die Antwort schneller?** Die meiste Zeit vergeht, während ein Sprachmodell nachdenkt. Am meisten helfen ein kurzer erster Satz und einfache Befehle ohne Sprachmodell. Wie das geht und was VoicePort selbst tut: [schneller Weg](docs/de/fast_path.md).
+
 **Brauche ich einen Sonos-Lautsprecher?** Nein, aber mit Sonos und Music Assistant geht es am besten, weil sie auch bei laufender Musik sprechen können. Was andere Player können, zeigt die [Tabelle](#welche-player-funktionieren).
 
 **Warum antwortet mein Streaming-Player nicht, während er spielt?** Viele Player haben eine Warteschlange, die Home Assistant weder lesen noch wiederherstellen kann. Eine Antwort würde sie löschen, deshalb lässt VoicePort den Player in Ruhe und der Voice PE spricht selbst. Gibt es den Player auch über Music Assistant, wähle ihn dort.
@@ -314,6 +318,7 @@ Was sich ändert und ob die Firmware betroffen ist, steht im [Änderungsverlauf]
 - **Am Voice PE:** Die ESPHome-Option, mit der ein Gerät Home-Assistant-Aktionen ausführen darf, ist nicht nötig und kann aus bleiben.
 - **Im Netzwerk:** Der Player lädt die Antwort direkt von Home Assistant. VoicePort nutzt keinen eigenen Cloud-Dienst.
 - **Töne:** Bestätigungs- und Fehlerton lassen sich ohne Anmeldung von Home Assistant abrufen, weil der Player sie laden muss. Andere Dateien im Ordner werden nicht ausgeliefert.
+- **Adresse für den Player:** Der Player bekommt eine Antwort über eine Adresse von VoicePort mit zufälligem Namen. Sie funktioniert ohne Anmeldung, nur für diese Antwort, und wird zurückgezogen, wenn der Player sie nicht nutzt.
 - **Antwort-Adressen:** Die Adresse (URL) einer Antwort enthält ein Zugriffstoken. Wer sie kennt, kann die Antwort ohne Anmeldung abrufen, bis sie nach einigen Minuten verfällt. VoicePort protokolliert sie nicht. Home Assistant speichert sie aber in der Recorder-Datenbank und schreibt sie bei Protokollstufe DEBUG mit, ebenso das Geräteprotokoll des Voice PE. Protokolle deshalb vor dem Teilen prüfen.
 
 Wer die Adressen nicht in der Datenbank haben will, ergänzt `configuration.yaml` und startet neu. Einen vorhandenen Abschnitt `recorder:` erweitern, nicht doppelt anlegen:
@@ -330,8 +335,9 @@ recorder:
 | --- | --- |
 | Der Voice PE antwortet selbst | Entweder kann der Player die Antwort gerade nicht abspielen: Drücke auf der Geräteseite des Voice PE **Ausgabe testen**, die Meldung nennt den Grund. Oder die Original-Firmware läuft: Dann steht in den Diagnosedaten `has_voiceport_firmware: false`. |
 | LED-Ring etwa 1 Sekunde rot, keine Antwort | Auf der Geräteseite des Voice PE **Ausgabe testen** drücken, die Meldung nennt den Grund. Ist in den Optionen ein Player gewählt? Passt er zur [Tabelle](#welche-player-funktionieren)? |
-| Keine Antwort, rot erst nach etwa 5 Sekunden | Die Integration fehlt, ist deaktiviert oder Home Assistant ist nicht erreichbar. |
-| Keine Antwort, rot erst nach etwa 20 Sekunden | Der Player erreicht Home Assistant nicht. Auf der Geräteseite des Voice PE **Ausgabe testen** drücken, die Meldung nennt den Grund. |
+| Der Voice PE antwortet erst nach mehreren Sekunden selbst | Die Integration fehlt oder ist deaktiviert, oder der Player erreicht Home Assistant nicht. Auf der Geräteseite des Voice PE **Ausgabe testen** drücken, die Meldung nennt den Grund. |
+| Keine Antwort, rot erst nach etwa 15 Sekunden | Home Assistant ist nicht erreichbar. |
+| Keine Antwort, rot erst nach 20 Sekunden oder mehr | Der Player hat die Antwort geladen, aber keinen Start gemeldet. Auf der Geräteseite des Voice PE **Ausgabe testen** drücken, die Meldung nennt den Grund. |
 | Der Anfang der Frage fehlt | Ohne „Next-generation voice“ erst nach dem Aktivierungston sprechen, siehe [Schritt 5](#5-aktivierungswörter-wählen-und-antwort-testen). |
 | Trotz „Next-generation voice“ kommt der Aktivierungston | Läuft die App „Voice Support“? Kann sie alle gewählten Aktivierungswörter prüfen? |
 | Hinweis unter **Einstellungen > System > Reparaturen** | Der Player fehlt oder wird nicht unterstützt. Der Hinweis nennt den nächsten Schritt. |

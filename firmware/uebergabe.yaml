@@ -1,14 +1,26 @@
 # Handover of the response to HA according to docs/protocol.md: forward path, return channel, stop, time limits.
 # Included by dialog.yaml and by the probe (probe/host.yaml).
-# The including file provides the scripts vp_player_started and vp_release_satellite(status).
+# The including file provides the scripts vp_player_started, vp_release_satellite(status), vp_play_local(url) and
+# vp_stop_local. vp_play_local calls vp_player_started and at the end vp_finish(status).
 substitutions:
+  # First report, if it is not known whether the integration understands version 2, and if it does
   vp_accept_ms: "5000"
+  vp_accept_v2_ms: "2000"
+  # Time without any report in version 2. The integration sends one every 5 s (LEASE_INTERVAL in status.py).
+  vp_lease_ms: "15000"
+  # Without leases, for an integration that only knows version 1
   vp_start_ms: "90000"
   vp_play_ms: "330000"
 
 globals:
   - id: vp_id
     type: std::string
+  # Address of the current response, empty while the assistant is still thinking
+  - id: vp_url
+    type: std::string
+  - id: vp_accepted
+    type: bool
+    initial_value: "false"
   - id: vp_playing
     type: bool
     initial_value: "false"
@@ -16,45 +28,129 @@ globals:
   - id: vp_stopping
     type: bool
     initial_value: "false"
+  # The device speaks itself. vp_id is then one that HA does not know.
+  - id: vp_is_local
+    type: bool
+    initial_value: "false"
+  # The integration has sent "ready" or "lease" for this ID, last contact at vp_contact
+  - id: vp_claimed
+    type: bool
+    initial_value: "false"
+  - id: vp_contact
+    type: uint32_t
+    initial_value: "0"
+  # The integration has done so since the connection was established
+  - id: vp_v2
+    type: bool
+    initial_value: "false"
 
 script:
+  - id: vp_new_id
+    then:
+      - lambda: |-
+          char buf[17];
+          snprintf(buf, sizeof(buf), "%08x%08x", (unsigned) random_uint32(), (unsigned) random_uint32());
+          id(vp_id) = buf;
+          id(vp_url).clear();
+          id(vp_accepted) = id(vp_playing) = id(vp_stopping) = id(vp_is_local) = id(vp_claimed) = false;
+  # The question is understood, the assistant starts to think. HA uses the time.
+  - id: vp_prepare
+    then:
+      - script.execute: vp_stop
+      - script.stop: vp_watchdog
+      - script.execute: vp_new_id
+      - homeassistant.event:
+          event: esphome.voiceport_prepare
+          data:
+            id: !lambda return id(vp_id);
+            v: "2"
   - id: vp_send
     mode: restart
     parameters:
       url: string
     then:
-      - script.execute: vp_stop
-      - lambda: |-
-          char buf[17];
-          snprintf(buf, sizeof(buf), "%08x%08x", (unsigned) random_uint32(), (unsigned) random_uint32());
-          id(vp_id) = buf;
-          id(vp_playing) = false;
-          id(vp_stopping) = false;
+      - if:
+          condition:
+            lambda: return id(vp_id).empty() || !id(vp_url).empty();
+          then:
+            - script.execute: vp_stop
+            - script.execute: vp_new_id
+      - lambda: id(vp_url) = url;
       - homeassistant.event:
           event: esphome.voiceport_tts
           data:
             id: !lambda return id(vp_id);
             url: !lambda return url;
+            v: "2"
       - script.execute:
           id: vp_watchdog
-          limit_ms: ${vp_accept_ms}
+          limit_ms: !lambda |-
+            if (!id(vp_claimed))
+              return id(vp_v2) ? ${vp_accept_v2_ms} : ${vp_accept_ms};
+            // HA may start the playback until shortly before the end of the lease.
+            int left = ${vp_lease_ms} - (int) (millis() - id(vp_contact));
+            return std::max(left, ${vp_accept_v2_ms});
   - id: vp_watchdog
     mode: restart
     parameters:
       limit_ms: int
     then:
       - delay: !lambda return limit_ms;
+      - script.execute: vp_give_up
+  # No report in time. If HA has not accepted the response, nobody else will speak it.
+  - id: vp_give_up
+    then:
+      - if:
+          condition:
+            lambda: return id(vp_is_local) || id(vp_stopping);
+          then:
+            - if:
+                condition:
+                  lambda: return id(vp_is_local);
+                then:
+                  - script.stop: vp_play_local
+                  - script.execute: vp_stop_local
+            - script.execute:
+                id: vp_finish
+                status: timeout
+          else:
+            # Reaches HA if only its reports got lost.
+            - homeassistant.event:
+                event: esphome.voiceport_stop
+                data:
+                  id: !lambda return id(vp_id);
+            - if:
+                condition:
+                  lambda: return id(vp_accepted);
+                then:
+                  - script.execute:
+                      id: vp_finish
+                      status: timeout
+                else:
+                  - script.execute: vp_speak_local
+  - id: vp_speak_local
+    then:
+      - lambda: |-
+          std::string url = id(vp_url);
+          id(vp_new_id).execute();
+          id(vp_url) = url;
+          id(vp_is_local) = true;
+          ESP_LOGI("voiceport", "speaking locally");
       - script.execute:
-          id: vp_finish
-          status: timeout
+          id: vp_watchdog
+          limit_ms: ${vp_play_ms}
+      - script.execute:
+          id: vp_play_local
+          url: !lambda return id(vp_url);
   - id: vp_finish
     parameters:
       status: string
     then:
+      - script.stop: vp_watchdog
       - lambda: |-
           id(vp_id).clear();
-          id(vp_playing) = false;
-          id(vp_stopping) = false;
+          id(vp_url).clear();
+          id(vp_accepted) = id(vp_playing) = id(vp_stopping) = id(vp_is_local) = id(vp_claimed) = false;
           ESP_LOGI("voiceport", "finished: %s", status.c_str());
       - script.execute:
           id: vp_release_satellite
@@ -63,16 +159,35 @@ script:
     then:
       - if:
           condition:
-            lambda: return !id(vp_id).empty() && !id(vp_stopping);
+            lambda: return id(vp_is_local);
           then:
-            - lambda: id(vp_stopping) = true;
-            - homeassistant.event:
-                event: esphome.voiceport_stop
-                data:
-                  id: !lambda return id(vp_id);
-            - script.execute:
-                id: vp_watchdog
-                limit_ms: ${vp_accept_ms}
+            - script.stop: vp_play_local
+            - script.stop: vp_watchdog
+            - script.execute: vp_stop_local
+            - lambda: |-
+                id(vp_id).clear();
+                id(vp_url).clear();
+                id(vp_playing) = id(vp_is_local) = false;
+          else:
+            - if:
+                condition:
+                  lambda: return !id(vp_id).empty() && !id(vp_stopping);
+                then:
+                  - homeassistant.event:
+                      event: esphome.voiceport_stop
+                      data:
+                        id: !lambda return id(vp_id);
+                  - if:
+                      condition:
+                        lambda: return id(vp_url).empty();
+                      then:
+                        # Only prepared, there is no response whose end matters.
+                        - lambda: id(vp_id).clear();
+                      else:
+                        - lambda: id(vp_stopping) = true;
+                        - script.execute:
+                            id: vp_watchdog
+                            limit_ms: ${vp_accept_ms}
 
 api:
   actions:
@@ -83,7 +198,7 @@ api:
       then:
         - if:
             condition:
-              lambda: return id.empty() || id != id(vp_id);
+              lambda: return id.empty() || id != id(vp_id) || id(vp_is_local);
             then:
               - api.respond:
                   success: false
@@ -91,35 +206,58 @@ api:
             else:
               - if:
                   condition:
-                    lambda: return status == "accepted" || status == "playing";
+                    lambda: return status == "ready" || status == "lease" || status == "accepted" || status == "playing";
                   then:
                     - api.respond:
                         success: true
+                    - lambda: |-
+                        id(vp_contact) = millis();
+                        if (status == "ready" || status == "lease")
+                          id(vp_claimed) = id(vp_v2) = true;
                     # Was still on its way after the stop: the short limit stays.
                     - if:
                         condition:
-                          lambda: return !id(vp_stopping);
+                          lambda: return !id(vp_stopping) && !id(vp_url).empty();
                         then:
-                          - lambda: id(vp_playing) = status == "playing";
+                          - lambda: |-
+                              if (status == "accepted" || status == "playing")
+                                id(vp_accepted) = true;
+                              if (status == "playing")
+                                id(vp_playing) = true;
                           - if:
                               condition:
-                                lambda: return id(vp_playing);
+                                lambda: return status == "playing";
                               then:
                                 - script.execute: vp_player_started
                           - script.execute:
                               id: vp_watchdog
-                              limit_ms: !lambda "return status == \"playing\" ? ${vp_play_ms} : ${vp_start_ms};"
+                              limit_ms: !lambda |-
+                                if (id(vp_claimed))
+                                  return ${vp_lease_ms};
+                                return id(vp_playing) ? ${vp_play_ms} : ${vp_start_ms};
                   else:
                     - if:
                         condition:
-                          lambda: return status == "finished" || status == "stopped" || status == "error";
+                          lambda: return status == "finished" || status == "stopped" || status == "error" || status == "local";
                         then:
                           - api.respond:
                               success: true
-                          - script.stop: vp_watchdog
-                          - script.execute:
-                              id: vp_finish
-                              status: !lambda return status;
+                          - if:
+                              condition:
+                                lambda: return id(vp_url).empty();
+                              then:
+                                # HA no longer waits for the response. If it still comes, it gets a new ID.
+                                - lambda: id(vp_id).clear();
+                              else:
+                                - if:
+                                    condition:
+                                      lambda: return status == "local" && !id(vp_stopping);
+                                    then:
+                                      - script.execute: vp_speak_local
+                                    else:
+                                      - script.execute:
+                                          id: vp_finish
+                                          status: !lambda 'return status == "local" ? std::string("stopped") : std::string(status.c_str());'
                         else:
                           - api.respond:
                               success: false

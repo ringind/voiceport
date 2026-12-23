@@ -1,6 +1,6 @@
 # VoicePort · Roadmap
 
-Stand 2026-12-21, Version 0.11.2. [English](../../ROADMAP.md)
+Stand 2026-12-23, Version 0.12.0. [English](../../ROADMAP.md)
 
 Der aktuelle Arbeitsschritt steht in STATUS.md. Jede Karte endet mit einer Prüfung, die Belege stehen in [checks.md](checks.md). Offene Ideen mit Nutzen, Aufwand und Risiko stehen in [improvements.md](improvements.md), was veröffentlicht ist, im [Änderungsverlauf](CHANGELOG.md).
 
@@ -57,7 +57,7 @@ Der aktuelle Arbeitsschritt steht in STATUS.md. Jede Karte endet mit einer Prüf
 
 Alle Punkte aus den [Ideen](improvements.md), dem [Vergleich mit hass-tts-relay](comparison_hass_tts_relay.md) (R) und der Analyse weiterer Ideen vom 2026-12-20 (N1 bis N17). Wo: Integration (I), Firmware (F), Einstellungen von Home Assistant (HA), Repository (R).
 
-**Kurz:** 29 von 58 Punkten sind erledigt. P2 und Z3 brauchten keine Änderung, B4 ist durch N2 und N3 ersetzt, P4 und R11 sind nicht geplant, und D3 wartet auf HACS. 23 sind offen: Z1, Z2, Z4, Z6, Z7, B3, D6, T4 bis T6, N1 und N6 bis N17.
+**Kurz:** 31 von 58 Punkten sind erledigt. P2 und Z3 brauchten keine Änderung, B4 ist durch N2 und N3 ersetzt, P4 und R11 sind nicht geplant, und D3 wartet auf HACS. 21 sind offen: Z4, Z6, Z7, B3, D6, T4 bis T6, N1 und N6 bis N17.
 
 ### Performance (P)
 
@@ -73,8 +73,8 @@ Alle Punkte aus den [Ideen](improvements.md), dem [Vergleich mit hass-tts-relay]
 
 | Nr. | Titel | Wo | Status | Beleg |
 |---|---|---|---|---|
-| Z1 | Notfall-Ausgabe am Voice PE, wenn Home Assistant oder die Integration ausfällt | F, I | Offen, teilweise durch N2 abgedeckt, wenn nur der Player ausfällt | [improvements.md](improvements.md) |
-| Z2 | Gesenkte Musik nach einem Absturz von Home Assistant zurückstellen | I | Offen, empfohlen vor weiterem Absenken | [improvements.md](improvements.md) |
+| Z1 | Notfall-Ausgabe am Voice PE, wenn Home Assistant oder die Integration ausfällt | F, I | In 0.12.0, noch nicht am Gerät geprüft | [fast_path.md](fast_path.md) |
+| Z2 | Gesenkte Musik nach einem Absturz von Home Assistant zurückstellen | I | In 0.12.0, noch nicht am Gerät geprüft | [fast_path.md](fast_path.md) |
 | Z3 | Echtes Ende der Ansage von Sonos | I | Keine Änderung, Home Assistant meldet das Ende nicht | [checks.md](checks.md#wiedergabeende-karte-18-2026-12-19) |
 | Z4 | Weg von der Vorabversion der Voice-PE-Basis | F | Offen, wartet auf eine stabile Basis | [improvements.md](improvements.md) |
 | Z5 | Rückweg zur Original-Firmware | F, R | Erledigt | [checks.md](checks.md#rückweg-zur-original-firmware-z5-2026-12-20) |

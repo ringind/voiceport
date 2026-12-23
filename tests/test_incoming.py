@@ -34,7 +34,15 @@ def _listen(
     speech: list[SpeechRequest] = []
     stops: list[str] = []
     rejected: list[str] = []
-    async_listen(hass, entry, device_id, speech.append, stops.append, rejected.append)
+    async_listen(
+        hass,
+        entry,
+        device_id,
+        speech.append,
+        stops.append,
+        rejected.append,
+        lambda _: None,
+    )
     return entry, speech, stops, rejected
 
 

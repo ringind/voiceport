@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.util.hass_dict import HassKey
 
 from .incoming import SpeechRequest
+from .speaker import async_get_speaker_key
 from .status import Status
 
 _LOGGER = logging.getLogger(__name__)
@@ -71,8 +72,11 @@ class SpeechQueue:
 
     @callback
     def async_get_lock(self, player: str) -> asyncio.Lock:
-        """Return the lock that is held while a response uses the player."""
-        return self._players[player]
+        """Return the lock that is held while a response uses the player.
+
+        Two entities of the same speaker share it.
+        """
+        return self._players[async_get_speaker_key(self._hass, player)]
 
     @callback
     def _async_is_new(self, device_id: str, request_id: str) -> bool:
@@ -104,26 +108,30 @@ class SpeechQueue:
         player: str,
         play: PlayFunction,
         report: ReportFunction,
-    ) -> None:
+        held_lock: asyncio.Lock | None = None,
+    ) -> bool:
         """Play the response as soon as the player is free.
 
-        Exactly one final status is reported for every new ID.
+        Exactly one final status is reported for every new ID. Whoever already holds
+        the lock of the player can hand it over. False if the response is not played,
+        the lock then stays with the caller.
         """
         device_id, request_id = key = (request.device_id, request.request_id)
         if not self._async_is_new(device_id, request_id):
-            return
+            return False
         if sum(job.request.device_id == device_id for job in self._jobs.values()) >= (
             MAX_OPEN
         ):
             _LOGGER.warning("Rejected response %s: too many open", request_id)
             report(Status.ERROR)
-            return
+            return False
         job = self._jobs[key] = _Job(request, entry_id, report)
         report(Status.ACCEPTED)
         self._hass.async_create_background_task(
-            self._async_run(job, player, play),
+            self._async_run(job, player, play, held_lock),
             f"voiceport response {request_id}",
         )
+        return True
 
     @callback
     def async_stop(self, device_id: str, request_id: str) -> None:
@@ -153,16 +161,23 @@ class SpeechQueue:
             if job.entry_id == entry_id:
                 job.async_cancel()
 
-    async def _async_run(self, job: _Job, player: str, play: PlayFunction) -> None:
+    async def _async_run(
+        self,
+        job: _Job,
+        player: str,
+        play: PlayFunction,
+        held_lock: asyncio.Lock | None,
+    ) -> None:
         """Wait for the player and play one response."""
-        player_lock = self.async_get_lock(player)
+        player_lock = held_lock or self.async_get_lock(player)
         job.task = asyncio.current_task()
         request_id = job.request.request_id
         status = Status.ERROR
         try:
             try:
-                async with asyncio.timeout(MAX_WAIT):
-                    await player_lock.acquire()
+                if held_lock is None:
+                    async with asyncio.timeout(MAX_WAIT):
+                        await player_lock.acquire()
             except TimeoutError:
                 _LOGGER.warning(
                     "Dropped response %s: %s was busy for %s s",

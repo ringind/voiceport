@@ -1,8 +1,6 @@
 """Play Assist responses of a Voice PE on a selected media player."""
 
-import logging
-from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_DEVICE_ID, Platform
@@ -17,33 +15,25 @@ from .const import (
     CONF_DUCK_ANNOUNCE,
     CONF_DUCK_MUSIC,
     CONF_DUCK_PLAYERS,
-    CONF_FALLBACK,
-    CONF_SPEECH_VOLUME,
     DOMAIN as DOMAIN,
 )
-from .ducking import async_duck_while_listening, async_restore_music
-from .incoming import SpeechRequest, async_listen
-from .player_state import async_capture_player
+from .ducking import async_duck_while_listening
+from .incoming import async_listen
+from .journal import async_get_journal
 from .queue import async_get_queue
-from .repeats import async_play_once
-from .rules import Reply, async_choose_reply, async_find_run
-from .satellite import async_find_satellite, async_get_own_players
+from .relay import AudioView
+from .responses import Responses
+from .satellite import async_find_satellite
 from .selection import PlayerSelection, get_players
 from .services import async_setup_services
-from .sounds import SoundView, async_get_sound_url
-from .speech import async_play_speech
-from .status import Status, StatusReporter
-from .strategy import SkipReason, check_player
+from .sounds import SoundView
 from .target import (
-    async_check_support,
     async_delete_cancel_issue,
     async_follow_rename,
     async_watch_cancel_button,
     async_watch_target,
 )
 from .wake_words import async_offer_wake_words
-
-_LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -74,6 +64,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register what all entries share."""
     async_setup_services(hass)
     hass.http.register_view(SoundView(hass))
+    hass.http.register_view(AudioView(hass))
+    # Before the entries, so that nobody takes a volume left by a crash for the old one.
+    await async_get_journal(hass).async_recover()
     return True
 
 
@@ -115,109 +108,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
             return
         hass.config_entries.async_schedule_reload(entry.entry_id)
 
-    queue = async_get_queue(hass)
-
-    @callback
-    def _async_get_free_own_player() -> str | None:
-        """Return the player of this Voice PE.
-
-        None if it speaks for another Voice PE right now. Waiting for it while the
-        own player is reserved could block both forever.
-        """
-        return next(
-            (
-                player.entity_id
-                for player in async_get_own_players(hass, device.id)
-                if not player.disabled
-                and not queue.async_get_lock(player.entity_id).locked()
-            ),
-            None,
-        )
-
-    @callback
-    def _async_speech(request: SpeechRequest) -> None:
-        # Read now, because it can change while the response waits or plays.
-        media_player = selection.current
-        if media_player is None:
-            _LOGGER.debug("No media player for response %s", request.request_id)
-            _async_reject(request.request_id)
-            return
-
-        # Read now, because Home Assistant only keeps the last runs.
-        run = async_find_run(hass, request.url)
-        reply, sound = async_choose_reply(run, entry.options)
-        if reply is Reply.SILENT:
-            _LOGGER.debug("Response %s is not spoken", request.request_id)
-            # Not "finished", after which the Voice PE could listen again.
-            _async_reject(request.request_id, Status.STOPPED)
-            return
-
-        async def _async_play(
-            request: SpeechRequest, on_start: Callable[[], None]
-        ) -> Status:
-            # First, so the lowered volume is not taken for the one to restore.
-            # Another entry can have lowered it, so do not check the option.
-            await async_restore_music(
-                hass, media_player, entry.options.get(CONF_SPEECH_VOLUME)
-            )
-            # Read late, because the volume can change while the response waits.
-            speech_volume = entry.options.get(CONF_SPEECH_VOLUME)
-            async_check_support(hass, entry, media_player, speech_volume)
-            if reply is Reply.SOUND:
-                request = replace(
-                    request, url=await async_get_sound_url(hass, sound, request.url)
-                )
-
-            if (
-                entry.options.get(CONF_FALLBACK, True)
-                # Who sets 0 wants silence.
-                and speech_volume != 0
-                # Only before the playback. After an unclear end, the response could
-                # be heard twice.
-                and isinstance(
-                    check_player(
-                        async_capture_player(hass, media_player), speech_volume
-                    ),
-                    SkipReason,
-                )
-                and (own := _async_get_free_own_player()) is not None
-            ):
-                _LOGGER.info(
-                    "%s cannot play response %s, the Voice PE speaks itself",
-                    media_player,
-                    request.request_id,
-                )
-                # Not once for several Voice PEs, each one speaks in its own room.
-                async with queue.async_get_lock(own):
-                    return await async_play_speech(
-                        hass, own, None, request, on_start, on_voice_pe=True
-                    )
-
-            async def _async_play_now(
-                on_loaded: Callable[[str], None] | None = None,
-            ) -> Status:
-                return await async_play_speech(
-                    hass, media_player, speech_volume, request, on_start, on_loaded
-                )
-
-            if run is None:
-                # An announcement. The same one can go to several Voice PEs.
-                return await async_play_once(
-                    hass, media_player, request, _async_play_now
-                )
-            return await _async_play_now()
-
-        report = StatusReporter(hass, device.id, request.request_id)
-        queue.async_add(request, entry.entry_id, media_player, _async_play, report)
-
-    @callback
-    def _async_reject(request_id: str, status: Status = Status.ERROR) -> None:
-        report = StatusReporter(hass, device.id, request_id)
-        queue.async_reject(device.id, request_id, report, status)
-
-    @callback
-    def _async_stop(request_id: str) -> None:
-        queue.async_stop(device.id, request_id)
+    responses = Responses(hass, entry, device.id, selection)
 
     # Every listener goes through async_on_unload, so a reload leaves none behind.
     entry.async_on_unload(
@@ -225,9 +116,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
             hass, satellite.entity_id, _async_satellite_changed
         )
     )
-    entry.async_on_unload(lambda: queue.async_stop_entry(entry.entry_id))
-    # Runs before the line above on unload, so nothing is queued after the stop.
-    async_listen(hass, entry, device.id, _async_speech, _async_stop, _async_reject)
+    entry.async_on_unload(
+        lambda: async_get_queue(hass).async_stop_entry(entry.entry_id)
+    )
+    entry.async_on_unload(responses.async_drop_prepared)
+    # Runs before the lines above on unload, so nothing is queued after the stop.
+    async_listen(
+        hass,
+        entry,
+        device.id,
+        responses.async_speak,
+        responses.async_stop,
+        responses.async_reject,
+        responses.async_prepare,
+    )
     async_offer_wake_words(hass, entry, satellite.entity_id, entry.unique_id)
     selection.async_watch(hass, satellite.entity_id)
     async_watch_cancel_button(hass, entry, players)

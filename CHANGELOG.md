@@ -1,8 +1,15 @@
 # Changelog
 The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
 
-## Unreleased
-- **Examples for voice commands:** starting radio stations, adding to and checking off a shopping list of your choice, and a confirmation tone for language models. The integration and the firmware are unchanged. [Guide](docs/voice_commands.md)
+## 0.12.0 (pre-release, 2026-12-23)
+Firmware: flash again to get everything. The older one keeps working. What is new has been tested on a computer, not yet on the device.
+- **Faster start of the response:** VoicePort prepares the output while the assistant is thinking, loads the speech only once and passes it on at once. On simple players the wait for the old volume is gone. [How it works and what you can do](docs/fast_path.md)
+- **The Voice PE also speaks** if no player is selected, if the player does not load the response, and with the new firmware if VoicePort does not answer. Until now there was silence. The response is never heard twice.
+- **Old volume after a crash:** If Home Assistant stops while the music is lowered, the old volume returns after the start.
+- **One speaker through Sonos and Music Assistant** counts as one player. Responses no longer overlap.
+- **Switch "Thinking sound"** (new firmware, off by default): a short sound if the response takes longer than a second.
+- **Option "Let Sonos start before the response"** (new firmware, off by default): an experiment for an even earlier start.
+- **Examples for voice commands:** starting radio stations, adding to and checking off a shopping list of your choice, and a confirmation tone for language models. [Guide](docs/voice_commands.md)
 
 ## 0.11.2 (2026-12-21)
 Firmware: no need to flash again. Contains everything from the pre-releases 0.11.0 and 0.11.1. Tested on the device with Sonos speakers: the Voice PE as the fallback, switching the output player, the button "Test output" and a further player that stays quiet until the response has ended.

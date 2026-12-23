@@ -3,6 +3,9 @@
 # home-assistant-voice.yaml 26.12.0, without sound, ducking and the parts that only concern the internal player.
 substitutions:
   vp_accept_ms: "1500"
+  vp_accept_v2_ms: "600"
+  vp_lease_ms: "1000"
+  vp_think_ms: "300"
   vp_start_ms: "2000"
   vp_play_ms: "3000"
   voice_assist_idle_phase_id: '1'
@@ -106,6 +109,25 @@ script:
       url: string
     then:
       - lambda: ESP_LOGI("probe", "CHIME %s", url.c_str());
+  - id: vp_play_local
+    mode: restart
+    parameters:
+      url: string
+    then:
+      - lambda: ESP_LOGI("probe", "LOCAL on");
+      - delay: 200ms
+      - lambda: id(vp_playing) = true;
+      - script.execute: vp_player_started
+      - delay: 600ms
+      - script.execute:
+          id: vp_finish
+          status: finished
+  - id: vp_stop_local
+    then:
+      - lambda: ESP_LOGI("probe", "LOCAL off");
+  - id: vp_think_sound
+    then:
+      - lambda: ESP_LOGI("probe", "THINKING");
   - id: vp_stop_word_on
     then:
       - lambda: ESP_LOGI("probe", "STOPWORD on");

@@ -25,6 +25,7 @@ from homeassistant.const import (
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 
+from .journal import async_get_journal
 from .playback import Outcome, async_play_media
 from .player_state import PlayerSnapshot, async_capture_player
 from .strategy import ACTIVE_STATES, RUNNING_STATES, Strategy
@@ -92,6 +93,12 @@ async def async_play_response(
         if round(current.volume_level * 100) != speech_volume:
             changes.volume_level = current.volume_level
             changes.speech_level = speech_volume / 100
+            async_get_journal(hass).async_note(
+                before.entity_id,
+                current.volume_level,
+                changes.speech_level,
+                current.is_volume_muted is True,
+            )
             await _call(
                 SERVICE_VOLUME_SET, **{ATTR_MEDIA_VOLUME_LEVEL: changes.speech_level}
             )

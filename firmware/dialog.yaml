@@ -1,8 +1,12 @@
 # Dialog during the external output: responses, announcements from HA, stop, stop word and follow-up question. Explanation:
 # audio.md, "Dialog" and "Announcements".
 # Included by core.yaml and the probe (probe/dialog.yaml). The including file includes dialog.h and the component
-# voiceport_relay and provides vp_chime(url), vp_stop_word_on and vp_stop_word_off, the base provides all
-# other IDs.
+# voiceport_relay and provides vp_chime(url), vp_stop_word_on, vp_stop_word_off, vp_play_local(url), vp_stop_local and
+# vp_think_sound, the base provides all other IDs.
+substitutions:
+  # Thinking time before the thinking sound
+  vp_think_ms: "1000"
+
 packages:
   uebergabe: !include uebergabe.yaml
 
@@ -19,6 +23,16 @@ globals:
   - id: vp_early_end
     type: std::string
 
+switch:
+  # Off by default: a short sound on the Voice PE if the response takes longer.
+  - platform: template
+    id: vp_thinking_sound
+    name: Thinking sound
+    icon: "mdi:thought-bubble-outline"
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+
 # Without a name, so not visible in HA. Receives every response and every announcement exactly once.
 media_player:
   - platform: voiceport_relay
@@ -31,6 +45,7 @@ media_player:
       - lambda: |-
           id(vp_complete) = false;
           id(vp_early_end).clear();
+      - script.stop: vp_think
       - script.execute:
           id: vp_send
           url: !lambda return url;
@@ -38,17 +53,20 @@ media_player:
     # final report no longer finds a held response.
     on_cancel:
       - script.stop: vp_watch_early
+      - script.stop: vp_think
       - script.execute: vp_stop
       - lambda: voiceport::Dialog::finish(id(va), false);
 
 voice_assistant:
   media_player: vp_relay
-  # Must be above vp_accept_ms + vp_start_ms. Until then VoicePort decides.
-  tts_playback_start_timeout: 100s
+  # Must be above vp_lease_ms + vp_start_ms. Until then VoicePort decides.
+  tts_playback_start_timeout: 110s
   # Without a connection ESPHome does not clear this time limit. It would disturb the next dialog.
   on_client_disconnected:
     - lambda: id(vp_lost) = voiceport::Dialog::is_held(id(va));
   on_client_connected:
+    # After an update of the integration, its version can be different.
+    - lambda: id(vp_v2) = false;
     - if:
         condition:
           lambda: return id(vp_lost);
@@ -56,6 +74,18 @@ voice_assistant:
           - lambda: |-
               id(vp_lost) = false;
               voiceport::Dialog::abandon(id(va));
+  # HA prepares the output while the agent is thinking (docs/fast_path.md).
+  on_stt_end:
+    - script.execute: vp_prepare
+    - script.execute: vp_think
+  # The run ended without a response.
+  on_end:
+    - script.stop: vp_think
+    - if:
+        condition:
+          lambda: return !id(vp_id).empty() && id(vp_url).empty();
+        then:
+          - script.execute: vp_stop
   # Long responses: the speaker starts while the agent is still writing (audio.md, "Early start").
   on_intent_progress:
     - if:
@@ -82,6 +112,15 @@ voice_assistant:
               status: !lambda 'return id(vp_early_end).empty() ? "stopped" : id(vp_early_end);'
 
 script:
+  - id: vp_think
+    mode: restart
+    then:
+      - delay: ${vp_think_ms}ms
+      - if:
+          condition:
+            lambda: return id(vp_thinking_sound).state && id(va).is_running() && id(vp_url).empty();
+          then:
+            - script.execute: vp_think_sound
   # If the run ends without on_tts_end (error or abort in HA), the response is stopped.
   - id: vp_watch_early
     mode: restart

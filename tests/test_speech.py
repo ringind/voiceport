@@ -16,10 +16,12 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.voiceport import playback, speech, status, strategy
+from custom_components.voiceport import playback, status, strategy
 from custom_components.voiceport.const import EVENT_STOP, EVENT_TTS
+from custom_components.voiceport.queue import async_get_queue
 from custom_components.voiceport.satellite import async_get_node_name
 
+from fetching import fetch
 from test_duration import wav
 from test_incoming import INTERNAL, LOGGER, PATH, TOKEN, _own_logs
 from test_init import MAC, _add_voice_pe
@@ -71,6 +73,10 @@ class Device:
 
     async def settled(self) -> list[str]:
         """Wait for all tasks, so that a second report would be noticed too."""
+        # Home Assistant does not wait for tasks that are being cancelled.
+        async with asyncio.timeout(3):
+            while async_get_queue(self.hass)._jobs:
+                await asyncio.sleep(0.001)
         await self.hass.async_block_till_done(wait_background_tasks=True)
         return [value for _, value in self.statuses]
 
@@ -324,21 +330,23 @@ async def test_sonos_stop(
     assert any("plays to its end" in m for m in logs) is (case == "disabled")
 
 
+@pytest.mark.parametrize("error", ["TimeoutError", "HomeAssistantError"])
 async def test_status_problems_do_not_stop_playback(
     hass: HomeAssistant,
     player: FakePlayer,
     device: Device,
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
+    error: str,
 ) -> None:
-    """Rejected, hanging or impossible reports hold nothing up."""
+    """Hanging, failing or impossible reports hold nothing up."""
     caplog.set_level(logging.DEBUG, logger=LOGGER)
     monkeypatch.setattr(status, "SEND_TIMEOUT", 0.02)
 
     async def _fail(value: str) -> None:
-        if value == "accepted":
+        if error == "TimeoutError":
             await asyncio.Event().wait()
-        raise HomeAssistantError("unknown_id")
+        raise HomeAssistantError("not connected")
 
     device.on_status = _fail
     device.send()
@@ -346,11 +354,7 @@ async def test_status_problems_do_not_stop_playback(
     player.change(state=S.IDLE)
     assert await device.settled() == ["accepted", "playing", "finished"]
     undelivered = [m for m in _own_logs(caplog) if "not delivered" in m]
-    assert [m.rsplit(" ", 1)[1] for m in undelivered] == [
-        "TimeoutError",
-        "HomeAssistantError",
-        "HomeAssistantError",
-    ]
+    assert [m.rsplit(" ", 1)[1] for m in undelivered] == [error] * 3
 
     hass.services.async_remove("esphome", "voice_pe_01_voiceport_status")
     caplog.clear()
@@ -376,36 +380,18 @@ async def test_node_name(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) 
     assert _own_logs(caplog) == [f"Cannot report {ID}: Voice PE not found"]
 
 
-@pytest.mark.parametrize("known", [True, False])
-async def test_announcement_media_is_measured_first(
-    hass: HomeAssistant,
-    player: FakePlayer,
-    device: Device,
-    monkeypatch: pytest.MonkeyPatch,
-    known: bool,
+async def test_announcement_media_is_loaded_once(
+    player: FakePlayer, device: Device, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """HA converts media anew on every request, measurement and player must not disturb each other."""
-    order: list[str] = []
-
-    async def _measure(*args: Any) -> float | None:
-        try:
-            await asyncio.sleep(0.01 if known else 60)
-            return 0.01
-        finally:
-            order.append("gemessen")
-
-    async def _play(*args: Any) -> playback.Outcome:
-        order.append("gespielt")
-        assert args[-1].done()
-        assert args[-1].result() == (0.01 if known else None)
-        return playback.Outcome.FINISHED
-
-    monkeypatch.setattr(speech, "async_measure_duration", _measure)
-    monkeypatch.setattr(speech, "async_play_and_restore", _play)
-    monkeypatch.setattr(speech, "MEDIA_TIMEOUT", 0.05)
-    device.send(url=f"{INTERNAL}/api/esphome/ffmpeg_proxy/{device.device_id}/x.mp3")
-    await device.until("finished")
-    assert order == ["gemessen", "gespielt"]
+    """HA converts media anew on every request, so the player gets a copy of the first."""
+    url = f"{INTERNAL}/api/esphome/ffmpeg_proxy/{device.device_id}/x.mp3"
+    aioclient_mock.get(url, content=wav(None, 3200))
+    device.send(url=url)
+    await device.until("playing")
+    player.change(state=S.IDLE)
+    assert (await device.settled())[-1] == "finished"
+    assert ("play_media", url) in player.calls
+    assert sum(str(call[1]) == url for call in aioclient_mock.mock_calls) == 1
 
 
 class MusicAssistant:
@@ -431,7 +417,7 @@ class MusicAssistant:
         )
 
     async def _announce(self, call: ServiceCall) -> None:
-        self.calls.append(dict(call.data))
+        self.calls.append({**call.data, "url": fetch(self.hass, call.data["url"])})
         self.volumes.append(self.hass.states.get(PLAYER).attributes["volume_level"])
         if self.error is not None:
             raise self.error

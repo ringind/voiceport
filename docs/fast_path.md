@@ -1,0 +1,47 @@
+# Fast path to the response
+How VoicePort keeps the time until the response short, what happens if something fails on the way, and what you can do yourself. [Deutsch](de/fast_path.md)
+
+Tested with the simulated players and the firmware probe on a computer, not on a Voice PE or a real speaker yet.
+
+## Where the time goes
+| Section | Who decides |
+| --- | --- |
+| End of the question is recognized, speech becomes text | Home Assistant, setting "Finished speaking detection" |
+| The assistant answers | A language model takes the longest, often several seconds |
+| Text becomes speech | The text-to-speech engine. With streaming, the first sentence is enough |
+| Response reaches the player and starts | VoicePort and the player |
+
+VoicePort only controls the last section. It moves as much of it as possible into the thinking time.
+
+## What VoicePort does
+- **Prepare while the assistant thinks:** As soon as the question is understood, the Voice PE sends `esphome.voiceport_prepare`. The integration answers `ready`. When the response arrives, it no longer has to wait for the network before playing.
+- **Load once:** The player gets an address of VoicePort (`/api/voiceport/audio/`), which passes the sound on while it is still being generated. Before, player and VoicePort each loaded it. Announcements with your own audio no longer wait for the measurement of their length.
+- **Set the speech volume directly:** On simple players VoicePort no longer waits until the old volume is reported before setting the speech volume. The old one returns after the response. Music Assistant, Squeezebox and ESPHome need the wait, because they restore the volume they find.
+- **Thinking sound:** The switch **Thinking sound** of the Voice PE, off by default, plays a short sound on the Voice PE if there is no response one second after the question. This does not make the response faster, but you notice that it is coming.
+- **Start Sonos before the response:** The option **Let Sonos start before the response** is an experiment, off by default. The speaker already plays silence while the assistant thinks, and the speech follows in the same stream. The music stays quieter during that time. It needs the enabled button "Cancel announcement". If the response is not MP3 or in another format than the silence, it is played as usual. VoicePort remembers the format for the next time. The speech cannot be faster than the buffer of the speaker, how much is gained has to be measured on the device.
+
+## What you can do
+- **Let the language model start with a short sentence.** With streaming, the speech starts after the first one. Suggestion for its instructions: "Start every answer with a sentence of at most eight words. No introduction, no repetition of the question."
+- **Bundle actions.** Every round of tool calls takes another request to the model. Suggestion: "If you need several devices or states, request them all in one step."
+- **Let Home Assistant handle simple commands itself.** Set the assistant to prefer handling commands locally. "Turn on the light" then needs no language model.
+- **A sound instead of a confirmation** saves the speech, see [Spoken, a sound or silent](../README.md#spoken-a-sound-or-silent).
+- **Select the entity of the Sonos integration** for a Sonos speaker, not the one of Music Assistant.
+
+Home Assistant already keeps speech it has generated once, so VoicePort does not generate frequent sentences in advance.
+
+## If something fails
+Exactly one of them speaks: the player or the Voice PE.
+
+1. **The player does not load the sound.** VoicePort waits 10 s, after a few responses three times the slowest one so far (5 to 15 s). Then it withdraws the address, which from then on answers "410 Gone". So the player cannot start late, and the Voice PE speaks. A player that has loaded the sound is considered to be speaking, even if it reports nothing.
+2. **The integration does not answer.** The Voice PE withdraws the response and speaks itself: after 2 s if it knows the integration, otherwise after 5 s. If the integration has answered `ready`, after 15 s without a report.
+3. **The Voice PE is gone.** The integration only starts the player if the Voice PE has confirmed a report within the last 10 s. During the response it reports `lease` every 5 s. If the Voice PE no longer knows the response, or three in a row get lost, the playback ends and the player is restored.
+4. **No player is selected.** The Voice PE speaks.
+
+With the option **Voice PE speaks if the player fails** turned off, cases 1 and 4 end silently. Case 2 does not depend on it, because then nobody can be asked.
+
+**After a crash:** VoicePort notes every volume it changes in the storage of Home Assistant (`voiceport.volumes`) and restores it after the start, unless somebody has changed it since.
+
+**One speaker, two entities:** If a speaker exists through Sonos and Music Assistant, both entities count as one player. Responses wait for each other, and lowering is shared. VoicePort recognizes this by the same unique ID.
+
+## Mixed versions
+Firmware and integration agree on the version by the field `v` ([protocol](protocol.md)). Older firmware works with this integration and the other way round. Preparing, `lease` and `local` then stay unused.
