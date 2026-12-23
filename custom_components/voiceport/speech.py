@@ -3,7 +3,6 @@
 import asyncio
 import logging
 from collections.abc import Callable, Coroutine
-from dataclasses import replace
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -11,14 +10,11 @@ from homeassistant.core import HomeAssistant, callback
 from yarl import URL
 
 from .announce import (
+    async_announce,
     async_announce_esphome,
-    async_announce_music_assistant,
-    async_announce_sonos,
-    async_announce_squeezebox,
     async_cancel_sonos,
     async_cancel_voice_pe,
 )
-from .ducking import Handover
 from .duration import async_measure_duration
 from .incoming import SpeechRequest
 from .playback import (
@@ -28,21 +24,13 @@ from .playback import (
     async_play_reported_announcement,
 )
 from .player_state import async_capture_player
+from .player_types import get_player_type
 from .relay import AudioRelay, async_get_fetch_limit, async_learn_fetch
 from .restore import async_play_and_restore
 from .sounds import URL_PATH
 from .status import Status
-from .strategy import (
-    ESPHOME,
-    MUSIC_ASSISTANT,
-    REPORTED_PLATFORMS,
-    SONOS,
-    SQUEEZEBOX,
-    SkipReason,
-    Strategy,
-    check_player,
-    check_voice_pe,
-)
+from .strategy import SkipReason, Strategy, check_player, check_voice_pe
+from .volume import async_get_volume
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -69,21 +57,17 @@ async def async_play_speech(
     on_start: Callable[[], None],
     on_loaded: Callable[[str], None] | None = None,
     on_voice_pe: bool = False,
-    handover: Handover | None = None,
 ) -> Status:
     """Play the response and return its final status once the player is restored.
 
-    On the player of the Voice PE itself, it speaks at the own volume of that. The
-    handover is the volume the player is just returning to.
+    On the player of the Voice PE itself, it speaks at the own volume of that.
 
     Raises NotFetchedError if the player cannot have made a sound.
 
     Must only be called when the player is free, because its state is captured
     here. Errors can contain the URL and must not be logged.
     """
-    before = async_capture_player(hass, player)
-    if before is not None and handover is not None:
-        before = replace(before, volume_level=handover.old_level)
+    before = async_get_volume(hass, player).async_capture(player)
     strategy = (
         check_voice_pe(before) if on_voice_pe else check_player(before, speech_volume)
     )
@@ -92,6 +76,7 @@ async def async_play_speech(
             "Response %s not played on %s: %s", request.request_id, player, strategy
         )
         return Status.ERROR
+    player_type = get_player_type(before.platform)
 
     # The Voice PE gets its own format directly, and the sounds of VoicePort need no
     # second address.
@@ -118,10 +103,8 @@ async def async_play_speech(
             await async_announce_esphome(
                 hass, player, request.url, bypass_proxy=URL_PATH not in request.url
             )
-        elif before.platform == ESPHOME:
-            await async_announce_esphome(hass, player, url)
         else:
-            await async_announce_sonos(hass, player, url, speech_volume)
+            await async_announce(hass, before.platform, player, url, speech_volume)
         announced = True
         if relay is not None:
             # The player only accepts the address here and loads it later.
@@ -129,12 +112,7 @@ async def async_play_speech(
         _async_started()
 
     async def _announce_reported() -> None:
-        announce = (
-            async_announce_squeezebox
-            if before.platform == SQUEEZEBOX
-            else async_announce_music_assistant
-        )
-        await announce(hass, player, url, speech_volume)
+        await async_announce(hass, before.platform, player, url, speech_volume)
 
     audio = asyncio.Event()
     audio_since: float | None = None
@@ -158,13 +136,13 @@ async def async_play_speech(
         )
 
     async def _play() -> Outcome:
-        if strategy is Strategy.ANNOUNCE and before.platform in REPORTED_PLATFORMS:
+        if strategy is Strategy.ANNOUNCE and player_type.reports_end:
             return await async_play_reported_announcement(
                 _announce_reported,
                 duration,
                 audio,
                 _async_started,
-                restores_on_cancel=before.platform == SQUEEZEBOX,
+                restores_on_cancel=player_type.restores_on_cancel,
             )
         if strategy is Strategy.ANNOUNCE:
             return await async_play_announcement(
@@ -180,7 +158,6 @@ async def async_play_speech(
             speech_volume,
             _async_started,
             duration,
-            None if handover is None else handover.own_level,
         )
 
     try:
@@ -202,9 +179,13 @@ async def async_play_speech(
         if on_voice_pe:
             # Also if the action was interrupted, the Voice PE can have the address.
             await async_cancel_voice_pe(hass, player)
-        elif announced and before.platform != ESPHOME:
+        elif announced and player_type.can_cancel:
             await async_cancel_sonos(hass, player)
-        elif announced or (started and before.platform == MUSIC_ASSISTANT):
+        elif (
+            strategy is Strategy.ANNOUNCE
+            and (announced or started)
+            and not player_type.can_cancel
+        ):
             _LOGGER.info(
                 "The response on %s plays to its end, because %s cannot cancel"
                 " announcements",
@@ -221,7 +202,7 @@ async def async_play_speech(
                 request.request_id,
                 player,
             )
-        if announced and before.platform == SONOS:
+        if announced and player_type.can_cancel:
             # It must not wait for the sound any longer.
             await async_cancel_sonos(hass, player)
         raise

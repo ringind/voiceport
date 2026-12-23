@@ -12,9 +12,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import entity_registry as er
 
-from .strategy import MUSIC_ASSISTANT
+from .speaker import async_get_speaker_key
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -62,19 +61,8 @@ def async_is_same_speaker(hass: HomeAssistant, target: str, player: str) -> bool
     """Whether a command for one entity changes the volume of the other.
 
     A speaker in Music Assistant often has a second entity from its own integration.
-    Music Assistant adopts the unique ID of it, for example with Sonos.
     """
-    if target == player:
-        return True
-    registry = er.async_get(hass)
-    first, second = registry.async_get(target), registry.async_get(player)
-    return (
-        first is not None
-        and second is not None
-        and first.domain == second.domain
-        and first.unique_id == second.unique_id
-        and MUSIC_ASSISTANT in (first.platform, second.platform)
-    )
+    return async_get_speaker_key(hass, target) == async_get_speaker_key(hass, player)
 
 
 @callback

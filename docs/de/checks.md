@@ -210,7 +210,7 @@ Jede Ausnahme ist im Regeltext (Q) vorgesehen. Entfällt die Begründung, gilt d
 
 ## Strategie (Karte 16, 2026-12-19)
 - **Ort:** `choose_strategy(snapshot, speech_volume)` in strategy.py, reine Funktion ohne Aktionen. `PlayerSnapshot` enthält dafür zusätzlich `supported_features`, `platform`, `is_group` und `assumed_state`.
-- **`ANNOUNCE`:** Nur Integrationen mit eigenem Adapter (`ANNOUNCE_PLATFORMS`: Sonos, Music Assistant, Squeezebox) und unter Bedingungen ESPHome, siehe „Weitere Player“. Das Merkmal `MEDIA_ANNOUNCE` allein genügt nicht: OwnTone (`forked_daapd`) nimmt keinen Pegel an, Gruppen melden es schon, wenn nur ein Mitglied es kann. Bei Sprachlautstärke 0 gilt `SKIP`.
+- **`ANNOUNCE`:** Nur Integrationen mit eigenem Adapter (`announces` in player_types.py: Sonos, Music Assistant, Squeezebox) und unter Bedingungen ESPHome, siehe „Weitere Player“. Das Merkmal `MEDIA_ANNOUNCE` allein genügt nicht: OwnTone (`forked_daapd`) nimmt keinen Pegel an, Gruppen melden es schon, wenn nur ein Mitglied es kann. Bei Sprachlautstärke 0 gilt `SKIP`.
 - **`PLAY`:** `idle` oder `off`, es läuft nichts. Ausgeschaltete Player melden keinen Pegel, er ist dann erst nach dem Start lesbar (19, 20). Ein vorher ausgeschalteter Player wird danach wieder ausgeschaltet (20).
 - **`RESTORE`:** Laufendes Audio mit erneut abspielbarer ID (http, https oder `media-source`). Mit Dauer sind `SEEK` und eine Position nötig, ohne Dauer gilt es als Livestream und beginnt neu. Pausiertes ist seit Karte 20 `SKIP`.
 - **`SKIP`:** Alles andere, der Player bleibt unverändert: nicht verfügbar, `unknown`, unklares `on`, App-eigene IDs wie `spotify:`, von HA signierte URLs, Playlists, Video, HA-Gruppen, angenommener Zustand (`assumed_state`). Ebenso jeder aktive Player, der eine Warteschlange haben kann (`QUEUE_FEATURES`), denn HA meldet deren Inhalt nicht und die Antwort würde sie ersetzen.
@@ -755,3 +755,18 @@ Was er tut und warum: [fast_path.md](fast_path.md). Alles unten ist auf dem Rech
 3. HA neu starten, während die Musik abgesenkt ist: Die alte Lautstärke kehrt zurück.
 4. Zeit vom Ende der Frage bis zum ersten Wort, je fünfmal: vorher, mit dieser Version, mit **Sonos schon vor der Antwort starten**. Letzteres bleibt nur, wenn es deutlich schneller ist und die erste Silbe vollständig zu hören ist.
 5. Denkton: Lautstärke, und ob er bei einer schnellen Antwort stört.
+
+## Ein Ort für die Lautstärke (2026-12-23)
+Ein Umbau ohne neue Funktionen, siehe [Architektur](ARCHITECTURE.md#lautstärke). Nur auf dem Rechner geprüft, mit simulierten Playern.
+
+- **Ort:** `SpeakerVolume` in volume.py ändert, `PlayerType` in player_types.py beschreibt. ducking.py, output.py, restore.py und journal.py rufen keine Lautstärkeaktionen mehr auf.
+- **Nachweis:** Die vorhandenen Tests bestehen. Angepasst wurden darin nur ersetzte Namen, Zeitgrenzen und ein unbenutzter Parameter, kein erwarteter Aufruf und keine erwartete Lautstärke. Neu: `tests/test_volume.py`.
+- **Drei gewollte Unterschiede:**
+  1. Meldet der Player zwischen dem Ende des Zuhörens und der Antwort eine dritte Lautstärke, gilt sie als Wahl des Benutzers. Bisher kehrte die alte zurück.
+  2. Ein stummer Player, der Lautstärke 0 meldet, gilt nur dann als „auf 0 gerundet“, wenn VoicePort höchstens 5 % gesetzt hatte. Sonst bleibt die Stummschaltung des Benutzers, auch beim Zuhören.
+  3. Verschwindet der Player am Ende einer Antwort, bleibt seine Lautstärke vermerkt und kehrt nach dem nächsten Start von HA zurück.
+
+**Offen, am Gerät:** alles unter „Schneller Weg“, dazu mit Sonos und Music Assistant:
+1. Musik beim Zuhören leiser, danach alte Lautstärke, auch bei einer Rückfrage.
+2. „Leiser“ und Drehen am Lautsprecher selbst, beim Zuhören und während der Antwort: Die Wahl bleibt.
+3. Stummschalten beim Zuhören: bleibt stumm.

@@ -21,11 +21,12 @@ from .ducking import async_restore_music
 from .incoming import SpeechRequest
 from .playback import ANNOUNCE_MARGIN, MAX_PLAYBACK
 from .player_state import async_capture_player
+from .player_types import get_player_type
 from .queue import async_get_queue
 from .relay import AudioRelay, async_get_fetch_limit, async_learn_fetch
 from .speech import NotFetchedError
 from .status import Status
-from .strategy import SONOS, Strategy, check_player
+from .strategy import Strategy, check_player
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -152,7 +153,7 @@ def async_start_warm(
     before = async_capture_player(hass, player)
     if (
         before is None
-        or before.platform != SONOS
+        or not get_player_type(before.platform).can_start_early
         or check_player(before, speech_volume) is not Strategy.ANNOUNCE
     ):
         return None

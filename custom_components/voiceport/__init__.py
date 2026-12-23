@@ -19,7 +19,6 @@ from .const import (
 )
 from .ducking import async_duck_while_listening
 from .incoming import async_listen
-from .journal import async_get_journal
 from .queue import async_get_queue
 from .relay import AudioView
 from .responses import Responses
@@ -33,6 +32,7 @@ from .target import (
     async_watch_cancel_button,
     async_watch_target,
 )
+from .volume import async_recover_volumes
 from .wake_words import async_offer_wake_words
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -66,7 +66,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.http.register_view(SoundView(hass))
     hass.http.register_view(AudioView(hass))
     # Before the entries, so that nobody takes a volume left by a crash for the old one.
-    await async_get_journal(hass).async_recover()
+    await async_recover_volumes(hass)
     return True
 
 

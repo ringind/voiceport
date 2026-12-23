@@ -16,7 +16,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.voiceport import playback, status, strategy
+from custom_components.voiceport import playback, player_types, status
 from custom_components.voiceport.const import EVENT_STOP, EVENT_TTS
 from custom_components.voiceport.queue import async_get_queue
 from custom_components.voiceport.satellite import async_get_node_name
@@ -253,7 +253,7 @@ async def test_sonos(
 ) -> None:
     """Native announcement: the duration limits the occupation, the volume stays untouched."""
     # The simulated player is not in the registry, so it has no platform.
-    monkeypatch.setattr(strategy, "ANNOUNCE_PLATFORMS", {None})
+    monkeypatch.setitem(player_types.TYPES, None, player_types.TYPES["sonos"])
     monkeypatch.setattr(playback, "ANNOUNCE_MARGIN", 0.01)
     player.change(supported_features=player.supported_features | Feature.MEDIA_ANNOUNCE)
     aioclient_mock.clear_requests()
@@ -278,7 +278,6 @@ async def test_sonos_stop(
 ) -> None:
     """A stop on the Voice PE cancels the announcement through the button of HA (card 27)."""
     caplog.set_level(logging.INFO, logger=LOGGER)
-    monkeypatch.setattr(strategy, "ANNOUNCE_PLATFORMS", {"sonos"})
     monkeypatch.setattr(playback, "MAX_PLAYBACK", 30)
     aioclient_mock.clear_requests()
     aioclient_mock.get(SPEECH, content=wav(None, 32000 * 10))
