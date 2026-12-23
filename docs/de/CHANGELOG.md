@@ -2,7 +2,14 @@
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
 ## Unveröffentlicht
-- **Beispiele für Sprachbefehle:** Radiosender starten, Artikel auf eine Einkaufsliste deiner Wahl setzen und abhaken und ein Bestätigungston für Sprachmodelle. Integration und Firmware sind unverändert. [Anleitung](voice_commands.md)
+Firmware: für alles neu flashen. Die ältere funktioniert weiter. Das Neue ist auf dem Rechner geprüft, noch nicht am Gerät.
+- **Antwort beginnt früher:** VoicePort bereitet die Ausgabe vor, während der Assistent nachdenkt, lädt die Sprache nur einmal und reicht sie sofort weiter. Bei einfachen Playern entfällt das Warten auf die alte Lautstärke. [Wie das geht und was du tun kannst](fast_path.md)
+- **Der Voice PE spricht auch,** wenn kein Player gewählt ist, wenn der Player die Antwort nicht lädt und mit der neuen Firmware, wenn VoicePort nicht antwortet. Bisher blieb es still. Doppelt ist die Antwort nie zu hören.
+- **Alte Lautstärke nach einem Absturz:** Endet Home Assistant, während die Musik abgesenkt ist, kehrt die alte Lautstärke nach dem Start zurück.
+- **Ein Lautsprecher über Sonos und Music Assistant** gilt als ein Player. Antworten überlagern sich nicht mehr.
+- **Schalter „Thinking sound“** (neue Firmware, ab Werk aus): ein kurzer Ton, wenn die Antwort länger als eine Sekunde braucht.
+- **Option „Sonos schon vor der Antwort starten“** (neue Firmware, ab Werk aus): ein Versuch für einen noch früheren Beginn.
+- **Beispiele für Sprachbefehle:** Radiosender starten, Artikel auf eine Einkaufsliste deiner Wahl setzen und abhaken und ein Bestätigungston für Sprachmodelle. [Anleitung](voice_commands.md)
 
 ## 0.11.2 (2026-12-21)
 Firmware: neu flashen nicht nötig. Enthält alles aus den Vorabversionen 0.11.0 und 0.11.1. Am Gerät mit Sonos-Lautsprechern geprüft: der Voice PE als Ersatz, das Umschalten des Ausgabe-Players, die Taste „Ausgabe testen“ und ein weiterer Player, der bis zum Ende der Antwort leise bleibt.

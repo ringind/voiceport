@@ -57,7 +57,7 @@ The current work step is in STATUS.md. Every card ends with a check, the evidenc
 
 All items from the [ideas](docs/improvements.md), the [comparison with hass-tts-relay](docs/comparison_hass_tts_relay.md) (R) and the analysis of further ideas of 2026-12-20 (N1 to N17). Where: integration (I), firmware (F), Home Assistant settings (HA), repository (R).
 
-**In short:** 29 of 58 items are done. P2 and Z3 needed no change, B4 is replaced by N2 and N3, P4 and R11 are not planned, and D3 waits for HACS. 23 are open: Z1, Z2, Z4, Z6, Z7, B3, D6, T4 to T6, N1 and N6 to N17.
+**In short:** 31 of 58 items are done. P2 and Z3 needed no change, B4 is replaced by N2 and N3, P4 and R11 are not planned, and D3 waits for HACS. 21 are open: Z4, Z6, Z7, B3, D6, T4 to T6, N1 and N6 to N17.
 
 ### Performance (P)
 
@@ -73,8 +73,8 @@ All items from the [ideas](docs/improvements.md), the [comparison with hass-tts-
 
 | No. | Title | Where | Status | Evidence |
 |---|---|---|---|---|
-| Z1 | Emergency output on the Voice PE if Home Assistant or the integration fails | F, I | Open, partly covered by N2 if only the player fails | [improvements.md](docs/improvements.md) |
-| Z2 | Restore lowered music after a crash of Home Assistant | I | Open, recommended before more lowering | [improvements.md](docs/improvements.md) |
+| Z1 | Emergency output on the Voice PE if Home Assistant or the integration fails | F, I | On a branch since 2026-12-23, not yet tested on the device | [fast_path.md](docs/fast_path.md) |
+| Z2 | Restore lowered music after a crash of Home Assistant | I | On a branch since 2026-12-23, not yet tested on the device | [fast_path.md](docs/fast_path.md) |
 | Z3 | Real end of the announcement from Sonos | I | No change, Home Assistant does not report the end | [checks.md](docs/checks.md#end-of-playback-card-18-2026-12-19) |
 | Z4 | Away from the pre-release of the Voice PE base | F | Open, waits for a stable base | [improvements.md](docs/improvements.md) |
 | Z5 | Way back to the original firmware | F, R | Done | [checks.md](docs/checks.md#way-back-to-the-original-firmware-z5-2026-12-20) |

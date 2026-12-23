@@ -25,6 +25,7 @@ class Ha:
     def __init__(self):
         self.trace = []
         self.ids = []
+        self.prepared = []
         self.urls = []
 
     async def connect(self):
@@ -68,6 +69,10 @@ class Ha:
 
     def _event(self, call):
         kind = call.service.removeprefix("esphome.voiceport_")
+        if kind == "prepare":
+            # Kept apart, it comes with every question.
+            self.prepared.append(call.data["id"])
+            return
         if kind == "tts":
             self.ids.append(call.data["id"])
             self.urls.append(call.data["url"])
@@ -81,6 +86,8 @@ class Ha:
             if not leds or leds[-1] != led:
                 self.trace.append(led)
         elif match := re.search(r"(BASIS STOPWORD|STOPWORD \w+)", text):
+            self.trace.append(match[1])
+        elif match := re.search(r"(LOCAL \w+|THINKING)", text):
             self.trace.append(match[1])
         elif "CHIME" in text:
             self.trace.append("chime")
@@ -116,10 +123,10 @@ class Ha:
     def send(self, kind, **data):
         self.client.send_voice_assistant_event(kind, data)
 
-    async def status(self, value, index=-1):
+    async def status(self, value, index=-1, prepared=False):
         result = await self.client.execute_service(
             self.action,
-            {"id": self.ids[index], "status": value},
+            {"id": (self.prepared if prepared else self.ids)[index], "status": value},
             return_response=False,
         )
         return result.success
@@ -286,13 +293,72 @@ async def main():
 
     for end in ("error", "timeout"):
         await ha.speak(follow_up=True)
-        if end == "error":
-            await ha.status("error")
+        await ha.status("error" if end == "error" else "accepted")
         await ha.until(ERROR)
         begin = time.monotonic()
         await ha.until(IDLE)
         check(f"Error ({end}): 1 s error display, then idle", 0.8 < time.monotonic() - begin < 1.4, ha.trace)
         check(f"Error ({end}): ready, no follow-up question", ha.count("ready") == 1 and ha.count("start") == 1, ha.trace)
+
+    for end in ("local", "no reply"):
+        await ha.speak(follow_up=True)
+        if end == "local":
+            await ha.status("accepted")
+            await ha.status("local")
+        await ha.until("STOPWORD on")
+        check(f"Device speaks ({end}): holds, responding", ha.count("LOCAL on") == 1 and "ready" not in ha.trace and ha.leds()[-1] == REPLY, ha.trace)
+        check(f"Device speaks ({end}): HA cannot take it back", not await ha.status("playing"))
+        await ha.until("start", 2)
+        check(f"Device speaks ({end}): follow-up question afterwards", ha.count("ready") == 1 and ERROR not in ha.trace and "STOPWORD off" in ha.trace, ha.trace)
+        ha.send(E.VOICE_ASSISTANT_ERROR, code="stt-no-text-recognized", message="x")
+        ha.send(E.VOICE_ASSISTANT_RUN_END)
+        await ha.until(IDLE)
+
+    await ha.speak(follow_up=True)
+    await ha.status("local")
+    await ha.until("STOPWORD on")
+    ha.wake()
+    await ha.until("LOCAL off")
+    await ha.until(IDLE)
+    await asyncio.sleep(0.8)
+    check("Stop while the device speaks: idle immediately, no follow-up question", ha.count("ready") == 1 and ha.count("start") == 1 and ha.count("stop") == 0 and ERROR not in ha.trace, ha.trace)
+
+    await ha.think()
+    await ha.status("local")
+    await ha.until("LOCAL on")
+    await ha.written()
+    check("Early start, device speaks: holds until its end", ha.count("tts") == 1 and ha.count("stop") == 0, ha.trace)
+    await ha.until(IDLE)
+    check("Early start, device speaks: end", ha.count("ready") == 1 and ERROR not in ha.trace, ha.trace)
+
+    # A question without a response.
+    for thinking in (False, True):
+        ha.switch("Thinking sound", thinking)
+        ha.trace.clear()
+        ha.wake()
+        await ha.until("start")
+        for kind, data in (
+            (E.VOICE_ASSISTANT_RUN_START, {"url": URL}),
+            (E.VOICE_ASSISTANT_STT_START, {}),
+            (E.VOICE_ASSISTANT_STT_VAD_END, {}),
+            (E.VOICE_ASSISTANT_STT_END, {"text": "Question"}),
+        ):
+            ha.send(kind, **data)
+        await asyncio.sleep(0.1)
+        ready = await ha.status("ready", prepared=True)
+        await asyncio.sleep(0.5)
+        check(f"Thinking sound {thinking}", ready and ha.count("THINKING") == thinking, ha.trace)
+        ha.send(E.VOICE_ASSISTANT_ERROR, code="intent-failed", message="x")
+        ha.send(E.VOICE_ASSISTANT_RUN_END)
+        await ha.until("stop")
+        await ha.until(IDLE)
+        check("Question without a response: preparation withdrawn", ha.count("stop") == 1 and not await ha.status("ready", prepared=True), ha.trace)
+    before = len(ha.prepared)
+    await ha.speak()
+    check("Fast response: no thinking sound, one prepared id", "THINKING" not in ha.trace and ha.prepared[before:] == ha.ids[-1:], ha.trace)
+    await ha.status("finished")
+    await ha.until(IDLE)
+    ha.switch("Thinking sound", False)
 
     # HA answers simple commands itself. Everything arrives while the microphone is still closing.
     for follow_up in (False, True):
@@ -410,6 +476,8 @@ async def main():
             await ha.until("stop")
         elif status == "error":
             await ha.status("error")
+        else:
+            await ha.status("accepted")
         await asyncio.wait_for(task, 4)
         await ha.until(IDLE)
         await asyncio.sleep(0.2)

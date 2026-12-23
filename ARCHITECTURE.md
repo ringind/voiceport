@@ -22,10 +22,11 @@ flowchart LR
   end
   Player["Selected media player"]
   VA <-- "audio, pipeline events" --> Pipeline
-  Handover -- "event voiceport_tts / voiceport_stop" --> VP
+  Handover -- "event voiceport_prepare / _tts / _stop" --> VP
   VP -- "action voiceport_status" --> Handover
   VP -- "play, volume, restore" --> Player
-  Player -- "loads the audio" --> Pipeline
+  Player -- "loads the audio" --> VP
+  VP -- "loads it once" --> Pipeline
 ```
 
 Everything between the Voice PE and HA runs over the existing encrypted ESPHome connection. VoicePort opens no port and has no service of its own. It does not take part in speech recognition, the assistant or text-to-speech.
@@ -38,15 +39,16 @@ One config entry per Voice PE, identified by its MAC address. The player, the sp
 | --- | --- | --- |
 | Setup | `__init__.py`, `config_flow.py`, `satellite.py`, `number.py`, `select.py`, `button.py` | Connects all parts, finds the Voice PE in the registries, provides the entities |
 | Output player | `selection.py` | Keeps the player from the question to the end of the response, even if an automation switches it |
-| Input | `incoming.py` | Accepts the two events of its own device and checks ID and URL |
+| Input | `incoming.py` | Accepts the three events of its own device and checks ID and URL |
 | Order | `queue.py` | One response at a time per player, recognizes duplicates, sends exactly one final report |
 | Decision | `player_state.py`, `strategy.py` | Captures the player and decides whether and how it may be interrupted |
-| Playback | `speech.py`, `announce.py`, `output.py`, `playback.py`, `duration.py` | Runs a response, controls the player, detects start and end |
-| Return | `restore.py`, `user_change.py` | Undoes its own changes and keeps those of the user |
+| Response | `responses.py`, `warm.py` | Prepares while the assistant thinks and decides who speaks: the player or the Voice PE |
+| Playback | `speech.py`, `relay.py`, `announce.py`, `output.py`, `playback.py`, `duration.py` | Runs a response, passes the sound on, controls the player, detects start and end |
+| Return | `restore.py`, `user_change.py`, `journal.py` | Undoes its own changes and keeps those of the user, also after a crash |
 | Listening | `ducking.py` | Lowers the output player and further selected players while the Voice PE listens |
 | Volume commands | `volume_command.py` | Applies "quieter" and similar commands to the old volume if they met the lowered one |
 | Response rules | `rules.py`, `sounds.py` | Decides whether a response is spoken, replaced by a sound or left out, and serves the sounds |
-| Several devices | `repeats.py` | Plays the same announcement to several Voice PEs with one player once |
+| Several devices | `repeats.py`, `speaker.py` | Plays the same announcement to several Voice PEs with one player once, recognizes a speaker with two entities |
 | Automations | `services.py` | Action `voiceport.stop` |
 | Setup help | `output_check.py` | Plays a test sound like a response and gives the reason if it fails |
 | Feedback | `status.py`, `target.py`, `repairs.py`, `diagnostics.py` | Status to the device, repair messages, also fixable ones, diagnostics |
@@ -92,12 +94,14 @@ sequenceDiagram
   participant V as VoicePort
   participant P as Player
   D->>H: wake word, question
+  D->>V: voiceport_prepare (id)
+  V->>D: ready
   Note over V,P: music is lowered while the Voice PE listens
   H->>D: address of the response
   D->>V: voiceport_tts (id, url)
   V->>D: accepted
   V->>P: old volume back, then play the response
-  P->>H: loads the audio
+  P->>V: loads the audio (passed on from HA)
   V->>D: playing
   Note over V,P: wait for the end, restore the player
   V->>D: finished
@@ -110,19 +114,19 @@ sequenceDiagram
 4. **Check:** `incoming.py` only accepts events of its own device, and only addresses of this HA under the paths for text-to-speech or converted announcement media.
 5. **Rule and queue:** `rules.py` looks up what the assistant did. A response that should stay silent gets `stopped` at once and goes no further. Otherwise the response gets `accepted` and waits until the player is free, at most 60 s.
 6. **Preparation:** The old volume is restored first, so that the lowered one is never taken for the original. Only then is the player captured and a strategy chosen.
-7. **Playback:** The player loads the audio directly from HA. At the same time VoicePort loads it too, to calculate its length. Many players do not report the end, or not distinguishably from a stop, so the length is needed to tell them apart.
+7. **Playback:** The player loads the audio through an address of VoicePort, which loads it once from HA and passes it on at once. So VoicePort knows its length and whether the player has fetched it. Many players do not report the end, or not distinguishably from a stop, so the length is needed to tell them apart. If the player does not fetch it in time, the address is withdrawn and the Voice PE speaks ([fast path](docs/fast_path.md)).
 8. **End:** The player is restored, then exactly one final report follows: `finished`, `stopped` or `error`. The device tells HA that the output is over. After `finished`, it listens again without a wake word if the assistant asked a question.
 
 **Stop:** The button, stop word or wake word end the dialog on the device immediately. The device sends `esphome.voiceport_stop`, the integration cancels the response and restores the player. A stop does not interrupt a restoration that is already running.
 
-**Errors:** Both sides have their own time limits, so a lost message never blocks the device. If there is no status, the device gives up after 5 s. All limits: [protocol](docs/protocol.md#time-limits).
+**Errors:** Both sides have their own time limits, so a lost message never blocks the device. During a response the integration reports every 5 s. If the device hears nothing at all, it speaks itself. All limits: [protocol](docs/protocol.md#time-limits).
 
 ## Announcements and conversations
 `assist_satellite.announce`, `start_conversation` and `ask_question` take the same path as a response. Because `voice_assistant` has a player with `vp_relay`, ESPHome reports to HA that the device supports announcements and conversations.
 
 - **Chime:** The Voice PE plays it itself. Only the speech goes to the player, because two jobs in a row would create a pause there.
 - **Speech:** `vp_relay` passes the address on as `voiceport_tts`. The queue, strategy and status are the same as for a response.
-- **Custom audio (`media_id`):** HA routes it through the converter of ESPHome. Every request there ends the previous one, so VoicePort measures the length before the playback instead of at the same time, for at most 10 s.
+- **Custom audio (`media_id`):** HA routes it through the converter of ESPHome. Every request there ends the previous one. VoicePort only makes one and passes the sound on.
 - **Conversation:** After `finished`, the device listens without a wake word. After a stop, an error, with a muted microphone or a ringing timer it does not.
 
 Details: [audio path](firmware/audio.md#announcements-card-41-2026-12-20).
@@ -171,7 +175,7 @@ A new player with announcements of its own needs an adapter in `announce.py`, an
 - **Shared per player:** The music stays low as long as one of the Voice PEs listens. Otherwise a second one would take the lowered volume for the original.
 - **Never during a response:** Lowering needs the same lock as the queue.
 - **Further players (option):** each with its own instance, so a TV that does not react never delays the response. They stay low until the satellite rests again, that is after the response, at most 5 minutes. A follow-up question keeps them low. A volume command for one of them ends that early and applies to its old volume.
-- **Before the response:** The old volume is set first. For Sonos it is enough that the player has accepted it, because the announcement has its own volume. For all others, including Music Assistant, Squeezebox and ESPHome, VoicePort waits until HA reports the old volume, at most 10 s.
+- **Before the response:** The old volume is set first. For Sonos it is enough that the player has accepted it, because the announcement has its own volume. Simple players with a speech volume do not wait for the report either, the playback takes over the old volume. For Music Assistant, Squeezebox, ESPHome and without a speech volume, VoicePort waits until HA reports the old volume, at most 10 s.
 - **Not applied** if nothing is playing, the player is muted, is an HA group, only has an assumed state, or its volume is unknown or cannot be set.
 - **User changes** to the volume or mute while listening are kept.
 - **Volume commands:** HA often carries out "quieter" before the player has reported the old volume. `volume_command.py` reads the command from the chat log of HA, and the ducking applies it again to the old volume. Methods of the player are not changed.
@@ -184,7 +188,7 @@ A new player with announcements of its own needs an adapter in `announce.py`, an
 | Event to HA, action back to the device | An event needs no permission. Letting the device call actions would need an ESPHome option that is off by default |
 | Silent player instead of no player | ESPHome keeps its normal sequence. LED, follow-up questions, announcements and the report to HA work as in the original |
 | Better no response from the player than a destroyed queue | HA can neither read nor restore the queue of a player |
-| The internal speaker only replaces a failed player, can be turned off | Speech comes from the selected player. If that fails, the integration plays on the Voice PE itself, but only if the player has not received the response. Otherwise it could be heard twice |
+| The internal speaker only replaces a failed player, can be turned off | Speech comes from the selected player. The Voice PE only speaks if the player has not fetched the sound and can no longer get it. Otherwise it could be heard twice |
 | Calculate the length instead of trusting the player | Many players do not report the end, or not distinguishably from a stop |
 | Exactly one final report, after the restoration | A follow-up question only opens the microphone when the player is free again |
 | Never log addresses | They contain an access token. The logs therefore only name the type of an error, not its message |
@@ -201,7 +205,9 @@ The limits for users are in the [README](README.md#limits). These matter for dev
 - **More HA internals:** `rules.py` reads the debug runs of `assist_pipeline`, `volume_command.py` the chat log of `conversation`. Both only read. If they change, every response is spoken and commands are no longer repeated.
 - **End on Sonos:** It is calculated, not reported. If the length is unknown, the player stays reserved for 300 s.
 - **Unknown length on other players:** A stop on the player then looks like a normal end.
-- **Time limits in the worst case:** The device waits 90 s for the start. Queue (60 s), returning to the old volume (10 s), measuring custom audio (10 s) and start (20 s) can together take longer. The device then gives up while HA still plays the response. Derived from the code, not observed.
-- **HA crashes while listening or speaking:** The player can then keep the changed volume. Nothing is stored for a restoration after the restart.
+- **Time limits in the worst case:** Only with older firmware, without reports every 5 s: the device waits 90 s for the start. Queue (60 s), returning to the old volume (10 s) and start (20 s) can together take longer. The device then gives up and the integration ends the response.
+- **HA crashes while listening or speaking:** The player keeps the changed volume until HA has started again, then VoicePort restores it. Music that was interrupted does not continue.
+- **Fetching is not hearing:** A player that has fetched the sound but does not play it stays silent, and so does the Voice PE.
+- **One speaker, two entities:** Only recognized if both have the same unique ID, as with Sonos and Music Assistant.
 - **No firmware updates through HA:** The update entity of the original is left out, because it would install the original firmware.
 - **Tested hardware:** One Voice PE and one Sonos speaker, directly and through Music Assistant. The path for other players has only been tested with simulated players.

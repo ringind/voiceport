@@ -34,10 +34,12 @@ from .announce import (
     async_cancel_sonos,
     async_get_cancel_button,
 )
+from .journal import async_get_journal
 from .output import Changes, async_wait_for_player
 from .player_state import PlayerSnapshot, async_capture_player
 from .queue import async_get_queue
 from .sounds import SILENCE_NAME, URL_PATH
+from .speaker import async_get_speaker_key
 from .strategy import (
     ESPHOME,
     REPORTED_PLATFORMS,
@@ -100,6 +102,19 @@ class _Lowered:
     # The player has accepted the old volume, but may not have reported it yet.
     accepted: asyncio.Event = field(default_factory=asyncio.Event)
     restored: asyncio.Event = field(default_factory=asyncio.Event)
+    # The action for the old volume succeeded.
+    is_set: bool = False
+    # A response has taken over the volume, so it must not be set again.
+    is_handed_over: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Handover:
+    """The volume a response continues with, before the player has reported it."""
+
+    old_level: float
+    # The player can still report this one.
+    own_level: float
 
 
 @dataclass(slots=True, eq=False)
@@ -148,6 +163,19 @@ class PlayerDucking:
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._async_hass_stops)
 
     @callback
+    def async_use(self, entity_id: str) -> None:
+        """Use another entity of the same speaker if this one is not available."""
+        if (
+            entity_id != self._entity_id
+            and self._lowered is None
+            and self._clip is None
+            and self._repeat is None
+            and (self._task is None or self._task.done())
+            and async_capture_player(self._hass, self._entity_id) is None
+        ):
+            self._entity_id = entity_id
+
+    @callback
     def async_start(
         self, entry_id: str, use_clip: bool = False, limit: float | None = None
     ) -> None:
@@ -187,12 +215,15 @@ class PlayerDucking:
         self._repeat = _Repeat(lowered, command)
         self._async_update()
 
-    async def async_release(self, wait_for_report: bool = True) -> None:
+    async def async_release(
+        self, wait_for_report: bool = True, hand_over: bool = False
+    ) -> Handover | None:
         """Restore the volume before a response, even if somebody listens.
 
         Without waiting for the report, the old volume is set, but the state of the
         player can still show the lowered one. Reports can take seconds, see
-        docs/checks.md "Performance".
+        docs/checks.md "Performance". If the volume can be handed over, this does not
+        wait either and returns the old volume, which the player still has to report.
 
         Must be called while the player is reserved in the queue. Then nothing
         is lowered until the response has ended.
@@ -209,7 +240,18 @@ class PlayerDucking:
             not open_changes
             or async_capture_player(self._hass, self._entity_id) is None
         ):
-            return
+            return None
+        lowered = self._lowered
+        if (
+            not hand_over
+            or open_changes != [lowered]
+            or lowered is None
+            # Muting could be undone by the volume, so it needs the whole way.
+            or lowered.watch.is_muted()
+        ):
+            lowered = None
+        if lowered is not None:
+            wait_for_report = False
         self._async_update()
         try:
             async with asyncio.timeout(RELEASE_TIMEOUT):
@@ -219,6 +261,22 @@ class PlayerDucking:
                     ).wait()
         except TimeoutError:
             _LOGGER.warning("%s did not return to its volume in time", self._entity_id)
+            return None
+        if lowered is None or self._lowered is not lowered or not lowered.is_set:
+            # Already reported, or the user has chosen another volume.
+            return None
+        lowered.is_handed_over = True
+        lowered.restored.set()
+        self._async_finish(lowered)
+        return Handover(lowered.old_level, lowered.own_level)
+
+    @callback
+    def _async_finish(self, lowered: _Lowered) -> None:
+        """Note that the old volume is back."""
+        if self._lowered is lowered:
+            self._lowered = None
+            self._last = lowered
+            self._restored_at = self._hass.loop.time()
 
     @callback
     def _async_forget(self, entry_id: str) -> bool:
@@ -298,6 +356,7 @@ class PlayerDucking:
         self._lowered = _Lowered(
             before, old_level, own_level, VolumeWatch(self._hass, before, changes)
         )
+        async_get_journal(self._hass).async_note(self._entity_id, old_level, own_level)
         await self._async_call(
             SERVICE_VOLUME_SET, **{ATTR_MEDIA_VOLUME_LEVEL: own_level}
         )
@@ -310,7 +369,10 @@ class PlayerDucking:
                 self._hass, self._entity_id, lambda _: True, RETURN_TIMEOUT
             )
         for _ in range(ATTEMPTS):
-            if await self._async_set_old_volume(lowered):
+            if await self._async_set_old_volume(lowered) or lowered.is_handed_over:
+                async_get_journal(self._hass).async_forget(
+                    self._entity_id, lowered.own_level
+                )
                 break
         else:
             _LOGGER.warning("%s did not return to its volume", self._entity_id)
@@ -318,10 +380,7 @@ class PlayerDucking:
         lowered.watch.stop()
         lowered.accepted.set()
         lowered.restored.set()
-        if self._lowered is lowered:
-            self._lowered = None
-            self._last = lowered
-            self._restored_at = self._hass.loop.time()
+        self._async_finish(lowered)
 
     async def _async_set_old_volume(self, lowered: _Lowered) -> bool:
         """Return whether the player has the old volume or one the user chose."""
@@ -344,13 +403,15 @@ class PlayerDucking:
             )
         if not is_set:
             return False
+        lowered.is_set = True
         lowered.accepted.set()
         # Whoever reads the volume next must not take the lowered one for the old.
         reported = await async_wait_for_player(
             self._hass,
             self._entity_id,
             lambda player: (
-                player.volume_level is not None
+                lowered.is_handed_over
+                or player.volume_level is not None
                 and abs(player.volume_level - lowered.old_level)
                 < abs(player.volume_level - lowered.own_level)
             ),
@@ -451,27 +512,39 @@ class PlayerDucking:
 
 @callback
 def async_get_ducking(hass: HomeAssistant, player: str) -> PlayerDucking:
-    """Return the ducking of a player, shared by all config entries."""
+    """Return the ducking of a player, shared by all config entries.
+
+    Two entities of the same speaker share it as well. Otherwise the second one would
+    take the lowered volume for the old one.
+    """
     players = hass.data.setdefault(DATA_DUCKING, {})
-    if player not in players:
-        players[player] = PlayerDucking(hass, player)
-    return players[player]
+    key = async_get_speaker_key(hass, player)
+    if key not in players:
+        players[key] = PlayerDucking(hass, player)
+    players[key].async_use(player)
+    return players[key]
 
 
 async def async_restore_music(
     hass: HomeAssistant, player: str, speech_volume: int | None
-) -> None:
+) -> Handover | None:
     """Return to the old volume before a response on the player.
 
     An announcement has its own volume and leaves that of the music alone. Others can
     change the volume for it and restore the one they know, or use that of the music,
     so there the old volume must have arrived.
+
+    If VoicePort sets the speech volume itself, it does not wait for the report of the
+    old one and returns it instead.
     """
     before = async_capture_player(hass, player)
-    await async_get_ducking(hass, player).async_release(
-        wait_for_report=check_player(before, speech_volume) is not Strategy.ANNOUNCE
+    strategy = check_player(before, speech_volume)
+    return await async_get_ducking(hass, player).async_release(
+        wait_for_report=strategy is not Strategy.ANNOUNCE
         or before is None
-        or before.platform in WAIT_PLATFORMS
+        or before.platform in WAIT_PLATFORMS,
+        hand_over=speech_volume is not None
+        and strategy in (Strategy.PLAY, Strategy.RESTORE),
     )
 
 

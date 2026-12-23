@@ -29,6 +29,22 @@ voice_assistant:
         id: vp_send
         url: !lambda return x;
 script:
+  - id: vp_play_local
+    mode: restart
+    parameters:
+      url: string
+    then:
+      - lambda: ESP_LOGI("probe", "LOCAL on");
+      - delay: 200ms
+      - lambda: id(vp_playing) = true;
+      - script.execute: vp_player_started
+      - delay: 600ms
+      - script.execute:
+          id: vp_finish
+          status: finished
+  - id: vp_stop_local
+    then:
+      - lambda: ESP_LOGI("probe", "LOCAL off");
   - id: vp_player_started
     then:
       - logger.log: "started"

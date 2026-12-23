@@ -22,10 +22,11 @@ flowchart LR
   end
   Player["Gewählter Mediaplayer"]
   VA <-- "Audio, Pipeline-Ereignisse" --> Pipeline
-  Handover -- "Ereignis voiceport_tts / voiceport_stop" --> VP
+  Handover -- "Ereignis voiceport_prepare / _tts / _stop" --> VP
   VP -- "Aktion voiceport_status" --> Handover
   VP -- "Wiedergabe, Lautstärke, Rückkehr" --> Player
-  Player -- "lädt das Audio" --> Pipeline
+  Player -- "lädt das Audio" --> VP
+  VP -- "lädt es einmal" --> Pipeline
 ```
 
 Alles zwischen Voice PE und HA läuft über die bestehende, verschlüsselte ESPHome-Verbindung. VoicePort öffnet keinen Port und hat keinen eigenen Dienst. An Spracherkennung, Assistent und Sprachausgabe ist es nicht beteiligt.
@@ -38,15 +39,16 @@ Ein Konfigurationseintrag je Voice PE, erkannt an der MAC-Adresse. Player, Sprac
 | --- | --- | --- |
 | Einrichtung | `__init__.py`, `config_flow.py`, `satellite.py`, `number.py`, `select.py`, `button.py` | Verbindet alle Teile, findet den Voice PE in den Registern, stellt die Entitäten bereit |
 | Ausgabe-Player | `selection.py` | Hält den Player von der Frage bis zum Ende der Antwort fest, auch wenn eine Automation ihn umschaltet |
-| Eingang | `incoming.py` | Nimmt die zwei Ereignisse des eigenen Geräts an und prüft ID und URL |
+| Eingang | `incoming.py` | Nimmt die drei Ereignisse des eigenen Geräts an und prüft ID und URL |
 | Reihenfolge | `queue.py` | Je Player eine Antwort nach der anderen, erkennt Doppelte, sendet genau eine Endmeldung |
 | Entscheidung | `player_state.py`, `strategy.py` | Erfasst den Player und entscheidet, ob und wie er unterbrochen werden darf |
-| Wiedergabe | `speech.py`, `announce.py`, `output.py`, `playback.py`, `duration.py` | Führt eine Antwort aus, steuert den Player, erkennt Start und Ende |
-| Rückkehr | `restore.py`, `user_change.py` | Nimmt eigene Änderungen zurück und lässt die des Benutzers stehen |
+| Antwort | `responses.py`, `warm.py` | Bereitet vor, während der Assistent nachdenkt, und entscheidet, wer spricht: der Player oder der Voice PE |
+| Wiedergabe | `speech.py`, `relay.py`, `announce.py`, `output.py`, `playback.py`, `duration.py` | Führt eine Antwort aus, reicht den Ton weiter, steuert den Player, erkennt Start und Ende |
+| Rückkehr | `restore.py`, `user_change.py`, `journal.py` | Nimmt eigene Änderungen zurück und lässt die des Benutzers stehen, auch nach einem Absturz |
 | Zuhören | `ducking.py` | Stellt den Ausgabe-Player und weitere gewählte Player leiser, während der Voice PE zuhört |
 | Lautstärkebefehle | `volume_command.py` | Wendet „leiser“ und ähnliche Befehle auf die alte Lautstärke an, wenn sie die abgesenkte getroffen haben |
 | Antwortregeln | `rules.py`, `sounds.py` | Entscheidet, ob eine Antwort gesprochen, durch einen Ton ersetzt oder weggelassen wird, und liefert die Töne aus |
-| Mehrere Geräte | `repeats.py` | Spielt dieselbe Ansage an mehrere Voice PE mit einem Player nur einmal |
+| Mehrere Geräte | `repeats.py`, `speaker.py` | Spielt dieselbe Ansage an mehrere Voice PE mit einem Player nur einmal, erkennt einen Lautsprecher mit zwei Entitäten |
 | Automationen | `services.py` | Aktion `voiceport.stop` |
 | Einrichtungshilfe | `output_check.py` | Spielt einen Testton wie eine Antwort und nennt den Grund, wenn es nicht klappt |
 | Rückmeldung | `status.py`, `target.py`, `repairs.py`, `diagnostics.py` | Status an das Gerät, Reparaturhinweise, auch behebbare, Diagnosedaten |
@@ -92,12 +94,14 @@ sequenceDiagram
   participant V as VoicePort
   participant P as Player
   D->>H: Aktivierungswort, Frage
+  D->>V: voiceport_prepare (id)
+  V->>D: ready
   Note over V,P: Musik ist leiser, während der Voice PE zuhört
   H->>D: Adresse der Antwort
   D->>V: voiceport_tts (id, url)
   V->>D: accepted
   V->>P: alte Lautstärke zurück, dann Antwort abspielen
-  P->>H: lädt das Audio
+  P->>V: lädt das Audio (von HA weitergereicht)
   V->>D: playing
   Note over V,P: Ende abwarten, Player wiederherstellen
   V->>D: finished
@@ -110,19 +114,19 @@ sequenceDiagram
 4. **Prüfung:** `incoming.py` nimmt nur Ereignisse des eigenen Geräts an, und nur Adressen dieser HA-Instanz unter den Pfaden für Sprachausgabe oder umgewandelte Ansagemedien.
 5. **Regel und Warteschlange:** `rules.py` schlägt nach, was der Assistent getan hat. Eine Antwort, die still bleiben soll, erhält sofort `stopped` und geht nicht weiter. Sonst erhält die Antwort `accepted` und wartet, bis der Player frei ist, höchstens 60 s.
 6. **Vorbereitung:** Zuerst wird die alte Lautstärke wiederhergestellt, damit die abgesenkte nie als ursprüngliche gilt. Erst danach wird der Player erfasst und eine Strategie gewählt.
-7. **Wiedergabe:** Der Player lädt das Audio direkt von HA. Gleichzeitig lädt VoicePort es ebenfalls, um die Länge zu berechnen. Viele Player melden das Ende nicht oder nicht unterscheidbar von einem Stopp, deshalb ist die Länge nötig, um beides auseinanderzuhalten.
+7. **Wiedergabe:** Der Player lädt das Audio über eine Adresse von VoicePort, das es einmal von HA lädt und sofort weiterreicht. So kennt VoicePort die Länge und weiß, ob der Player es abgerufen hat. Viele Player melden das Ende nicht oder nicht unterscheidbar von einem Stopp, deshalb ist die Länge nötig, um beides auseinanderzuhalten. Ruft der Player es nicht rechtzeitig ab, wird die Adresse zurückgezogen und der Voice PE spricht ([schneller Weg](fast_path.md)).
 8. **Ende:** Der Player wird wiederhergestellt, danach folgt genau eine Endmeldung: `finished`, `stopped` oder `error`. Das Gerät teilt HA mit, dass die Ausgabe vorbei ist. Nach `finished` hört es ohne Aktivierungswort wieder zu, falls der Assistent etwas gefragt hat.
 
 **Stopp:** Taste, Stopp-Wort oder Aktivierungswort beenden den Dialog am Gerät sofort. Das Gerät sendet `esphome.voiceport_stop`, die Integration bricht die Antwort ab und stellt den Player wieder her. Eine bereits laufende Wiederherstellung unterbricht ein Stopp nicht.
 
-**Fehler:** Beide Seiten haben eigene Zeitgrenzen, eine verlorene Meldung blockiert das Gerät also nie. Kommt kein Status, gibt das Gerät nach 5 s auf. Alle Grenzen: [Protokoll](protocol.md#zeitgrenzen).
+**Fehler:** Beide Seiten haben eigene Zeitgrenzen, eine verlorene Meldung blockiert das Gerät also nie. Während einer Antwort meldet sich die Integration alle 5 s. Hört das Gerät gar nichts, spricht es selbst. Alle Grenzen: [Protokoll](protocol.md#zeitgrenzen).
 
 ## Ansagen und Gespräche
 `assist_satellite.announce`, `start_conversation` und `ask_question` nehmen denselben Weg wie eine Antwort. Weil `voice_assistant` mit `vp_relay` einen Player hat, meldet ESPHome an HA, dass das Gerät Ansagen und Gespräche unterstützt.
 
 - **Vorton:** Ihn spielt der Voice PE selbst. Nur die Sprache geht an den Player, weil zwei Aufträge nacheinander dort eine Pause erzeugen würden.
 - **Sprache:** `vp_relay` reicht die Adresse als `voiceport_tts` weiter. Warteschlange, Strategie und Status sind dieselben wie bei einer Antwort.
-- **Eigenes Audio (`media_id`):** HA leitet es über den Umwandler von ESPHome. Jeder Abruf beendet dort den vorigen, deshalb misst VoicePort die Länge vor der Wiedergabe statt gleichzeitig, höchstens 10 s lang.
+- **Eigenes Audio (`media_id`):** HA leitet es über den Umwandler von ESPHome. Jeder Abruf beendet dort den vorigen. VoicePort ruft es nur einmal ab und reicht den Ton weiter.
 - **Gespräch:** Nach `finished` hört das Gerät ohne Aktivierungswort zu. Nach einem Stopp, einem Fehler, bei stummem Mikrofon oder klingelndem Timer nicht.
 
 Einzelheiten: [Audiopfad](firmware/audio.md#ansagen-karte-41-2026-12-20).
@@ -171,7 +175,7 @@ Im Code heißt das „Ducking“: Die Musik wird leiser, während der Voice PE z
 - **Je Player gemeinsam:** Die Musik bleibt leise, solange einer der Voice PE zuhört. Sonst hielte ein zweiter die abgesenkte Lautstärke für die ursprüngliche.
 - **Nie während einer Antwort:** Das Leiserstellen braucht dieselbe Sperre wie die Warteschlange.
 - **Weitere Player (Option):** jeder mit eigener Instanz, damit ein Fernseher, der nicht reagiert, nie die Antwort verzögert. Sie bleiben leise, bis der Satellit wieder ruht, also nach der Antwort, höchstens 5 Minuten. Eine Rückfrage lässt sie leise. Ein Lautstärkebefehl für einen von ihnen beendet das vorher und gilt für seine alte Lautstärke.
-- **Vor der Antwort:** Zuerst wird die alte Lautstärke gesetzt. Bei Sonos genügt, dass der Player sie angenommen hat, weil die Ansage eine eigene Lautstärke hat. Bei allen anderen, auch Music Assistant, Squeezebox und ESPHome, wartet VoicePort, bis HA die alte Lautstärke meldet, höchstens 10 s.
+- **Vor der Antwort:** Zuerst wird die alte Lautstärke gesetzt. Bei Sonos genügt, dass der Player sie angenommen hat, weil die Ansage eine eigene Lautstärke hat. Einfache Player mit Sprachlautstärke warten ebenfalls nicht auf die Meldung, die Wiedergabe übernimmt die alte Lautstärke. Bei Music Assistant, Squeezebox, ESPHome und ohne Sprachlautstärke wartet VoicePort, bis HA die alte Lautstärke meldet, höchstens 10 s.
 - **Entfällt**, wenn nichts läuft, der Player stumm oder eine HA-Gruppe ist, nur einen angenommenen Zustand hat oder seine Lautstärke unbekannt oder nicht einstellbar ist.
 - **Eingriffe des Benutzers** in Lautstärke oder Stummschaltung während des Zuhörens bleiben erhalten.
 - **Lautstärkebefehle:** HA führt „leiser“ oft aus, bevor der Player die alte Lautstärke gemeldet hat. `volume_command.py` liest den Befehl aus dem Chatprotokoll von HA, und das Ducking wendet ihn noch einmal auf die alte Lautstärke an. Methoden des Players werden nicht verändert.
@@ -184,7 +188,7 @@ Im Code heißt das „Ducking“: Die Musik wird leiser, während der Voice PE z
 | Ereignis an HA, Aktion zurück an das Gerät | Ein Ereignis braucht keine Freigabe. Damit das Gerät Aktionen aufrufen darf, wäre eine ESPHome-Option nötig, die ab Werk aus ist |
 | Stummer Player statt gar keinem | ESPHome behält seinen normalen Ablauf. LED, Rückfragen, Ansagen und die Meldung an HA funktionieren wie im Original |
 | Lieber keine Antwort vom Player als eine zerstörte Warteschlange | HA kann die Warteschlange eines Players weder lesen noch wiederherstellen |
-| Der interne Lautsprecher ersetzt nur einen ausgefallenen Player, abschaltbar | Sprache kommt vom gewählten Player. Fällt er aus, spielt die Integration auf dem Voice PE selbst, aber nur, wenn der Player die Antwort nicht bekommen hat. Sonst wäre sie womöglich doppelt zu hören |
+| Der interne Lautsprecher ersetzt nur einen ausgefallenen Player, abschaltbar | Sprache kommt vom gewählten Player. Der Voice PE spricht nur, wenn der Player den Ton nicht abgerufen hat und ihn auch nicht mehr bekommen kann. Sonst wäre sie womöglich doppelt zu hören |
 | Länge berechnen statt dem Player vertrauen | Viele Player melden das Ende nicht oder nicht unterscheidbar von einem Stopp |
 | Genau eine Endmeldung, nach der Wiederherstellung | Eine Rückfrage öffnet das Mikrofon erst, wenn der Player wieder frei ist |
 | Adressen nie protokollieren | Sie enthalten ein Zugriffstoken. Die Protokolle nennen deshalb nur die Art eines Fehlers, nicht seine Meldung |
@@ -201,7 +205,9 @@ Die Grenzen für Nutzer stehen in der [README](../../README.de.md#grenzen). Für
 - **Weitere HA-Interna:** `rules.py` liest die Debug-Läufe von `assist_pipeline`, `volume_command.py` das Chatprotokoll von `conversation`. Beide lesen nur. Ändern sie sich, wird jede Antwort gesprochen und Befehle werden nicht mehr wiederholt.
 - **Ende bei Sonos:** Es ist berechnet, nicht gemeldet. Ist die Länge unbekannt, bleibt der Player 300 s reserviert.
 - **Unbekannte Länge bei anderen Playern:** Ein Stopp am Player sieht dann wie ein normales Ende aus.
-- **Zeitgrenzen im ungünstigsten Fall:** Das Gerät wartet 90 s auf den Start. Warteschlange (60 s), Rückkehr zur alten Lautstärke (10 s), Messen von eigenem Audio (10 s) und Start (20 s) können zusammen länger dauern. Das Gerät gibt dann auf, während HA die Antwort noch spielt. Aus dem Code abgeleitet, nicht beobachtet.
-- **HA stürzt beim Zuhören oder Sprechen ab:** Der Player kann dann die geänderte Lautstärke behalten. Für eine Wiederherstellung nach dem Neustart wird nichts gespeichert.
+- **Zeitgrenzen im ungünstigsten Fall:** Nur mit älterer Firmware, ohne Meldungen alle 5 s: Das Gerät wartet 90 s auf den Start. Warteschlange (60 s), Rückkehr zur alten Lautstärke (10 s) und Start (20 s) können zusammen länger dauern. Das Gerät gibt dann auf, und die Integration beendet die Antwort.
+- **HA stürzt beim Zuhören oder Sprechen ab:** Der Player behält die geänderte Lautstärke, bis HA wieder gestartet ist, dann stellt VoicePort sie wieder her. Unterbrochene Musik läuft nicht weiter.
+- **Abgerufen heißt nicht gehört:** Hat ein Player den Ton abgerufen, spielt ihn aber nicht, bleibt er still und der Voice PE auch.
+- **Ein Lautsprecher, zwei Entitäten:** Wird nur erkannt, wenn beide dieselbe eindeutige ID haben, wie bei Sonos und Music Assistant.
 - **Keine Firmware-Updates über HA:** Die Update-Entität des Originals fehlt, weil sie die Original-Firmware installieren würde.
 - **Geprüfte Hardware:** Ein Voice PE und ein Sonos-Lautsprecher, direkt und über Music Assistant. Der Weg für andere Player ist nur mit simulierten Playern geprüft.

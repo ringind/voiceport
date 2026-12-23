@@ -222,12 +222,12 @@ async def test_sound_is_converted(
     aioclient_mock: AiohttpClientMocker,
 ) -> None:
     """The sound instead of a response is a WAV file, which Home Assistant converts."""
-    from custom_components import voiceport
+    from custom_components.voiceport import responses
     from custom_components.voiceport.rules import Reply
     from custom_components.voiceport.sounds import Sound
 
     monkeypatch.setattr(
-        voiceport, "async_choose_reply", lambda *_: (Reply.SOUND, Sound.CONFIRM)
+        responses, "async_choose_reply", lambda *_: (Reply.SOUND, Sound.CONFIRM)
     )
     url = f"{INTERNAL}/api/voiceport/sounds/confirm.wav"
     aioclient_mock.get(url, content=wav(None, 3200))

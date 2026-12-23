@@ -24,6 +24,8 @@ from custom_components.voiceport.player_state import (
 from custom_components.voiceport.restore import async_play_and_restore
 from custom_components.voiceport.strategy import Strategy, choose_strategy
 
+from fetching import fetch
+
 PLAYER = "media_player.kueche"
 MUSIC = "http://musik.example/lied.mp3?token=geheim"
 OTHER = "http://musik.example/anderes.mp3"
@@ -105,6 +107,7 @@ class FakePlayer(MediaPlayerEntity):
     async def async_play_media(
         self, media_type: str, media_id: str, **kwargs: Any
     ) -> None:
+        media_id = fetch(self.hass, media_id)
         await self._record("play_media", media_id)
         if self.volume_after_start is not None:
             self._attr_volume_level = self.volume_after_start

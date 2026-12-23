@@ -35,6 +35,10 @@ CONF_CONFIRMATION = "confirmation"
 # Key in entry.options: speak on the Voice PE if the player cannot. Missing counts as on.
 CONF_FALLBACK = "voice_pe_fallback"
 
+# Key in entry.options: let Sonos fetch silence while the assistant is thinking, so that
+# the speech starts at once. Missing counts as off.
+CONF_WARM_START = "warm_start"
+
 # Set by ESPHome from the firmware's project name "Nabu Casa.Home Assistant Voice PE".
 # Custom firmware has to keep that project name.
 VOICE_PE_MANUFACTURER = "Nabu Casa"
@@ -43,3 +47,4 @@ VOICE_PE_MODEL = "Home Assistant Voice PE"
 # Events of the Voice PE, see docs/protocol.md.
 EVENT_TTS = "esphome.voiceport_tts"
 EVENT_STOP = "esphome.voiceport_stop"
+EVENT_PREPARE = "esphome.voiceport_prepare"

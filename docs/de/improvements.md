@@ -5,8 +5,6 @@ Nutzen, Aufwand und Risiko: hoch, mittel oder niedrig. Aufwand in Karten, eine K
 
 | Nr. | Maßnahme | Wo | Nutzen | Aufwand | Risiko |
 |---|---|---|---|---|---|
-| Z1 | **Notfall-Ausgabe am Voice PE:** Kommt nach der Übergabe nicht bald `accepted`, spielt der Voice PE die Antwort selbst (optional, in Home Assistant schaltbar). Fällt nur der Player aus, hilft schon die Option [Voice PE spricht, wenn der Player ausfällt](checks.md#voice-pe-als-ersatz-n2-2026-12-20). Fällt Home Assistant oder die Integration aus, zeigt das nur die rote LED | F, I | hoch, Antwort kommt immer an | mittel bis hoch, 2 Karten | mittel, darf nicht doppelt spielen |
-| Z2 | **Gesenkte Musik nach einem Absturz von Home Assistant zurückstellen:** alten Pegel beim Senken speichern, beim Start prüfen und zurückstellen. Heute bleibt die Musik dann leise, mit weiteren Playern zum Leiserstellen auch der Fernseher | I | mittel | niedrig, 1 Karte | niedrig |
 | Z4 | **Weg von der Vorabversion:** umstellen, sobald eine stabile Basis der Voice-PE-Firmware mit Sprechen ohne Pause erscheint, und den Gerätetest wiederholen. Bekanntes Risiko: abgelehntes „Okay Nabu“ (Core, Issue 197655) | F | mittel | niedrig bis mittel, 1 Karte | mittel, Flashen |
 | Z6 | **Gleiches Aktivierungswort wie ein Echo Show:** verschiedene Wörter nehmen oder die Geräte nach Räumen trennen, Hinweis zu `duplicate_wake_up_detected` in der README | HA, R | mittel, keine verlorenen Fragen | niedrig | keins |
 | Z7 | **Ungeprüfte Fälle am Gerät abarbeiten:** „keins“ im zweiten Feld, „Assistent 2“ über das zweite Wort, Ausfall von Home Assistant oder Player, langsame Prüfung | – | mittel | niedrig, 1 Karte mit Daniel | niedrig |
@@ -23,6 +21,4 @@ Die weiteren Ideen N1 bis N17 vom 2026-12-20 und der Status aller Punkte, erledi
 
 ## Empfohlene Reihenfolge
 1. **T6, T5 und Z7:** das Neue und den Rest von 0.10 prüfen und die ungeprüften Fälle am Gerät abarbeiten.
-2. **Z2:** eine kleine Karte, die vor einem stillen Fehler schützt.
-3. **Z1:** die größte verbliebene Lücke für Nutzer.
-4. Der Rest nach Bedarf. D3 wartet auf HACS.
+2. Der Rest nach Bedarf. D3 wartet auf HACS.

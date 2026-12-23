@@ -16,7 +16,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.network import is_hass_url
 from yarl import URL
 
-from .const import EVENT_STOP, EVENT_TTS
+from .const import EVENT_PREPARE, EVENT_STOP, EVENT_TTS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -45,6 +45,8 @@ class SpeechRequest:
     is_media: bool = False
     # Loop time of the event.
     received_at: float = 0.0
+    # Version of the protocol, see docs/protocol.md.
+    version: int = 1
 
 
 class InvalidEventError(Exception):
@@ -57,6 +59,12 @@ def parse_request_id(data: dict[str, Any]) -> str:
     if not isinstance(request_id, str) or not ID_PATTERN.fullmatch(request_id):
         raise InvalidEventError("missing or malformed ID")
     return request_id
+
+
+def parse_version(data: dict[str, Any]) -> int:
+    """Return the version of the protocol, 1 for firmware that does not send it."""
+    value = data.get("v")
+    return int(value) if isinstance(value, str) and value.isdecimal() else 1
 
 
 @callback
@@ -97,6 +105,7 @@ def async_listen(
     on_speech: Callable[[SpeechRequest], None],
     on_stop: Callable[[str], None],
     on_reject: Callable[[str], None],
+    on_prepare: Callable[[str], None],
 ) -> None:
     """Pass on valid events of this Voice PE until the entry is unloaded.
 
@@ -126,6 +135,7 @@ def async_listen(
                 url=url,
                 is_media=is_media,
                 received_at=hass.loop.time(),
+                version=parse_version(event.data),
             )
         )
 
@@ -138,7 +148,20 @@ def async_listen(
             return
         on_stop(request_id)
 
-    for event_type, listener in ((EVENT_TTS, _async_tts), (EVENT_STOP, _async_stop)):
+    @callback
+    def _async_prepare(event: Event) -> None:
+        try:
+            request_id = parse_request_id(event.data)
+        except InvalidEventError as err:
+            _LOGGER.warning("Rejected announcement of %s: %s", entry.title, err)
+            return
+        on_prepare(request_id)
+
+    for event_type, listener in (
+        (EVENT_TTS, _async_tts),
+        (EVENT_STOP, _async_stop),
+        (EVENT_PREPARE, _async_prepare),
+    ):
         entry.async_on_unload(
             hass.bus.async_listen(
                 event_type, listener, event_filter=_async_is_own_device

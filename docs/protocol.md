@@ -1,5 +1,5 @@
 # Protocol between the Voice PE and the integration
-As of 2026-12-19 (card 06). Based on [firmware/audio.md](../firmware/audio.md), ESPHome 2026.6.0, HA Core 2026.12.2. Since card 40 the firmware runs with ESPHome 2026.12.1, and the protocol probe has been repeated with it without errors.
+As of 2026-12-23, version 2 (preparation, lease, speech on the device), before that card 06 of 2026-12-19. Based on [firmware/audio.md](../firmware/audio.md), ESPHome 2026.6.0, HA Core 2026.12.2. Since card 40 the firmware runs with ESPHome 2026.12.1, and the protocol probe has been repeated with it without errors.
 
 ## Decision
 The device hands over, not HA. The forward path is an ESPHome event, the return channel an ESPHome action. Both use the existing encrypted API connection.
@@ -12,6 +12,9 @@ The device hands over, not HA. The forward path is an ESPHome event, the return 
 
 Since card 40, long responses (over 60 characters) start while the agent is still writing, as with the original ([audio.md](../firmware/audio.md), "Early start").
 
+## Preparation: `esphome.voiceport_prepare`
+Fired after `STT_END`, that is as soon as the question is understood. Fields `id` and `v` as below. The following `voiceport_tts` has the same `id`. The integration answers `ready` and keeps the device informed with `lease`. If the run ends without a response, the device sends `voiceport_stop`. After 300 s without a response the integration forgets the preparation. An announcement has no preparation.
+
 ## Forward path: `esphome.voiceport_tts`
 Fired as soon as ESPHome wants to play the response (`TTS_END`, for long responses already `INTENT_PROGRESS`), and since card 41 also for announcements from HA. Exactly once per response or announcement.
 
@@ -20,21 +23,27 @@ Fired as soon as ESPHome wants to play the response (`TTS_END`, for long respons
 | `device_id` | Added by HA, identifies the satellite. The device must not send this field itself, it would overwrite the value |
 | `id` | 16 hex characters, generated randomly by the device per response. Unique together with `device_id` |
 | `url` | Complete TTS URL from `TTS_END`, with an early start the same one from `RUN_START`. For announcements with custom media, the address of the ESPHome converter |
+| `v` | Version of the protocol, `"2"`. If it is missing, the device does not know the statuses `ready`, `lease` and `local` |
 
-The integration only accepts events of the configured device, requires non-empty fields and a URL of this HA instance under `/api/tts_proxy/` or, since card 41, under `/api/esphome/ffmpeg_proxy/<own device_id>/`. With every request the converter ends the previous one. The integration therefore measures the duration of such media before playback instead of at the same time, for at most 10 s. It ignores IDs it already knows.
+The integration only accepts events of the configured device, requires non-empty fields and a URL of this HA instance under `/api/tts_proxy/` or, since card 41, under `/api/esphome/ffmpeg_proxy/<own device_id>/`. With every request the converter ends the previous one. The integration therefore loads the sound itself, exactly once, and passes it on to the player ([fast_path.md](https://github.com/ringind/voiceport/blob/main/docs/fast_path.md)). It ignores IDs it already knows.
 
 ## Return channel: action `voiceport_status`
 In HA it is called `esphome.<device_name>_voiceport_status`, hyphens in the name become underscores. Parameters `id` and `status`, both text.
 
 | `status` | Meaning | Final |
 | --- | --- | --- |
+| `ready` | Version 2: the preparation has arrived, the response will be taken care of | no |
+| `lease` | Version 2: every 5 s while a preparation or response is open. If it stays away, the device helps itself | no |
 | `accepted` | Job checked and queued, send immediately | no |
 | `playing` | Playback is running, the stop word may become active | no |
 | `finished` | Played completely. On Sonos: accepted and duration elapsed. On Music Assistant: its announcement has ended | yes |
 | `stopped` | Canceled on request, on the device, on the player or by `voiceport.stop`. Also without `accepted` before it, if a response rule keeps the response silent | yes |
 | `error` | Rejected, player unavailable or time exceeded | yes |
+| `local` | Version 2: no player has the response, the device speaks it itself. The ID is then finished | yes |
 
-Exactly one final report per ID, and only after the player has been restored. Causes are only in the HA log, without URL and text. The device acknowledges every call (`api.respond`). With `unknown_id` or `unknown_status` the HA action raises `HomeAssistantError`. This counts as outdated, do not repeat.
+Exactly one final report per ID, and only after the player has been restored. Causes are only in the HA log, without URL and text. The device acknowledges every call (`api.respond`). With `unknown_id` or `unknown_status` the HA action raises `HomeAssistantError`. This counts as outdated, do not repeat. With `unknown_id` to a status that is not final, the integration ends the response, because the device has given it up.
+
+**Claim:** With version 2 the integration only starts the player if the device has confirmed a status that was sent less than 10 s ago. The device waits 15 s before it speaks itself. So both cannot speak.
 
 After every end, also after a timeout, and immediately on a stop on the device, the device itself sends `VoiceAssistantAnnounceFinished`. This switches the satellite in HA from "responding" to "idle" ([assist_satellite.py](https://github.com/home-assistant/core/blob/2026.12.2/homeassistant/components/esphome/assist_satellite.py), 774 to 778).
 
@@ -46,15 +55,20 @@ Initial values. Only the 5 s without a status report are confirmed on the device
 
 | Where | Limit | Consequence |
 | --- | --- | --- |
-| Device | 5 s after the forward path or stop without a status report | Job ended locally |
-| Device | 90 s after `accepted` without `playing` | Job ended locally |
-| Device | 330 s after `playing` without a final report | Job ended locally |
+| Device | 5 s after the forward path without a status report, 2 s if the integration has already used version 2 since the connection | Stop to HA, the device speaks itself |
+| Device | After `ready` or `lease`: 15 s without any report | Stop to HA. The device speaks itself if there was no `accepted` yet, otherwise job ended locally |
+| Device | 5 s after a stop without a status report | Job ended locally |
+| Device | Without `lease`: 90 s after `accepted` without `playing` | Stop to HA, job ended locally |
+| Device | Without `lease`: 330 s after `playing` without a final report. Also for its own speech | Stop to HA, job ended locally |
 | HA | 60 s in the queue | `error`. Must stay well below 300 s, because by default HA only keeps an unused TTS URL that long (`time_memory`) |
 | HA | 20 s after calling playback without a proven start | stop, restore, `error` |
+| HA | 10 s, later 5 to 15 s, without the player loading the sound | Address withdrawn, player restored, `local` or speech through the player of the Voice PE |
+| HA | 3 leases in a row without a confirmation | stop, restore |
 | HA | 300 s of playback | stop, restore, `error` |
 
 ## Error cases
-- **Integration missing or HA disconnected:** No status, the device ends after 5 s. There is no internal speech output as a replacement.
+- **Integration missing:** No status, the device speaks itself after 5 s.
+- **HA disconnected:** The device cannot load the response either and ends with the error display.
 - **Final report is lost:** HA restores the player anyway and repeats nothing. The device ends through its limit.
 - **Late report after the time limit:** The device rejects it with `unknown_id`.
 - **Device restarts:** The ID is forgotten there. HA plays to the end and restores.
@@ -85,6 +99,8 @@ Card 26 (2026-12-19): Return channel, ID check and device limits in `uebergabe.y
 | Report after the stop lost | End through the short limit, one release |
 
 Since card 27, an `accepted` or `playing` that was already on its way at the stop no longer extends the limit (`vp_stopping`, checked in the dialog probe). 22 of 22 also applies to this version.
+
+Version 2 (2026-12-23): `check.py` passes 40 of 40 checks, `check_dialog.py` 84 of 84, in addition preparation, lease, speech on the device after `local` and after a missing report, stop during it and a new job during it. `esphome config` accepts `voiceport.yaml`. Not tested on a device.
 
 `esp32.yaml` additionally checks that `on_tts_end` and sending `VoiceAssistantAnnounceFinished` through `id(va).get_api_connection()` compile for the ESP32-S3. `esphome compile` succeeded with ESPHome 2026.6.0 after 8 minutes. That compiled an earlier version of `uebergabe.yaml` without `accepted`, the final one was only checked with `esphome config` for `esp32.yaml`. The complete Voice PE configuration with the final version was built in card 25 ([firmware/README.md](../firmware/README.md)).
 

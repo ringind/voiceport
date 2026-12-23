@@ -107,11 +107,12 @@ async def test_two_satellites_share_player(hass: HomeAssistant, player: Player) 
         request: SpeechRequest,
         on_start: Callable[[], None],
         on_loaded: Callable[[str], None] | None,
+        handover: Any = None,
     ) -> Status:
         assert entity_id == PLAYER
         return await player.play(request, on_start)
 
-    with patch("custom_components.voiceport.async_play_speech", play):
+    with patch("custom_components.voiceport.responses.async_play_speech", play):
         # Loads the integration and with it both entries.
         assert await hass.config_entries.async_setup(entries[0].entry_id)
         await hass.async_block_till_done()

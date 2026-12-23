@@ -28,6 +28,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 
+from .journal import async_get_journal
 from .output import Changes, async_play_response, async_wait_for_player
 from .playback import Outcome
 from .player_state import PlayerSnapshot, async_capture_player
@@ -50,6 +51,7 @@ async def async_play_and_restore(
     speech_volume: int | None,
     on_start: Callable[[], None],
     duration: asyncio.Future[float | None] | None = None,
+    late_level: float | None = None,
 ) -> Outcome:
     """Play the response and undo the own changes, also after an error or a stop.
 
@@ -60,7 +62,7 @@ async def async_play_and_restore(
     Errors of the restoration are logged and do not replace the result.
     """
     changes = Changes()
-    watch = VolumeWatch(hass, before, changes)
+    watch = VolumeWatch(hass, before, changes, late_level)
     outcome: Outcome | None = None
     try:
         outcome = await async_play_response(
@@ -97,7 +99,7 @@ async def _async_restore(
         _LOGGER.warning("Cannot restore %s: player is unavailable", before.entity_id)
         return
 
-    async def _call(service: str, **data: Any) -> None:
+    async def _call(service: str, **data: Any) -> bool:
         """Call an action. If it fails, the next steps are still worth trying."""
         try:
             async with asyncio.timeout(ACTION_TIMEOUT):
@@ -115,6 +117,8 @@ async def _async_restore(
                 service,
                 type(err).__name__,
             )
+            return False
+        return True
 
     if changes.played and outcome not in (
         Outcome.FINISHED,
@@ -141,13 +145,14 @@ async def _async_restore(
         if mute and Feature.VOLUME_MUTE not in features:
             # Could not be muted again, so the choice of the user comes first.
             set_volume = mute = False
-    if set_volume:
-        await _call(
-            SERVICE_VOLUME_SET, **{ATTR_MEDIA_VOLUME_LEVEL: changes.volume_level}
-        )
+    is_restored = not set_volume or await _call(
+        SERVICE_VOLUME_SET, **{ATTR_MEDIA_VOLUME_LEVEL: changes.volume_level}
+    )
     # After the volume, because setting it can unmute the player.
     if mute:
         await _call(SERVICE_VOLUME_MUTE, **{ATTR_MEDIA_VOLUME_MUTED: True})
+    if is_restored and changes.speech_level is not None:
+        async_get_journal(hass).async_forget(before.entity_id, changes.speech_level)
 
     if _is_taken_over(hass, before, changes, outcome):
         return

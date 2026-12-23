@@ -2,7 +2,8 @@
 # Build voiceport.yaml (own Wi-Fi credentials) or voiceport.factory.yaml (Wi-Fi setup after flashing), not this file.
 # Never put credentials or !secret here: the published image is built from it.
 # Base: esphome/home-assistant-voice-pe 26.12.0 (pre-release), ESPHome 2026.12.1. Building and reasons: README.md.
-# The device no longer plays responses itself (card 24). It hands them over to the VoicePort integration (cards 25 and 27, dialog.yaml, uebergabe.yaml).
+# The device does not play responses itself (card 24). It hands them over to the VoicePort integration (cards 25 and 27, dialog.yaml, uebergabe.yaml)
+# and only speaks itself if nobody else does.
 substitutions:
   voiceport_version: "0.11.2"
   # Commit of release 26.12.0. When raising it, also change the ref values below.
@@ -75,6 +76,44 @@ script:
       url: string
     then:
       - lambda: id(external_media_player).make_call().set_media_url(url).set_announcement(true).perform();
+  # The response on the Voice PE itself, if HA or the player cannot play it (docs/fast_path.md)
+  - id: vp_play_local
+    mode: restart
+    parameters:
+      url: string
+    then:
+      - lambda: id(external_media_player).make_call().set_media_url(url).set_announcement(true).perform();
+      - wait_until:
+          condition:
+            media_player.is_announcing: external_media_player
+          timeout: 10s
+      - if:
+          condition:
+            media_player.is_announcing: external_media_player
+          then:
+            - lambda: id(vp_playing) = true;
+            - script.execute: vp_player_started
+            - wait_until:
+                not:
+                  media_player.is_announcing: external_media_player
+            - script.execute:
+                id: vp_finish
+                status: finished
+          else:
+            - script.execute:
+                id: vp_finish
+                status: error
+  - id: vp_stop_local
+    then:
+      - media_player.stop:
+          id: external_media_player
+          announcement: true
+  - id: vp_think_sound
+    then:
+      - script.execute:
+          id: play_sound
+          priority: false
+          sound_file: "center_button_press_sound"
   - id: vp_stop_word_on
     then:
       - micro_wake_word.enable_model: stop

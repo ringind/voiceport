@@ -15,12 +15,21 @@ class VolumeWatch:
     """Record what the player reports while a response changes its volume."""
 
     def __init__(
-        self, hass: HomeAssistant, before: PlayerSnapshot, changes: Changes
+        self,
+        hass: HomeAssistant,
+        before: PlayerSnapshot,
+        changes: Changes,
+        late_level: float | None = None,
     ) -> None:
-        """Start listening. The changes are filled in later by the playback."""
+        """Start listening. The changes are filled in later by the playback.
+
+        The last value is a lowered volume that the player can still report, although
+        VoicePort has already replaced it.
+        """
         self._hass = hass
         self._before = before
         self._changes = changes
+        self._late_level = None if late_level is None else round(late_level * 100)
         # Reported since the own change, in percent and without repetitions.
         self._levels: list[int] = []
         # Reported since the start, without repetitions.
@@ -36,7 +45,7 @@ class VolumeWatch:
             return
         if self._changes.volume_level is not None and current.volume_level is not None:
             level = round(current.volume_level * 100)
-            if self._levels[-1:] != [level]:
+            if level != self._late_level and self._levels[-1:] != [level]:
                 self._levels.append(level)
         muted = current.is_volume_muted
         if muted is not None and self._muted[-1:] != [muted]:
