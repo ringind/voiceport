@@ -1,7 +1,7 @@
 # Changelog
 The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
 
-## Unreleased
+## 0.12.1 (pre-release, 2026-12-23)
 Firmware: no need to flash again after 0.12.0. Tested on a computer, not yet on the device.
 - **Volume in one place:** Lowering while listening and the speech volume now follow the same rules. If you change the volume just before a response starts, or mute the player while the Voice PE listens, your choice stays in more cases. [Architecture](ARCHITECTURE.md#volume)
 - **Instructions for the language model:** a text to copy for faster answers, and what slows them down. [Guide](docs/fast_path.md#instructions-for-the-language-model)

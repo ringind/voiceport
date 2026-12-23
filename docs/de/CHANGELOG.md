@@ -1,7 +1,7 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
-## Unveröffentlicht
+## 0.12.1 (Vorabversion, 2026-12-23)
 Firmware: nach 0.12.0 nicht neu flashen. Auf dem Rechner geprüft, noch nicht am Gerät.
 - **Lautstärke an einem Ort:** Das Leiserstellen beim Zuhören und die Sprachlautstärke folgen jetzt denselben Regeln. Änderst du die Lautstärke kurz vor einer Antwort oder schaltest den Player beim Zuhören stumm, bleibt deine Wahl in mehr Fällen erhalten. [Architektur](ARCHITECTURE.md#lautstärke)
 - **Anweisungen für das Sprachmodell:** ein Text zum Kopieren für schnellere Antworten, und was sie bremst. [Anleitung](fast_path.md#anweisungen-für-das-sprachmodell)
