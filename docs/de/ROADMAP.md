@@ -1,6 +1,6 @@
 # VoicePort · Roadmap
 
-Stand 2026-12-21, Version 0.11.2. [English](../../ROADMAP.md)
+Stand 2026-12-23, Version 0.12.0. [English](../../ROADMAP.md)
 
 Der aktuelle Arbeitsschritt steht in STATUS.md. Jede Karte endet mit einer Prüfung, die Belege stehen in [checks.md](checks.md). Offene Ideen mit Nutzen, Aufwand und Risiko stehen in [improvements.md](improvements.md), was veröffentlicht ist, im [Änderungsverlauf](CHANGELOG.md).
 
@@ -73,8 +73,8 @@ Alle Punkte aus den [Ideen](improvements.md), dem [Vergleich mit hass-tts-relay]
 
 | Nr. | Titel | Wo | Status | Beleg |
 |---|---|---|---|---|
-| Z1 | Notfall-Ausgabe am Voice PE, wenn Home Assistant oder die Integration ausfällt | F, I | Seit 2026-12-23 in einem Zweig, noch nicht am Gerät geprüft | [fast_path.md](fast_path.md) |
-| Z2 | Gesenkte Musik nach einem Absturz von Home Assistant zurückstellen | I | Seit 2026-12-23 in einem Zweig, noch nicht am Gerät geprüft | [fast_path.md](fast_path.md) |
+| Z1 | Notfall-Ausgabe am Voice PE, wenn Home Assistant oder die Integration ausfällt | F, I | In 0.12.0, noch nicht am Gerät geprüft | [fast_path.md](fast_path.md) |
+| Z2 | Gesenkte Musik nach einem Absturz von Home Assistant zurückstellen | I | In 0.12.0, noch nicht am Gerät geprüft | [fast_path.md](fast_path.md) |
 | Z3 | Echtes Ende der Ansage von Sonos | I | Keine Änderung, Home Assistant meldet das Ende nicht | [checks.md](checks.md#wiedergabeende-karte-18-2026-12-19) |
 | Z4 | Weg von der Vorabversion der Voice-PE-Basis | F | Offen, wartet auf eine stabile Basis | [improvements.md](improvements.md) |
 | Z5 | Rückweg zur Original-Firmware | F, R | Erledigt | [checks.md](checks.md#rückweg-zur-original-firmware-z5-2026-12-20) |

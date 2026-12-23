@@ -1,7 +1,7 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
-## Unveröffentlicht
+## 0.12.0 (Vorabversion, 2026-12-23)
 Firmware: für alles neu flashen. Die ältere funktioniert weiter. Das Neue ist auf dem Rechner geprüft, noch nicht am Gerät.
 - **Antwort beginnt früher:** VoicePort bereitet die Ausgabe vor, während der Assistent nachdenkt, lädt die Sprache nur einmal und reicht sie sofort weiter. Bei einfachen Playern entfällt das Warten auf die alte Lautstärke. [Wie das geht und was du tun kannst](fast_path.md)
 - **Der Voice PE spricht auch,** wenn kein Player gewählt ist, wenn der Player die Antwort nicht lädt und mit der neuen Firmware, wenn VoicePort nicht antwortet. Bisher blieb es still. Doppelt ist die Antwort nie zu hören.

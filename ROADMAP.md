@@ -1,6 +1,6 @@
 # VoicePort · Roadmap
 
-As of 2026-12-21, version 0.11.2. [Deutsch](docs/de/ROADMAP.md)
+As of 2026-12-23, version 0.12.0. [Deutsch](docs/de/ROADMAP.md)
 
 The current work step is in STATUS.md. Every card ends with a check, the evidence is in [checks.md](docs/checks.md). Open ideas with benefit, effort and risk are in [improvements.md](docs/improvements.md), what has been released is in the [changelog](CHANGELOG.md).
 
@@ -73,8 +73,8 @@ All items from the [ideas](docs/improvements.md), the [comparison with hass-tts-
 
 | No. | Title | Where | Status | Evidence |
 |---|---|---|---|---|
-| Z1 | Emergency output on the Voice PE if Home Assistant or the integration fails | F, I | On a branch since 2026-12-23, not yet tested on the device | [fast_path.md](docs/fast_path.md) |
-| Z2 | Restore lowered music after a crash of Home Assistant | I | On a branch since 2026-12-23, not yet tested on the device | [fast_path.md](docs/fast_path.md) |
+| Z1 | Emergency output on the Voice PE if Home Assistant or the integration fails | F, I | In 0.12.0, not yet tested on the device | [fast_path.md](docs/fast_path.md) |
+| Z2 | Restore lowered music after a crash of Home Assistant | I | In 0.12.0, not yet tested on the device | [fast_path.md](docs/fast_path.md) |
 | Z3 | Real end of the announcement from Sonos | I | No change, Home Assistant does not report the end | [checks.md](docs/checks.md#end-of-playback-card-18-2026-12-19) |
 | Z4 | Away from the pre-release of the Voice PE base | F | Open, waits for a stable base | [improvements.md](docs/improvements.md) |
 | Z5 | Way back to the original firmware | F, R | Done | [checks.md](docs/checks.md#way-back-to-the-original-firmware-z5-2026-12-20) |

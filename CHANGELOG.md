@@ -1,7 +1,7 @@
 # Changelog
 The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
 
-## Unreleased
+## 0.12.0 (pre-release, 2026-12-23)
 Firmware: flash again to get everything. The older one keeps working. What is new has been tested on a computer, not yet on the device.
 - **Faster start of the response:** VoicePort prepares the output while the assistant is thinking, loads the speech only once and passes it on at once. On simple players the wait for the old volume is gone. [How it works and what you can do](docs/fast_path.md)
 - **The Voice PE also speaks** if no player is selected, if the player does not load the response, and with the new firmware if VoicePort does not answer. Until now there was silence. The response is never heard twice.
