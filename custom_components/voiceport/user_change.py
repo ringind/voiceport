@@ -1,9 +1,10 @@
 """Detect volume changes by the user, see docs/checks.md "User changes"."""
 
+from dataclasses import dataclass
+
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 
-from .output import Changes
 from .player_state import PlayerSnapshot, async_capture_player
 
 # Players with few volume steps report a value near the one that was set.
@@ -11,14 +12,26 @@ from .player_state import PlayerSnapshot, async_capture_player
 STEP_TOLERANCE = 5
 
 
+@dataclass(slots=True)
+class VolumeChange:
+    """What was changed on the volume of a player and has to be given back."""
+
+    # Volume before the change. None if it was not changed.
+    volume_level: float | None = None
+    # Volume that was set instead. None if it was not changed.
+    speech_level: float | None = None
+    # The player was muted before and was unmuted for the response.
+    unmuted: bool = False
+
+
 class VolumeWatch:
-    """Record what the player reports while a response changes its volume."""
+    """Record what the player reports while VoicePort changes its volume."""
 
     def __init__(
         self,
         hass: HomeAssistant,
         before: PlayerSnapshot,
-        changes: Changes,
+        changes: VolumeChange,
         late_level: float | None = None,
     ) -> None:
         """Start listening. The changes are filled in later by the playback.

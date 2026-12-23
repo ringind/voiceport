@@ -21,13 +21,31 @@ VoicePort bestimmt nur den letzten Abschnitt. Davon verlegt es möglichst viel i
 - **Sonos vor der Antwort starten:** Die Option **Sonos schon vor der Antwort starten** ist ein Versuch und ab Werk aus. Der Lautsprecher spielt schon Stille, während der Assistent nachdenkt, und die Sprache folgt im selben Datenstrom. Die Musik bleibt in dieser Zeit leiser. Nötig ist die aktivierte Taste „Durchsage abbrechen“. Ist die Antwort kein MP3 oder hat sie ein anderes Format als die Stille, wird sie wie üblich gespielt. VoicePort merkt sich das Format für das nächste Mal. Schneller als der Puffer des Lautsprechers kann die Sprache nicht sein, den Gewinn muss eine Messung am Gerät zeigen.
 
 ## Was du tun kannst
-- **Das Sprachmodell mit einem kurzen Satz beginnen lassen.** Mit Streaming beginnt die Sprache nach dem ersten. Vorschlag für seine Anweisungen: „Beginne jede Antwort mit einem Satz von höchstens acht Wörtern. Keine Einleitung, keine Wiederholung der Frage.“
-- **Aktionen bündeln.** Jede Runde mit Werkzeugaufrufen kostet eine weitere Anfrage an das Modell. Vorschlag: „Brauchst du mehrere Geräte oder Zustände, frage sie alle in einem Schritt ab.“
+- **Dem Sprachmodell die richtigen Anweisungen geben,** siehe [unten](#anweisungen-für-das-sprachmodell).
+- **Weniger Entitäten für Assist freigeben.** Das Modell bekommt bei jeder Frage eine Liste aller freigegebenen Entitäten. Player mit zwei Entitäten, Schalter von Geräten und Einstellungen, nach denen niemand per Sprache fragt, verlängern sie. Die Freigabe gilt für alle Assistenten, prüfe also, was die anderen brauchen.
 - **Einfache Befehle Home Assistant selbst überlassen.** Schalte beim Assistenten ein, dass er Befehle bevorzugt lokal verarbeitet. „Schalte das Licht ein“ braucht dann kein Sprachmodell.
 - **Ein Ton statt einer Bestätigung** spart die Sprache, siehe [Gesprochen, Ton oder still](../../README.de.md#gesprochen-ton-oder-still).
 - **Bei einem Sonos-Lautsprecher die Entität der Sonos-Integration wählen,** nicht die von Music Assistant.
 
 Einmal erzeugte Sprache behält Home Assistant ohnehin. Deshalb erzeugt VoicePort häufige Sätze nicht im Voraus.
+
+### Anweisungen für das Sprachmodell
+Ergänze das in den Anweisungen deines Konversationsagenten (**Einstellungen → Geräte & Dienste →** dein Sprachmodell **→ Konversationsagent → Anweisungen**). Heb den alten Text auf, damit du zurück kannst.
+
+```text
+Deine Antworten werden vorgelesen.
+- Beginne sofort mit der eigentlichen Antwort, in einem kurzen Satz von höchstens acht Wörtern. Keine Einleitung, und wiederhole die Frage nicht.
+- Höchstens zwei Sätze, außer es wird nach Einzelheiten gefragt. Keine Listen, keine Formatierung, keine Links.
+- Brauchst du mehrere Geräte oder Zustände, frage sie alle in einem Schritt ab.
+- Kündige nicht an, was du gleich tust. Rufe zuerst das Werkzeug auf, dann antworte.
+```
+
+- **Warum ein kurzer erster Satz:** Mit Streaming beginnt die Sprache, sobald der erste Satz fertig ist. Das hilft nur, wenn Modell und Sprachausgabe beide streamen. Sonst spart nur die kürzere Antwort Zeit.
+- **Warum in einem Schritt:** Jede Runde mit Werkzeugaufrufen ist eine weitere Anfrage an das Modell.
+- **Nichts Veränderliches in den Anweisungen:** Home Assistant sendet zuerst deine Anweisungen, dann die Liste der Entitäten. Manche Anbieter, zum Beispiel OpenAI, verarbeiten einen schon bekannten Anfang schneller. Ein Template mit aktuellen Zuständen, etwa eine Liste der eingeschalteten Lampen, verändert den Anfang, und alles danach wird neu verarbeitet. Ein [Satz-Auslöser](https://www.home-assistant.io/docs/automation/trigger/#sentence-trigger) beantwortet so eine Frage ohne Modell. Brauchst du das Template, setze es ganz ans Ende deiner Anweisungen.
+- **Wirkung prüfen:** Stelle dieselbe Frage vorher und nachher je fünfmal. Die Zeit je Abschnitt steht im Drei-Punkte-Menü des Assistenten unter **Debug**. Miss zuerst, denn die Wirkung hängt vom Modell ab.
+
+Für Radio, Einkaufsliste und stille Bestätigungen gibt es [weitere Anweisungen](voice_commands.md#anweisungen-für-ein-sprachmodell).
 
 ## Wenn etwas ausfällt
 Es spricht genau einer: der Player oder der Voice PE.

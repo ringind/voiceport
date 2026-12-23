@@ -41,10 +41,11 @@ One config entry per Voice PE, identified by its MAC address. The player, the sp
 | Output player | `selection.py` | Keeps the player from the question to the end of the response, even if an automation switches it |
 | Input | `incoming.py` | Accepts the three events of its own device and checks ID and URL |
 | Order | `queue.py` | One response at a time per player, recognizes duplicates, sends exactly one final report |
-| Decision | `player_state.py`, `strategy.py` | Captures the player and decides whether and how it may be interrupted |
+| Decision | `player_state.py`, `player_types.py`, `strategy.py` | Captures the player, knows what its integration can do and decides whether and how it may be interrupted |
 | Response | `responses.py`, `warm.py` | Prepares while the assistant thinks and decides who speaks: the player or the Voice PE |
 | Playback | `speech.py`, `relay.py`, `announce.py`, `output.py`, `playback.py`, `duration.py` | Runs a response, passes the sound on, controls the player, detects start and end |
-| Return | `restore.py`, `user_change.py`, `journal.py` | Undoes its own changes and keeps those of the user, also after a crash |
+| Volume | `volume.py`, `user_change.py`, `journal.py` | The only place that changes a volume. Knows the real one, keeps the choice of the user and restores after a crash |
+| Return | `restore.py` | Returns the player to its media after a response |
 | Listening | `ducking.py` | Lowers the output player and further selected players while the Voice PE listens |
 | Volume commands | `volume_command.py` | Applies "quieter" and similar commands to the old volume if they met the lowered one |
 | Response rules | `rules.py`, `sounds.py` | Decides whether a response is spoken, replaced by a sound or left out, and serves the sounds |
@@ -163,9 +164,31 @@ Built from the source code of both integrations, only tested with simulated play
 Details: [checklist](docs/checks.md#further-players-r9-2026-12-20).
 
 ### Other players
-`output.py` controls the volume and playback itself, `playback.py` follows the state of the player, and `restore.py` undoes every change. It records each change before the action is called, so an action that fails is undone too. If somebody changes the volume, stops the player or starts something else in the meantime, that choice wins.
+`output.py` controls the playback itself and borrows the [volume](#volume), `playback.py` follows the state of the player, and `restore.py` undoes every change. It records each change before the action is called, so an action that fails is undone too. If somebody changes the volume, stops the player or starts something else in the meantime, that choice wins.
 
-A new player with announcements of its own needs an adapter in `announce.py`, an entry in `ANNOUNCE_PLATFORMS` and its place in `speech.py`. The feature `MEDIA_ANNOUNCE` alone is not enough, because it does not prove a separate volume or that the music continues.
+### What a player can do
+`player_types.py` describes every known integration by its properties, for example "has its own volume for announcements", "reports the end" or "can cancel". All other modules ask for a property, never for the name of an integration. Unknown integrations get the careful defaults.
+
+| Property | Sonos | Music Assistant | Squeezebox | ESPHome | Others |
+| --- | --- | --- | --- | --- | --- |
+| Announces at its own volume | yes | yes | yes | no | no |
+| Announces over active media, at its volume | – | – | – | yes | no |
+| Reports the end | no | yes | yes | no | no |
+| Can cancel | yes, with the button | no | yes | no | – |
+| Needs the old volume to be reported first | no | yes | yes | yes | – |
+| Can start before the speech exists | yes | no | no | no | no |
+
+A new player with announcements of its own needs an adapter in `announce.py` and an entry in `TYPES`. The feature `MEDIA_ANNOUNCE` alone is not enough, because it does not prove a separate volume or that the music continues.
+
+## Volume
+Two parts of VoicePort change a volume: lowering while listening and the speech volume. Both only do it through `volume.py`, with one `SpeakerVolume` per speaker, even if the speaker has two entities.
+
+- **Borrow and give back:** Whoever needs another volume borrows it. The old one is noted in the storage before the first action, so it also returns after a failed action or a crash.
+- **The real volume:** Players often report a change seconds later. For up to 10 s, `SpeakerVolume` therefore knows that a report near the lowered volume is outdated, and names the old one. Nobody else has to consider that.
+- **The user wins:** If somebody chooses another volume or mutes the player meanwhile, nothing is given back. The rules for this exist once, for listening and for the response.
+- **Order:** Only whoever holds the lock of the speaker in the queue borrows the volume. Volume commands are the exception, they are carried out at once.
+
+`tests/test_volume.py` fails if another module sets a volume or asks for the name of an integration.
 
 ## Ducking
 "Ducking" means lowering the music while the Voice PE listens. It is separate from the playback of the response.
@@ -175,7 +198,7 @@ A new player with announcements of its own needs an adapter in `announce.py`, an
 - **Shared per player:** The music stays low as long as one of the Voice PEs listens. Otherwise a second one would take the lowered volume for the original.
 - **Never during a response:** Lowering needs the same lock as the queue.
 - **Further players (option):** each with its own instance, so a TV that does not react never delays the response. They stay low until the satellite rests again, that is after the response, at most 5 minutes. A follow-up question keeps them low. A volume command for one of them ends that early and applies to its old volume.
-- **Before the response:** The old volume is set first. For Sonos it is enough that the player has accepted it, because the announcement has its own volume. Simple players with a speech volume do not wait for the report either, the playback takes over the old volume. For Music Assistant, Squeezebox, ESPHome and without a speech volume, VoicePort waits until HA reports the old volume, at most 10 s.
+- **Before the response:** The old volume is set first. For Sonos it is enough that the player has accepted it, because the announcement has its own volume. Simple players with a speech volume do not wait for the report either, `volume.py` names the old volume until it is reported. For Music Assistant, Squeezebox, ESPHome and without a speech volume, VoicePort waits until HA reports the old volume, at most 10 s.
 - **Not applied** if nothing is playing, the player is muted, is an HA group, only has an assumed state, or its volume is unknown or cannot be set.
 - **User changes** to the volume or mute while listening are kept.
 - **Volume commands:** HA often carries out "quieter" before the player has reported the old volume. `volume_command.py` reads the command from the chat log of HA, and the ducking applies it again to the old volume. Methods of the player are not changed.

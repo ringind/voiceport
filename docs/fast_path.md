@@ -21,13 +21,31 @@ VoicePort only controls the last section. It moves as much of it as possible int
 - **Start Sonos before the response:** The option **Let Sonos start before the response** is an experiment, off by default. The speaker already plays silence while the assistant thinks, and the speech follows in the same stream. The music stays quieter during that time. It needs the enabled button "Cancel announcement". If the response is not MP3 or in another format than the silence, it is played as usual. VoicePort remembers the format for the next time. The speech cannot be faster than the buffer of the speaker, how much is gained has to be measured on the device.
 
 ## What you can do
-- **Let the language model start with a short sentence.** With streaming, the speech starts after the first one. Suggestion for its instructions: "Start every answer with a sentence of at most eight words. No introduction, no repetition of the question."
-- **Bundle actions.** Every round of tool calls takes another request to the model. Suggestion: "If you need several devices or states, request them all in one step."
+- **Give the language model the right instructions,** see [below](#instructions-for-the-language-model).
+- **Expose fewer entities to Assist.** With every question, the model gets a list of all exposed entities. Players with two entities, switches of devices and settings nobody asks about by voice make it longer. The exposure applies to all assistants, so check what the others need.
 - **Let Home Assistant handle simple commands itself.** Set the assistant to prefer handling commands locally. "Turn on the light" then needs no language model.
 - **A sound instead of a confirmation** saves the speech, see [Spoken, a sound or silent](../README.md#spoken-a-sound-or-silent).
 - **Select the entity of the Sonos integration** for a Sonos speaker, not the one of Music Assistant.
 
 Home Assistant already keeps speech it has generated once, so VoicePort does not generate frequent sentences in advance.
+
+### Instructions for the language model
+Add this to the instructions of your conversation agent (**Settings → Devices & services →** your language model **→ Conversation agent → Instructions**). Keep a copy of the old text, so that you can go back.
+
+```text
+Your answers are read aloud.
+- Start at once with the answer itself, in one short sentence of at most eight words. No introduction, and do not repeat the question.
+- Use at most two sentences, unless the user asks for details. No lists, no formatting, no links.
+- If you need several devices or states, request them all in one step.
+- Do not announce what you are about to do. Call the tool first, then answer.
+```
+
+- **Why a short first sentence:** With streaming, the speech starts as soon as the first sentence is complete. This only helps if both the model and the text-to-speech engine stream. Otherwise only the shorter answer saves time.
+- **Why in one step:** Every round of tool calls is another request to the model.
+- **Nothing that changes in the instructions:** Home Assistant sends your instructions first, then the list of entities. Some providers, for example OpenAI, process a beginning they already know faster. A template with current states, such as a list of the lights that are on, changes the beginning, and everything after it is processed again. A [sentence trigger](https://www.home-assistant.io/docs/automation/trigger/#sentence-trigger) answers such a question without the model. If you need the template, put it at the very end of your instructions.
+- **Check the effect:** Ask the same question five times before and after. The time per section is in the three dots menu of the assistant under **Debug**. Measure first, because the effect depends on the model.
+
+For radio, shopping list and silent confirmations there are [more instructions](voice_commands.md#instructions-for-a-language-model).
 
 ## If something fails
 Exactly one of them speaks: the player or the Voice PE.

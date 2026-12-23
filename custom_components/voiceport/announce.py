@@ -21,8 +21,8 @@ from homeassistant.const import ATTR_ENTITY_ID, SERVICE_MEDIA_STOP
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
+from .player_types import ESPHOME, MUSIC_ASSISTANT, SONOS, SQUEEZEBOX
 from .sounds import PAUSE_NAME, URL_PATH
-from .strategy import MUSIC_ASSISTANT, SONOS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -232,3 +232,24 @@ async def async_cancel_voice_pe(hass: HomeAssistant, entity_id: str) -> None:
         _LOGGER.warning(
             "Cannot cancel the response on %s: %s", entity_id, type(err).__name__
         )
+
+
+async def async_announce(
+    hass: HomeAssistant,
+    platform: str | None,
+    entity_id: str,
+    url: str,
+    speech_volume: int | None,
+) -> None:
+    """Announce with the adapter of the integration, see player_types.py.
+
+    When it returns depends on the integration (reports_end).
+    """
+    if platform == ESPHOME:
+        await async_announce_esphome(hass, entity_id, url)
+    elif platform == MUSIC_ASSISTANT:
+        await async_announce_music_assistant(hass, entity_id, url, speech_volume)
+    elif platform == SQUEEZEBOX:
+        await async_announce_squeezebox(hass, entity_id, url, speech_volume)
+    else:
+        await async_announce_sonos(hass, entity_id, url, speech_volume)

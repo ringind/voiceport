@@ -210,7 +210,7 @@ Beyond Bronze, HA.md requires clean unloading (Silver rule `config-entry-unloadi
 
 ## Strategy (card 16, 2026-12-19)
 - **Location:** `choose_strategy(snapshot, speech_volume)` in strategy.py, a pure function without actions. For this `PlayerSnapshot` additionally contains `supported_features`, `platform`, `is_group` and `assumed_state`.
-- **`ANNOUNCE`:** Only integrations with an own adapter (`ANNOUNCE_PLATFORMS`: Sonos, Music Assistant, Squeezebox), and ESPHome under conditions, see "Further players". The feature `MEDIA_ANNOUNCE` alone is not enough: OwnTone (`forked_daapd`) accepts no volume, groups report it even if only one member supports it. With speech volume 0, `SKIP` applies.
+- **`ANNOUNCE`:** Only integrations with an own adapter (`announces` in player_types.py: Sonos, Music Assistant, Squeezebox), and ESPHome under conditions, see "Further players". The feature `MEDIA_ANNOUNCE` alone is not enough: OwnTone (`forked_daapd`) accepts no volume, groups report it even if only one member supports it. With speech volume 0, `SKIP` applies.
 - **`PLAY`:** `idle` or `off`, nothing is playing. Players that are off report no volume, it can then only be read after the start (19, 20). A player that was off before is turned off again afterwards (20).
 - **`RESTORE`:** Playing audio with an ID that can be played again (http, https or `media-source`). With a duration, `SEEK` and a position are needed, without a duration it counts as a live stream and starts anew. Paused media has been `SKIP` since card 20.
 - **`SKIP`:** Everything else, the player stays unchanged: unavailable, `unknown`, unclear `on`, app-specific IDs such as `spotify:`, URLs signed by HA, playlists, video, HA groups, assumed state (`assumed_state`). Also every active player that can have a queue (`QUEUE_FEATURES`), because HA does not report its content and the response would replace it.
@@ -755,3 +755,18 @@ What it does and why: [fast_path.md](fast_path.md). Everything below was checked
 3. Restart HA while the music is lowered: the old volume returns.
 4. Time from the end of the question to the first word, five times each: before, with this version, with **Let Sonos start before the response**. The last one only stays if it is clearly faster and the first syllable is complete.
 5. Thinking sound: volume, and whether it disturbs a fast response.
+
+## One place for the volume (2026-12-23)
+A rebuild without new functions, see [architecture](../ARCHITECTURE.md#volume). Checked on a computer only, with simulated players.
+
+- **Location:** `SpeakerVolume` in volume.py changes, `PlayerType` in player_types.py describes. ducking.py, output.py, restore.py and journal.py no longer call volume actions.
+- **Evidence:** The existing tests pass. Only replaced names, time limits and one unused parameter were adapted in them, no expected call and no expected volume. New: `tests/test_volume.py`.
+- **Three deliberate differences:**
+  1. If the player reports a third volume between the end of listening and the response, that one counts as the choice of the user. Until now the old one returned.
+  2. A muted player that reports volume 0 is only seen as "rounded to 0" if VoicePort had set at most 5%. Otherwise the mute of the user stays, also while listening.
+  3. If the player disappears while a response ends, its volume stays noted and returns after the next start of HA.
+
+**Open, on the device:** everything under "Fast path", plus with Sonos and Music Assistant:
+1. Music lowered while listening, old volume afterwards, also with a follow-up question.
+2. "Quieter" and a turn on the speaker itself while listening and during the response: the choice stays.
+3. Muting while listening: stays muted.

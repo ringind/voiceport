@@ -1,6 +1,11 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
+## Unveröffentlicht
+Firmware: nach 0.12.0 nicht neu flashen. Auf dem Rechner geprüft, noch nicht am Gerät.
+- **Lautstärke an einem Ort:** Das Leiserstellen beim Zuhören und die Sprachlautstärke folgen jetzt denselben Regeln. Änderst du die Lautstärke kurz vor einer Antwort oder schaltest den Player beim Zuhören stumm, bleibt deine Wahl in mehr Fällen erhalten. [Architektur](ARCHITECTURE.md#lautstärke)
+- **Anweisungen für das Sprachmodell:** ein Text zum Kopieren für schnellere Antworten, und was sie bremst. [Anleitung](fast_path.md#anweisungen-für-das-sprachmodell)
+
 ## 0.12.0 (Vorabversion, 2026-12-23)
 Firmware: für alles neu flashen. Die ältere funktioniert weiter. Das Neue ist auf dem Rechner geprüft, noch nicht am Gerät.
 - **Antwort beginnt früher:** VoicePort bereitet die Ausgabe vor, während der Assistent nachdenkt, lädt die Sprache nur einmal und reicht sie sofort weiter. Bei einfachen Playern entfällt das Warten auf die alte Lautstärke. [Wie das geht und was du tun kannst](fast_path.md)

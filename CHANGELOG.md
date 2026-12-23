@@ -1,6 +1,11 @@
 # Changelog
 The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
 
+## Unreleased
+Firmware: no need to flash again after 0.12.0. Tested on a computer, not yet on the device.
+- **Volume in one place:** Lowering while listening and the speech volume now follow the same rules. If you change the volume just before a response starts, or mute the player while the Voice PE listens, your choice stays in more cases. [Architecture](ARCHITECTURE.md#volume)
+- **Instructions for the language model:** a text to copy for faster answers, and what slows them down. [Guide](docs/fast_path.md#instructions-for-the-language-model)
+
 ## 0.12.0 (pre-release, 2026-12-23)
 Firmware: flash again to get everything. The older one keeps working. What is new has been tested on a computer, not yet on the device.
 - **Faster start of the response:** VoicePort prepares the output while the assistant is thinking, loads the speech only once and passes it on at once. On simple players the wait for the old volume is gone. [How it works and what you can do](docs/fast_path.md)

@@ -213,7 +213,7 @@ class Responses:
                     _LOGGER.debug("Warm start on %s not possible", player)
             # First, so the lowered volume is not taken for the one to restore.
             # Another entry can have lowered it, so do not check the option.
-            handover = await async_restore_music(
+            await async_restore_music(
                 self._hass, player, options.get(CONF_SPEECH_VOLUME)
             )
             # Read late, because the volume can change while the response waits.
@@ -277,7 +277,6 @@ class Responses:
                     request,
                     on_start,
                     on_loaded,
-                    handover=handover,
                 )
 
             try:

@@ -14,7 +14,7 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.voiceport import ducking, playback, strategy
+from custom_components.voiceport import ducking, playback, player_types, volume
 
 from test_duration import wav
 from test_incoming import INTERNAL
@@ -37,6 +37,7 @@ OLD = ("volume", 0.22)
 def short_ducking(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in ("ACTION_TIMEOUT", "REPORT_TIMEOUT", "RELEASE_TIMEOUT"):
         monkeypatch.setattr(ducking, name, 0.2)
+    monkeypatch.setattr(volume, "ACTION_TIMEOUT", 0.2)
 
 
 class Satellite:
@@ -338,7 +339,7 @@ async def test_announcement_does_not_wait_for_report(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Card 40: if Sonos reports the old volume late, the announcement starts anyway."""
-    monkeypatch.setattr(strategy, "ANNOUNCE_PLATFORMS", {None})
+    monkeypatch.setitem(player_types.TYPES, None, player_types.TYPES["sonos"])
     monkeypatch.setattr(playback, "ANNOUNCE_MARGIN", 0.01)
     monkeypatch.setattr(ducking, "REPORT_TIMEOUT", 5)
     monkeypatch.setattr(ducking, "RELEASE_TIMEOUT", 5)

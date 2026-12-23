@@ -41,10 +41,11 @@ Ein Konfigurationseintrag je Voice PE, erkannt an der MAC-Adresse. Player, Sprac
 | Ausgabe-Player | `selection.py` | Hält den Player von der Frage bis zum Ende der Antwort fest, auch wenn eine Automation ihn umschaltet |
 | Eingang | `incoming.py` | Nimmt die drei Ereignisse des eigenen Geräts an und prüft ID und URL |
 | Reihenfolge | `queue.py` | Je Player eine Antwort nach der anderen, erkennt Doppelte, sendet genau eine Endmeldung |
-| Entscheidung | `player_state.py`, `strategy.py` | Erfasst den Player und entscheidet, ob und wie er unterbrochen werden darf |
+| Entscheidung | `player_state.py`, `player_types.py`, `strategy.py` | Erfasst den Player, weiß, was seine Integration kann, und entscheidet, ob und wie er unterbrochen werden darf |
 | Antwort | `responses.py`, `warm.py` | Bereitet vor, während der Assistent nachdenkt, und entscheidet, wer spricht: der Player oder der Voice PE |
 | Wiedergabe | `speech.py`, `relay.py`, `announce.py`, `output.py`, `playback.py`, `duration.py` | Führt eine Antwort aus, reicht den Ton weiter, steuert den Player, erkennt Start und Ende |
-| Rückkehr | `restore.py`, `user_change.py`, `journal.py` | Nimmt eigene Änderungen zurück und lässt die des Benutzers stehen, auch nach einem Absturz |
+| Lautstärke | `volume.py`, `user_change.py`, `journal.py` | Der einzige Ort, der eine Lautstärke ändert. Kennt die echte, lässt die Wahl des Benutzers stehen und stellt nach einem Absturz zurück |
+| Rückkehr | `restore.py` | Bringt den Player nach einer Antwort zu seinem Medium zurück |
 | Zuhören | `ducking.py` | Stellt den Ausgabe-Player und weitere gewählte Player leiser, während der Voice PE zuhört |
 | Lautstärkebefehle | `volume_command.py` | Wendet „leiser“ und ähnliche Befehle auf die alte Lautstärke an, wenn sie die abgesenkte getroffen haben |
 | Antwortregeln | `rules.py`, `sounds.py` | Entscheidet, ob eine Antwort gesprochen, durch einen Ton ersetzt oder weggelassen wird, und liefert die Töne aus |
@@ -163,9 +164,31 @@ Nach dem Quellcode beider Integrationen gebaut, nur mit nachgebildeten Playern g
 Einzelheiten: [Prüfliste](checks.md#weitere-player-r9-2026-12-20).
 
 ### Andere Player
-`output.py` steuert Lautstärke und Wiedergabe selbst, `playback.py` verfolgt den Zustand des Players, und `restore.py` nimmt jede Änderung zurück. Jede Änderung wird vor dem Aufruf der Aktion vermerkt, damit auch eine fehlgeschlagene Aktion zurückgenommen wird. Ändert jemand währenddessen die Lautstärke, stoppt den Player oder startet etwas anderes, gilt diese Wahl.
+`output.py` steuert die Wiedergabe selbst und leiht sich die [Lautstärke](#lautstärke), `playback.py` verfolgt den Zustand des Players, und `restore.py` nimmt jede Änderung zurück. Jede Änderung wird vor dem Aufruf der Aktion vermerkt, damit auch eine fehlgeschlagene Aktion zurückgenommen wird. Ändert jemand währenddessen die Lautstärke, stoppt den Player oder startet etwas anderes, gilt diese Wahl.
 
-Ein neuer Player mit eigenen Ansagen braucht einen Adapter in `announce.py`, einen Eintrag in `ANNOUNCE_PLATFORMS` und seinen Platz in `speech.py`. Die Funktion `MEDIA_ANNOUNCE` allein genügt nicht, denn sie belegt weder eine eigene Lautstärke noch, dass die Musik weiterläuft.
+### Was ein Player kann
+`player_types.py` beschreibt jede bekannte Integration mit ihren Eigenschaften, zum Beispiel „hat eine eigene Lautstärke für Ansagen“, „meldet das Ende“ oder „kann abbrechen“. Alle anderen Module fragen nach einer Eigenschaft, nie nach dem Namen einer Integration. Für unbekannte Integrationen gelten die vorsichtigen Vorgaben.
+
+| Eigenschaft | Sonos | Music Assistant | Squeezebox | ESPHome | Andere |
+| --- | --- | --- | --- | --- | --- |
+| Ansage mit eigener Lautstärke | ja | ja | ja | nein | nein |
+| Ansage über laufende Medien, in deren Lautstärke | – | – | – | ja | nein |
+| Meldet das Ende | nein | ja | ja | nein | nein |
+| Kann abbrechen | ja, mit der Taste | nein | ja | nein | – |
+| Alte Lautstärke muss vorher gemeldet sein | nein | ja | ja | ja | – |
+| Kann beginnen, bevor es die Sprache gibt | ja | nein | nein | nein | nein |
+
+Ein neuer Player mit eigenen Ansagen braucht einen Adapter in `announce.py` und einen Eintrag in `TYPES`. Die Funktion `MEDIA_ANNOUNCE` allein genügt nicht, denn sie belegt weder eine eigene Lautstärke noch, dass die Musik weiterläuft.
+
+## Lautstärke
+Zwei Teile von VoicePort ändern eine Lautstärke: das Leiserstellen beim Zuhören und die Sprachlautstärke. Beide tun das nur über `volume.py`, mit einem `SpeakerVolume` je Lautsprecher, auch wenn er zwei Entitäten hat.
+
+- **Leihen und zurückgeben:** Wer eine andere Lautstärke braucht, leiht sie sich. Die alte wird vor der ersten Aktion im Speicher vermerkt. So kehrt sie auch nach einer fehlgeschlagenen Aktion oder einem Absturz zurück.
+- **Die echte Lautstärke:** Player melden eine Änderung oft erst Sekunden später. Bis zu 10 s lang weiß `SpeakerVolume` deshalb, dass eine Meldung nahe der abgesenkten Lautstärke veraltet ist, und nennt die alte. Sonst muss das niemand beachten.
+- **Der Benutzer gewinnt:** Wählt jemand währenddessen eine andere Lautstärke oder schaltet stumm, wird nichts zurückgegeben. Die Regeln dafür gibt es einmal, für das Zuhören und für die Antwort.
+- **Reihenfolge:** Nur wer die Sperre des Lautsprechers in der Warteschlange hält, leiht sich die Lautstärke. Ausgenommen sind Lautstärkebefehle, sie gelten sofort.
+
+`tests/test_volume.py` schlägt fehl, wenn ein anderes Modul eine Lautstärke setzt oder nach dem Namen einer Integration fragt.
 
 ## Leiserstellen beim Zuhören
 Im Code heißt das „Ducking“: Die Musik wird leiser, während der Voice PE zuhört. Es ist von der Wiedergabe der Antwort getrennt.
@@ -175,7 +198,7 @@ Im Code heißt das „Ducking“: Die Musik wird leiser, während der Voice PE z
 - **Je Player gemeinsam:** Die Musik bleibt leise, solange einer der Voice PE zuhört. Sonst hielte ein zweiter die abgesenkte Lautstärke für die ursprüngliche.
 - **Nie während einer Antwort:** Das Leiserstellen braucht dieselbe Sperre wie die Warteschlange.
 - **Weitere Player (Option):** jeder mit eigener Instanz, damit ein Fernseher, der nicht reagiert, nie die Antwort verzögert. Sie bleiben leise, bis der Satellit wieder ruht, also nach der Antwort, höchstens 5 Minuten. Eine Rückfrage lässt sie leise. Ein Lautstärkebefehl für einen von ihnen beendet das vorher und gilt für seine alte Lautstärke.
-- **Vor der Antwort:** Zuerst wird die alte Lautstärke gesetzt. Bei Sonos genügt, dass der Player sie angenommen hat, weil die Ansage eine eigene Lautstärke hat. Einfache Player mit Sprachlautstärke warten ebenfalls nicht auf die Meldung, die Wiedergabe übernimmt die alte Lautstärke. Bei Music Assistant, Squeezebox, ESPHome und ohne Sprachlautstärke wartet VoicePort, bis HA die alte Lautstärke meldet, höchstens 10 s.
+- **Vor der Antwort:** Zuerst wird die alte Lautstärke gesetzt. Bei Sonos genügt, dass der Player sie angenommen hat, weil die Ansage eine eigene Lautstärke hat. Einfache Player mit Sprachlautstärke warten ebenfalls nicht auf die Meldung, `volume.py` nennt die alte Lautstärke, bis sie gemeldet ist. Bei Music Assistant, Squeezebox, ESPHome und ohne Sprachlautstärke wartet VoicePort, bis HA die alte Lautstärke meldet, höchstens 10 s.
 - **Entfällt**, wenn nichts läuft, der Player stumm oder eine HA-Gruppe ist, nur einen angenommenen Zustand hat oder seine Lautstärke unbekannt oder nicht einstellbar ist.
 - **Eingriffe des Benutzers** in Lautstärke oder Stummschaltung während des Zuhörens bleiben erhalten.
 - **Lautstärkebefehle:** HA führt „leiser“ oft aus, bevor der Player die alte Lautstärke gemeldet hat. `volume_command.py` liest den Befehl aus dem Chatprotokoll von HA, und das Ducking wendet ihn noch einmal auf die alte Lautstärke an. Methoden des Players werden nicht verändert.

@@ -107,7 +107,6 @@ async def test_two_satellites_share_player(hass: HomeAssistant, player: Player) 
         request: SpeechRequest,
         on_start: Callable[[], None],
         on_loaded: Callable[[str], None] | None,
-        handover: Any = None,
     ) -> Status:
         assert entity_id == PLAYER
         return await player.play(request, on_start)

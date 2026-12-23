@@ -1,6 +1,8 @@
 """Capture a media player before a response, see docs/checks.md "Player state"."""
 
+import asyncio
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -23,8 +25,15 @@ from homeassistant.const import (
     ATTR_SUPPORTED_FEATURES,
     STATE_UNAVAILABLE,
 )
-from homeassistant.core import HomeAssistant, State, callback
+from homeassistant.core import (
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    State,
+    callback,
+)
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
 
@@ -110,3 +119,29 @@ def _position(state: State) -> float | None:
     if duration := _number(state.attributes.get(ATTR_MEDIA_DURATION)):
         position = min(position, duration)
     return position
+
+
+async def async_wait_for_player(
+    hass: HomeAssistant,
+    entity_id: str,
+    is_ready: Callable[[PlayerSnapshot], bool],
+    timeout: float,
+) -> PlayerSnapshot | None:
+    """Return the first state that is ready, or None if there is none in time."""
+    reported: asyncio.Future[PlayerSnapshot] = hass.loop.create_future()
+
+    @callback
+    def _async_check(event: Event[EventStateChangedData] | None = None) -> None:
+        current = async_capture_player(hass, entity_id)
+        if current is not None and is_ready(current) and not reported.done():
+            reported.set_result(current)
+
+    unsubscribe = async_track_state_change_event(hass, entity_id, _async_check)
+    try:
+        _async_check()
+        async with asyncio.timeout(timeout):
+            return await reported
+    except TimeoutError:
+        return None
+    finally:
+        unsubscribe()

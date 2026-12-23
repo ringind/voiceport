@@ -4,23 +4,14 @@ import asyncio
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
 
 from homeassistant.components.media_player import (
-    ATTR_MEDIA_VOLUME_LEVEL,
-    ATTR_MEDIA_VOLUME_MUTED,
-    DOMAIN as MEDIA_PLAYER_DOMAIN,
     MediaPlayerEntityFeature as Feature,
     MediaPlayerState,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
-    ATTR_ENTITY_ID,
     EVENT_HOMEASSISTANT_STOP,
-    SERVICE_VOLUME_DOWN,
-    SERVICE_VOLUME_MUTE,
-    SERVICE_VOLUME_SET,
-    SERVICE_VOLUME_UP,
     STATE_IDLE,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
@@ -34,20 +25,14 @@ from .announce import (
     async_cancel_sonos,
     async_get_cancel_button,
 )
-from .journal import async_get_journal
-from .output import Changes, async_wait_for_player
-from .player_state import PlayerSnapshot, async_capture_player
+from .player_state import PlayerSnapshot, async_capture_player, async_wait_for_player
+from .player_types import get_player_type
 from .queue import async_get_queue
 from .sounds import SILENCE_NAME, URL_PATH
 from .speaker import async_get_speaker_key
-from .strategy import (
-    ESPHOME,
-    REPORTED_PLATFORMS,
-    RUNNING_STATES,
-    Strategy,
-    check_player,
-)
-from .user_change import VolumeWatch
+from .strategy import RUNNING_STATES, Strategy, check_player
+from .user_change import VolumeChange, VolumeWatch
+from .volume import Returned, SpeakerVolume, async_get_volume, is_nearer
 from .volume_command import (
     VolumeCommand,
     async_is_same_speaker,
@@ -69,7 +54,7 @@ MIN_LEVEL = 0.01
 MAX_LISTENING = 60
 # The same for further players, which stay low until the response has ended.
 MAX_HOLD = 300
-# Seconds for one action.
+# Seconds to start or end the silent announcement.
 ACTION_TIMEOUT = 10
 # Seconds until the player has to report the old volume, and how often it is set.
 REPORT_TIMEOUT = 5
@@ -81,9 +66,6 @@ RELEASE_TIMEOUT = 10
 # Seconds after the return to the old volume in which a volume command can still have
 # met the lowered one.
 COMMAND_WINDOW = 2
-
-# Announcements on these players use or restore the volume of the music.
-WAIT_PLATFORMS = REPORTED_PLATFORMS | {ESPHOME}
 
 # TVs often only report that they are on. Lowering one that is silent does no harm.
 AUDIBLE_STATES = RUNNING_STATES | {MediaPlayerState.ON}
@@ -98,6 +80,7 @@ class _Lowered:
     before: PlayerSnapshot
     old_level: float
     own_level: float
+    change: VolumeChange
     watch: VolumeWatch
     # The player has accepted the old volume, but may not have reported it yet.
     accepted: asyncio.Event = field(default_factory=asyncio.Event)
@@ -106,15 +89,6 @@ class _Lowered:
     is_set: bool = False
     # A response has taken over the volume, so it must not be set again.
     is_handed_over: bool = False
-
-
-@dataclass(frozen=True, slots=True)
-class Handover:
-    """The volume a response continues with, before the player has reported it."""
-
-    old_level: float
-    # The player can still report this one.
-    own_level: float
 
 
 @dataclass(slots=True, eq=False)
@@ -217,13 +191,13 @@ class PlayerDucking:
 
     async def async_release(
         self, wait_for_report: bool = True, hand_over: bool = False
-    ) -> Handover | None:
+    ) -> None:
         """Restore the volume before a response, even if somebody listens.
 
         Without waiting for the report, the old volume is set, but the state of the
         player can still show the lowered one. Reports can take seconds, see
         docs/checks.md "Performance". If the volume can be handed over, this does not
-        wait either and returns the old volume, which the player still has to report.
+        wait either, and SpeakerVolume counts on the old volume until it is reported.
 
         Must be called while the player is reserved in the queue. Then nothing
         is lowered until the response has ended.
@@ -240,7 +214,7 @@ class PlayerDucking:
             not open_changes
             or async_capture_player(self._hass, self._entity_id) is None
         ):
-            return None
+            return
         lowered = self._lowered
         if (
             not hand_over
@@ -261,14 +235,18 @@ class PlayerDucking:
                     ).wait()
         except TimeoutError:
             _LOGGER.warning("%s did not return to its volume in time", self._entity_id)
-            return None
+            return
         if lowered is None or self._lowered is not lowered or not lowered.is_set:
             # Already reported, or the user has chosen another volume.
-            return None
+            return
         lowered.is_handed_over = True
         lowered.restored.set()
         self._async_finish(lowered)
-        return Handover(lowered.old_level, lowered.own_level)
+        self._volume.async_expect(lowered.old_level, lowered.own_level)
+
+    @property
+    def _volume(self) -> SpeakerVolume:
+        return async_get_volume(self._hass, self._entity_id)
 
     @callback
     def _async_finish(self, lowered: _Lowered) -> None:
@@ -333,7 +311,7 @@ class PlayerDucking:
 
     async def _async_lower(self) -> None:
         """Lower the volume if music is audible and the volume can be restored."""
-        before = async_capture_player(self._hass, self._entity_id)
+        before = self._volume.async_capture(self._entity_id)
         if (
             before is None
             or before.state not in AUDIBLE_STATES
@@ -351,15 +329,20 @@ class PlayerDucking:
         own_level = max(MIN_LEVEL, round(old_level * DUCK_FACTOR, 2))
         if own_level >= old_level:
             return
-        changes = Changes(volume_level=old_level, speech_level=own_level)
         # Before the action, because one that fails can still have an effect.
+        change = VolumeChange(volume_level=old_level, speech_level=own_level)
         self._lowered = _Lowered(
-            before, old_level, own_level, VolumeWatch(self._hass, before, changes)
+            before,
+            old_level,
+            own_level,
+            change,
+            VolumeWatch(self._hass, before, change),
         )
-        async_get_journal(self._hass).async_note(self._entity_id, old_level, own_level)
-        await self._async_call(
-            SERVICE_VOLUME_SET, **{ATTR_MEDIA_VOLUME_LEVEL: own_level}
-        )
+        try:
+            async with asyncio.timeout(ACTION_TIMEOUT):
+                await self._volume.async_borrow(before, own_level, change)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Cannot lower %s: %s", self._entity_id, type(err).__name__)
 
     async def _async_restore(self, lowered: _Lowered) -> None:
         """Return to the old volume, unless the user has chosen another one."""
@@ -370,9 +353,7 @@ class PlayerDucking:
             )
         for _ in range(ATTEMPTS):
             if await self._async_set_old_volume(lowered) or lowered.is_handed_over:
-                async_get_journal(self._hass).async_forget(
-                    self._entity_id, lowered.own_level
-                )
+                self._volume.async_settle(self._entity_id, lowered.change)
                 break
         else:
             _LOGGER.warning("%s did not return to its volume", self._entity_id)
@@ -384,25 +365,11 @@ class PlayerDucking:
 
     async def _async_set_old_volume(self, lowered: _Lowered) -> bool:
         """Return whether the player has the old volume or one the user chose."""
-        current = async_capture_player(self._hass, self._entity_id)
-        if current is None:
-            return False
-        if lowered.watch.is_volume_chosen():
-            return True
-        # Setting the volume can unmute a player that the user muted meanwhile.
-        # Players that round to 0 can report muted without anybody's choice.
-        mute = lowered.watch.is_muted() and current.volume_level != 0
-        if mute and Feature.VOLUME_MUTE not in lowered.before.supported_features:
-            return True
-        is_set = await self._async_call(
-            SERVICE_VOLUME_SET, **{ATTR_MEDIA_VOLUME_LEVEL: lowered.old_level}
+        returned = await self._volume.async_give_back(
+            lowered.before, lowered.change, lowered.watch
         )
-        if mute:
-            await self._async_call(
-                SERVICE_VOLUME_MUTE, **{ATTR_MEDIA_VOLUME_MUTED: True}
-            )
-        if not is_set:
-            return False
+        if returned is not Returned.SET:
+            return returned is Returned.KEPT
         lowered.is_set = True
         lowered.accepted.set()
         # Whoever reads the volume next must not take the lowered one for the old.
@@ -412,8 +379,7 @@ class PlayerDucking:
             lambda player: (
                 lowered.is_handed_over
                 or player.volume_level is not None
-                and abs(player.volume_level - lowered.old_level)
-                < abs(player.volume_level - lowered.own_level)
+                and is_nearer(player.volume_level, lowered.old_level, lowered.own_level)
             ),
             REPORT_TIMEOUT,
         )
@@ -461,13 +427,11 @@ class PlayerDucking:
             level = command.level
         elif command.change is not None:
             level = min(1.0, max(0.0, round(old_level + command.change, 2)))
-        await self._async_call(SERVICE_VOLUME_SET, **{ATTR_MEDIA_VOLUME_LEVEL: level})
+        await self._volume.async_set(self._entity_id, level=level)
         await self._async_wait_for_level(lambda current: abs(current - level) < 0.01)
         if command.step_up is not None:
             # Only the player knows the size of a step.
-            await self._async_call(
-                SERVICE_VOLUME_UP if command.step_up else SERVICE_VOLUME_DOWN
-            )
+            await self._volume.async_set(self._entity_id, step_up=command.step_up)
             repeat.accepted.set()
             await self._async_wait_for_level(
                 lambda current: abs(current - level) >= 0.01
@@ -488,27 +452,6 @@ class PlayerDucking:
             REPORT_TIMEOUT,
         )
 
-    async def _async_call(self, service: str, **data: Any) -> bool:
-        """Call an action and return whether it succeeded."""
-        try:
-            async with asyncio.timeout(ACTION_TIMEOUT):
-                await self._hass.services.async_call(
-                    MEDIA_PLAYER_DOMAIN,
-                    service,
-                    {ATTR_ENTITY_ID: self._entity_id, **data},
-                    blocking=True,
-                )
-        except Exception as err:  # noqa: BLE001
-            # The message could contain the URL of the media with its token.
-            _LOGGER.warning(
-                "Changing the volume of %s failed at %s: %s",
-                self._entity_id,
-                service,
-                type(err).__name__,
-            )
-            return False
-        return True
-
 
 @callback
 def async_get_ducking(hass: HomeAssistant, player: str) -> PlayerDucking:
@@ -527,7 +470,7 @@ def async_get_ducking(hass: HomeAssistant, player: str) -> PlayerDucking:
 
 async def async_restore_music(
     hass: HomeAssistant, player: str, speech_volume: int | None
-) -> Handover | None:
+) -> None:
     """Return to the old volume before a response on the player.
 
     An announcement has its own volume and leaves that of the music alone. Others can
@@ -535,14 +478,14 @@ async def async_restore_music(
     so there the old volume must have arrived.
 
     If VoicePort sets the speech volume itself, it does not wait for the report of the
-    old one and returns it instead.
+    old one, see SpeakerVolume.async_capture.
     """
     before = async_capture_player(hass, player)
     strategy = check_player(before, speech_volume)
-    return await async_get_ducking(hass, player).async_release(
+    await async_get_ducking(hass, player).async_release(
         wait_for_report=strategy is not Strategy.ANNOUNCE
         or before is None
-        or before.platform in WAIT_PLATFORMS,
+        or get_player_type(before.platform).needs_reported_volume,
         hand_over=speech_volume is not None
         and strategy in (Strategy.PLAY, Strategy.RESTORE),
     )

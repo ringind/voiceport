@@ -15,7 +15,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import setup_test_component_platform
 
-from custom_components.voiceport import output, playback, restore
+from custom_components.voiceport import output, playback, restore, volume
 from custom_components.voiceport.playback import Outcome
 from custom_components.voiceport.player_state import (
     PlayerSnapshot,
@@ -122,6 +122,7 @@ def short_limits(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(playback, "MAX_PLAYBACK", 0.3)
     monkeypatch.setattr(output, "VOLUME_TIMEOUT", 0.3)
     monkeypatch.setattr(restore, "ACTION_TIMEOUT", 0.3)
+    monkeypatch.setattr(volume, "ACTION_TIMEOUT", 0.3)
     monkeypatch.setattr(restore, "LOAD_TIMEOUT", 0.3)
 
 
