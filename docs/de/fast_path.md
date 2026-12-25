@@ -1,7 +1,7 @@
 # Schneller Weg zur Antwort
 Wie VoicePort die Zeit bis zur Antwort kurz hält, was bei einem Fehler unterwegs passiert und was du selbst tun kannst. Maßgeblich ist die [englische Fassung](../fast_path.md).
 
-Geprüft mit den nachgebildeten Playern und der Firmware-Probe auf dem Rechner, noch nicht an einem Voice PE oder einem echten Lautsprecher.
+Geprüft auf dem Rechner und am 2026-12-25 an einem Voice PE mit Sonos, direkt und über Music Assistant ([Ergebnisse](checks.md#gerätetest-von-0121-2026-12-25)). Nicht am Gerät geprüft: die Lautstärke nach einem Absturz.
 
 ## Wo die Zeit bleibt
 | Abschnitt | Wer entscheidet |
@@ -18,7 +18,7 @@ VoicePort bestimmt nur den letzten Abschnitt. Davon verlegt es möglichst viel i
 - **Einmal laden:** Der Player bekommt eine Adresse von VoicePort (`/api/voiceport/audio/`), die den Ton weiterreicht, während er noch erzeugt wird. Bisher haben Player und VoicePort ihn beide geladen. Ansagen mit eigenem Audio warten nicht mehr auf das Messen ihrer Länge.
 - **Sprachlautstärke direkt setzen:** Bei einfachen Playern wartet VoicePort nicht mehr, bis die alte Lautstärke gemeldet ist, bevor es die Sprachlautstärke setzt. Die alte kehrt nach der Antwort zurück. Music Assistant, Squeezebox und ESPHome brauchen das Warten, weil sie die vorgefundene Lautstärke wiederherstellen.
 - **Denkton:** Der Schalter **Thinking sound** des Voice PE, ab Werk aus, spielt einen kurzen Ton auf dem Voice PE, wenn eine Sekunde nach der Frage noch keine Antwort da ist. Die Antwort kommt dadurch nicht früher, aber du merkst, dass sie kommt.
-- **Sonos vor der Antwort starten:** Die Option **Sonos schon vor der Antwort starten** ist ein Versuch und ab Werk aus. Der Lautsprecher spielt schon Stille, während der Assistent nachdenkt, und die Sprache folgt im selben Datenstrom. Die Musik bleibt in dieser Zeit leiser. Nötig ist die aktivierte Taste „Durchsage abbrechen“. Ist die Antwort kein MP3 oder hat sie ein anderes Format als die Stille, wird sie wie üblich gespielt. VoicePort merkt sich das Format für das nächste Mal. Schneller als der Puffer des Lautsprechers kann die Sprache nicht sein, den Gewinn muss eine Messung am Gerät zeigen.
+- **Sonos vor der Antwort starten:** Die Option **Sonos schon vor der Antwort starten** ist ein Versuch und ab Werk aus. Der Lautsprecher spielt schon Stille, während der Assistent nachdenkt, und die Sprache folgt im selben Datenstrom. Die Musik bleibt in dieser Zeit leiser. Nötig ist die aktivierte Taste „Durchsage abbrechen“. Ist die Antwort kein MP3 oder hat sie ein anderes Format als die Stille, wird sie wie üblich gespielt. VoicePort merkt sich das Format für das nächste Mal. Schneller als der Puffer des Lautsprechers kann die Sprache nicht sein, und im Gerätetest war kein Gewinn zu spüren. Eine von drei Antworten kam zweimal, die Ursache ist offen. Lass die Option aus.
 
 ## Was du tun kannst
 - **Dem Sprachmodell die richtigen Anweisungen geben,** siehe [unten](#anweisungen-für-das-sprachmodell).

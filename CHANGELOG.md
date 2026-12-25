@@ -1,6 +1,10 @@
 # Changelog
 The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
 
+## 0.12.2 (2026-12-25)
+Firmware: flash again if you come from 0.11.2 or older, not after 0.12.0. Contains everything from the pre-releases 0.12.0 and 0.12.1, the functions are unchanged. Tested on the device with Sonos, directly and through Music Assistant. Not tested on the device: the old volume after a crash of Home Assistant.
+- **Leave "Let Sonos start before the response" off:** In the test the response did not start noticeably sooner, and one of three responses came twice. The option is off by default. [Results](docs/checks.md#device-test-of-0121-2026-12-25)
+
 ## 0.12.1 (pre-release, 2026-12-23)
 Firmware: no need to flash again after 0.12.0. Tested on a computer, not yet on the device.
 - **Volume in one place:** Lowering while listening and the speech volume now follow the same rules. If you change the volume just before a response starts, or mute the player while the Voice PE listens, your choice stays in more cases. [Architecture](ARCHITECTURE.md#volume)

@@ -739,7 +739,7 @@ Vorabversion 0.11.0 über den Marketplace, HA 2026.12.2, ein Voice PE, Sonos One
 Nach der Änderung zu N4b, 0.11.1 im selben Aufbau: „C Büro“ ging zu Beginn des Zuhörens von 0,75 auf 0,22 und erst in dem Moment zurück, in dem der Satellit `idle` war, beide Male 35 bis 40 s später, nach der Antwort. Daniel hörte es wie gewollt. Nicht geprüft: eine Rückfrage und „C Büro lauter“ während der Frage.
 
 ## Schneller Weg (2026-12-23)
-Was er tut und warum: [fast_path.md](fast_path.md). Alles unten ist auf dem Rechner geprüft, nichts an einem Voice PE oder einem echten Lautsprecher.
+Was er tut und warum: [fast_path.md](fast_path.md). Die Tabelle ist auf dem Rechner geprüft.
 
 | Geprüft | Wie |
 | --- | --- |
@@ -749,12 +749,7 @@ Was er tut und warum: [fast_path.md](fast_path.md). Alles unten ist auf dem Rech
 | Stille und Übergang | Mit ffmpeg und minimp3 dekodiert für 48, 24, 22,05 kHz mono und 44,1 kHz stereo: Pegel während der Stille genau 0, danach der vollständige Ton |
 | Firmware | `check.py` 40 von 40, `check_dialog.py` 84 von 84, `esphome config voiceport.yaml` ohne Fehler |
 
-**Offen, am Gerät:**
-1. Antwort, Stopp, Rückfrage und Ansage wie bisher, mit Sonos und einmal mit Music Assistant.
-2. Player nicht verfügbar, Player ohne Netzwerk, Integration deaktiviert: Der Voice PE spricht, genau einmal, in passender Lautstärke, und lässt sich stoppen.
-3. HA neu starten, während die Musik abgesenkt ist: Die alte Lautstärke kehrt zurück.
-4. Zeit vom Ende der Frage bis zum ersten Wort, je fünfmal: vorher, mit dieser Version, mit **Sonos schon vor der Antwort starten**. Letzteres bleibt nur, wenn es deutlich schneller ist und die erste Silbe vollständig zu hören ist.
-5. Denkton: Lautstärke, und ob er bei einer schnellen Antwort stört.
+Am Gerät: [Gerätetest von 0.12.1](#gerätetest-von-0121-2026-12-25).
 
 ## Ein Ort für die Lautstärke (2026-12-23)
 Ein Umbau ohne neue Funktionen, siehe [Architektur](ARCHITECTURE.md#lautstärke). Nur auf dem Rechner geprüft, mit simulierten Playern.
@@ -766,7 +761,26 @@ Ein Umbau ohne neue Funktionen, siehe [Architektur](ARCHITECTURE.md#lautstärke)
   2. Ein stummer Player, der Lautstärke 0 meldet, gilt nur dann als „auf 0 gerundet“, wenn VoicePort höchstens 5 % gesetzt hatte. Sonst bleibt die Stummschaltung des Benutzers, auch beim Zuhören.
   3. Verschwindet der Player am Ende einer Antwort, bleibt seine Lautstärke vermerkt und kehrt nach dem nächsten Start von HA zurück.
 
-**Offen, am Gerät:** alles unter „Schneller Weg“, dazu mit Sonos und Music Assistant:
-1. Musik beim Zuhören leiser, danach alte Lautstärke, auch bei einer Rückfrage.
-2. „Leiser“ und Drehen am Lautsprecher selbst, beim Zuhören und während der Antwort: Die Wahl bleibt.
-3. Stummschalten beim Zuhören: bleibt stumm.
+Am Gerät: [Gerätetest von 0.12.1](#gerätetest-von-0121-2026-12-25).
+
+## Gerätetest von 0.12.1 (2026-12-25)
+HA 2026.12.3, Integration 0.12.1, Firmware 0.12.0, ein Voice PE. Ausgabe-Player Sonos „C Büro 2“, weiterer Player „C Büro“. Die Fragen kamen aus dem Lautsprecher eines Macs. Nachweis ist der Verlauf von HA, „gehört“ heißt, dass Daniel es mit dem Ohr bestätigt hat.
+
+| Fall | Ergebnis |
+| --- | --- |
+| Musik beim Zuhören leiser, danach alte Lautstärke | OK: 10, 3, 10 % |
+| Lautstärkebefehl, Ausgabe-Player und weiterer Player (T6) | OK: 14 % und 16 % wie gesprochen, beide blieben |
+| Lautstärke beim Zuhören über HA geändert | OK: Die neuen 15 % blieben |
+| Während der Antwort am Lautsprecher gedreht | OK (Daniel) |
+| Beim Zuhören stummgeschaltet | OK: blieb stumm, auch während der Antwort |
+| Rückfrage mit weiterem Player (T6) | OK: zweites Zuhören ohne Aktivierungswort. Zwischen den beiden Runden kehrte der weitere Player für etwa 0,3 s zur alten Lautstärke zurück |
+| Ansage | OK, Text über den Player, Hinweiston vom Voice PE |
+| Stopp auf Sonos | OK: Taste „Durchsage abbrechen“ gedrückt und Dialog in derselben Sekunde beendet |
+| Player nicht verfügbar | OK, gehört: Der Voice PE sprach einmal, in passender Lautstärke. Das erste „Stop“ wirkte nicht, ein lauteres schon |
+| Player ohne Netzwerk | OK (Daniel) |
+| Integration deaktiviert | OK: Der Voice PE sprach 2,7 s nach Eintreffen der Antwort |
+| Denkton | OK, gehört: etwa 1,2 s nach der Frage, nicht bei einer schnellen Antwort |
+| Music Assistant: Antwort bei Musik, Rückfrage, Ansage, „leiser“ | OK: 10, 3, 10 %, nach „leiser“ 8 % |
+| **Sonos schon vor der Antwort starten** | **Nicht bestanden, gehört:** erste Silbe vollständig, aber nicht spürbar früher. Eine von drei Antworten kam zweimal: Eine zweite Runde begann 0,07 s nach dem Ende der ersten, ohne Aktivierungswort. Ursache offen, nicht untersucht (Daniel) |
+
+**Nicht ausgeführt:** HA neu starten, während die Musik abgesenkt ist (Daniel: nicht wichtig), und die Zeit bis zum ersten Wort messen, je fünfmal.

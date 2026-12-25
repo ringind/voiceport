@@ -1,7 +1,7 @@
 # Fast path to the response
 How VoicePort keeps the time until the response short, what happens if something fails on the way, and what you can do yourself. [Deutsch](de/fast_path.md)
 
-Tested with the simulated players and the firmware probe on a computer, not on a Voice PE or a real speaker yet.
+Tested on a computer and on 2026-12-25 on a Voice PE with Sonos, directly and through Music Assistant ([results](checks.md#device-test-of-0121-2026-12-25)). Not tested on the device: the volume after a crash.
 
 ## Where the time goes
 | Section | Who decides |
@@ -18,7 +18,7 @@ VoicePort only controls the last section. It moves as much of it as possible int
 - **Load once:** The player gets an address of VoicePort (`/api/voiceport/audio/`), which passes the sound on while it is still being generated. Before, player and VoicePort each loaded it. Announcements with your own audio no longer wait for the measurement of their length.
 - **Set the speech volume directly:** On simple players VoicePort no longer waits until the old volume is reported before setting the speech volume. The old one returns after the response. Music Assistant, Squeezebox and ESPHome need the wait, because they restore the volume they find.
 - **Thinking sound:** The switch **Thinking sound** of the Voice PE, off by default, plays a short sound on the Voice PE if there is no response one second after the question. This does not make the response faster, but you notice that it is coming.
-- **Start Sonos before the response:** The option **Let Sonos start before the response** is an experiment, off by default. The speaker already plays silence while the assistant thinks, and the speech follows in the same stream. The music stays quieter during that time. It needs the enabled button "Cancel announcement". If the response is not MP3 or in another format than the silence, it is played as usual. VoicePort remembers the format for the next time. The speech cannot be faster than the buffer of the speaker, how much is gained has to be measured on the device.
+- **Start Sonos before the response:** The option **Let Sonos start before the response** is an experiment, off by default. The speaker already plays silence while the assistant thinks, and the speech follows in the same stream. The music stays quieter during that time. It needs the enabled button "Cancel announcement". If the response is not MP3 or in another format than the silence, it is played as usual. VoicePort remembers the format for the next time. The speech cannot be faster than the buffer of the speaker, and in the device test nothing was noticeably gained. One of three responses came twice, the cause is open. Leave it off.
 
 ## What you can do
 - **Give the language model the right instructions,** see [below](#instructions-for-the-language-model).

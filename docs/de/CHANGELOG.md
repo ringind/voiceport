@@ -1,6 +1,10 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
+## 0.12.2 (2026-12-25)
+Firmware: neu flashen, wenn du von 0.11.2 oder älter kommst, nach 0.12.0 nicht. Enthält alles aus den Vorabversionen 0.12.0 und 0.12.1, die Funktionen sind unverändert. Am Gerät mit Sonos geprüft, direkt und über Music Assistant. Nicht am Gerät geprüft: die alte Lautstärke nach einem Absturz von Home Assistant.
+- **„Sonos schon vor der Antwort starten“ ausgeschaltet lassen:** Im Test begann die Antwort nicht spürbar früher, und eine von drei Antworten kam zweimal. Die Option ist ab Werk aus. [Ergebnisse](checks.md#gerätetest-von-0121-2026-12-25)
+
 ## 0.12.1 (Vorabversion, 2026-12-23)
 Firmware: nach 0.12.0 nicht neu flashen. Auf dem Rechner geprüft, noch nicht am Gerät.
 - **Lautstärke an einem Ort:** Das Leiserstellen beim Zuhören und die Sprachlautstärke folgen jetzt denselben Regeln. Änderst du die Lautstärke kurz vor einer Antwort oder schaltest den Player beim Zuhören stumm, bleibt deine Wahl in mehr Fällen erhalten. [Architektur](ARCHITECTURE.md#lautstärke)

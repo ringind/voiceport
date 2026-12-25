@@ -739,7 +739,7 @@ Pre-release 0.11.0 through the Marketplace, HA 2026.12.2, one Voice PE, Sonos On
 After the change to N4b, 0.11.1 on the same setup: "C Büro" went from 0.75 to 0.22 when listening started and back at the moment the satellite was `idle`, both times 35 to 40 s later, after the response. Daniel heard it as intended. Not tested: a follow-up question and "C Büro louder" during the question.
 
 ## Fast path (2026-12-23)
-What it does and why: [fast_path.md](fast_path.md). Everything below was checked on a computer, nothing on a Voice PE or a real speaker.
+What it does and why: [fast_path.md](fast_path.md). The table was checked on a computer.
 
 | Checked | How |
 | --- | --- |
@@ -749,12 +749,7 @@ What it does and why: [fast_path.md](fast_path.md). Everything below was checked
 | Silence and transition | Decoded with ffmpeg and minimp3 for 48, 24, 22.05 kHz mono and 44.1 kHz stereo: level exactly 0 during the silence, then the complete tone |
 | Firmware | `check.py` 40 of 40, `check_dialog.py` 84 of 84, `esphome config voiceport.yaml` without errors |
 
-**Open, on the device:**
-1. Response, stop, follow-up question and announcement as before, with Sonos and once with Music Assistant.
-2. Player unavailable, player without a network connection, integration disabled: the Voice PE speaks, exactly once, at a suitable volume, and can be stopped.
-3. Restart HA while the music is lowered: the old volume returns.
-4. Time from the end of the question to the first word, five times each: before, with this version, with **Let Sonos start before the response**. The last one only stays if it is clearly faster and the first syllable is complete.
-5. Thinking sound: volume, and whether it disturbs a fast response.
+On the device: [Device test of 0.12.1](#device-test-of-0121-2026-12-25).
 
 ## One place for the volume (2026-12-23)
 A rebuild without new functions, see [architecture](../ARCHITECTURE.md#volume). Checked on a computer only, with simulated players.
@@ -766,7 +761,26 @@ A rebuild without new functions, see [architecture](../ARCHITECTURE.md#volume). 
   2. A muted player that reports volume 0 is only seen as "rounded to 0" if VoicePort had set at most 5%. Otherwise the mute of the user stays, also while listening.
   3. If the player disappears while a response ends, its volume stays noted and returns after the next start of HA.
 
-**Open, on the device:** everything under "Fast path", plus with Sonos and Music Assistant:
-1. Music lowered while listening, old volume afterwards, also with a follow-up question.
-2. "Quieter" and a turn on the speaker itself while listening and during the response: the choice stays.
-3. Muting while listening: stays muted.
+On the device: [Device test of 0.12.1](#device-test-of-0121-2026-12-25).
+
+## Device test of 0.12.1 (2026-12-25)
+HA 2026.12.3, integration 0.12.1, firmware 0.12.0, one Voice PE. Output player Sonos "C Büro 2", further player "C Büro". Questions spoken through the speaker of a Mac. Evidence is the history of HA, "heard" means that Daniel confirmed it by ear.
+
+| Case | Result |
+| --- | --- |
+| Music lowered while listening, old volume afterwards | OK: 10, 3, 10% |
+| Volume command, output player and further player (T6) | OK: 14% and 16% as spoken, both stayed |
+| Volume changed through HA while listening | OK: the new 15% stayed |
+| Turned on the speaker during the response | OK (Daniel) |
+| Muted while listening | OK: stayed muted, also during the response |
+| Follow-up question with a further player (T6) | OK: second listening without a wake word. Between the two rounds the further player returned to its old volume for about 0.3 s |
+| Announcement | OK, text by the player, chime by the Voice PE |
+| Stop on Sonos | OK: button "Cancel announcement" pressed and dialog ended in the same second |
+| Player unavailable | OK, heard: the Voice PE spoke once, at a suitable volume. The first "Stop" had no effect, a louder one did |
+| Player without a network connection | OK (Daniel) |
+| Integration disabled | OK: the Voice PE spoke 2.7 s after the response had arrived |
+| Thinking sound | OK, heard: about 1.2 s after the question, not with a fast response |
+| Music Assistant: response with music, follow-up question, announcement, "quieter" | OK: 10, 3, 10%, after "quieter" 8% |
+| **Let Sonos start before the response** | **Failed, heard:** first syllable complete, but not noticeably sooner. One of three responses came twice: a second round started 0.07 s after the first had ended, without a wake word. Cause open, not examined (Daniel) |
+
+**Not done:** restarting HA while the music is lowered (Daniel: not important) and measuring the time to the first word, five times each.
