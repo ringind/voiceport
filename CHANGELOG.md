@@ -1,8 +1,8 @@
 # Changelog
 The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
 
-## Unreleased
-Firmware: flash again to get everything.
+## 0.13.0 (pre-release, 2026-12-25)
+Firmware: flash again to get everything. "Interrupting" and "Keep listening" have been tested on the device with a computer voice, "Pardon?" only on a computer.
 - **Interrupting:** Say the wake word during a response and go on with your next question. The response ends and the question counts, without saying the wake word again. On by default, switch "Ask while speaking". [How it works](firmware/audio.md#interrupting-2026-12-25)
 - **Keep listening:** After every response the Voice PE listens for a few more seconds, with a soft sound. The next question needs no wake word. On by default, switch "Keep listening". [How it works](firmware/audio.md#keep-listening-2026-12-25)
 - **"Pardon?" and "shorter, please":** VoicePort says the last response again, a little louder, or only its core. In English and German, only needs the integration. On by default, option **Repeat after "Pardon?"**. [How it works](docs/checks.md#pardon-n8-2026-12-25)

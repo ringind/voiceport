@@ -1,7 +1,7 @@
 # Firmwarebasis
 Maßgeblich ist die [englische Fassung](../../../firmware/README.md).
 
-Stand 2026-12-25, Version 0.12.2 (neu seit 0.9.0: Protokollversion 2, mit den Proben und am Gerät geprüft). Am Gerät geprüft in den Karten 36 und 38 bis 41 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „Device test“ und folgende). Die VoicePort-Firmware steht in [core.yaml](../../../firmware/core.yaml). [voiceport.yaml](../../../firmware/voiceport.yaml) ergänzt die eigenen WLAN-Daten, [voiceport.factory.yaml](../../../firmware/voiceport.factory.yaml) die WLAN-Einrichtung nach dem Flashen für das veröffentlichte Abbild. Sie spielt Antworten nicht mehr intern ab, sondern übergibt sie an HA ([uebergabe.yaml](../../../firmware/uebergabe.yaml)) und hält den Dialog bis zum Ende der externen Ausgabe ([dialog.yaml](../../../firmware/dialog.yaml), seit Karte 27, [audio.md](audio.md)).
+Stand 2026-12-25, Version 0.13.0 (neu seit 0.9.0: Protokollversion 2, mit den Proben und am Gerät geprüft). Am Gerät geprüft in den Karten 36 und 38 bis 41 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „Device test“ und folgende). Die VoicePort-Firmware steht in [core.yaml](../../../firmware/core.yaml). [voiceport.yaml](../../../firmware/voiceport.yaml) ergänzt die eigenen WLAN-Daten, [voiceport.factory.yaml](../../../firmware/voiceport.factory.yaml) die WLAN-Einrichtung nach dem Flashen für das veröffentlichte Abbild. Sie spielt Antworten nicht mehr intern ab, sondern übergibt sie an HA ([uebergabe.yaml](../../../firmware/uebergabe.yaml)) und hält den Dialog bis zum Ende der externen Ausgabe ([dialog.yaml](../../../firmware/dialog.yaml), seit Karte 27, [audio.md](audio.md)).
 
 ## Referenz
 | Punkt | Wert | Beleg |

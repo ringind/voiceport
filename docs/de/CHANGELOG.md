@@ -1,8 +1,8 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
-## Unveröffentlicht
-Firmware: für alles neu flashen.
+## 0.13.0 (Vorabversion, 2026-12-25)
+Firmware: für alles neu flashen. „Ins Wort fallen“ und „Einfach weiterreden“ sind am Gerät mit einer Computerstimme geprüft, „Wie bitte?“ nur am Rechner.
 - **Ins Wort fallen:** Sag während einer Antwort das Aktivierungswort und gleich deine nächste Frage. Die Antwort endet und die Frage gilt, ohne das Aktivierungswort noch einmal zu sagen. Ab Werk an, Schalter „Ask while speaking“. [Wie das geht](firmware/audio.md#ins-wort-fallen-2026-12-25)
 - **Einfach weiterreden:** Nach jeder Antwort hört der Voice PE noch ein paar Sekunden zu, mit leisem Ton. Die nächste Frage braucht kein Aktivierungswort. Ab Werk an, Schalter „Keep listening“. [Wie das geht](firmware/audio.md#einfach-weiterreden-2026-12-25)
 - **„Wie bitte?“ und „kürzer bitte“:** VoicePort sagt die letzte Antwort noch einmal, etwas lauter, oder nur ihren Kern. Auf Deutsch und Englisch, braucht nur die Integration. Ab Werk an, Option **Nach „Wie bitte?“ wiederholen**. [Wie das geht](checks.md#wie-bitte-n8-2026-12-25)

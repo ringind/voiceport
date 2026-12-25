@@ -1,6 +1,6 @@
 # VoicePort · Roadmap
 
-As of 2026-12-25, version 0.12.2. [Deutsch](docs/de/ROADMAP.md)
+As of 2026-12-25, version 0.13.0 (pre-release). [Deutsch](docs/de/ROADMAP.md)
 
 The current work step is in STATUS.md. Every card ends with a check, the evidence is in [checks.md](docs/checks.md). Open ideas with benefit, effort and risk are in [improvements.md](docs/improvements.md), what has been released is in the [changelog](CHANGELOG.md).
 
@@ -143,7 +143,7 @@ From the analysis of 2026-12-20, compared with 0.10.1 and Home Assistant 2026.12
 | N5 | Button "Test output" | no | Done, 0.11.0 | [checks.md](docs/checks.md#test-output-n5-2026-12-20) |
 | N6 | Blueprints: timer finished, doorbell, player by room | no | Open | – |
 | N7 | Speech volume that follows the music | no | Open, only if responses are too quiet with loud music | – |
-| N8 | "Pardon?" says the last response again, "shorter, please" its core | no | Done, unreleased, on by default (Daniel). Without the action `voiceport.repeat` | [checks.md](docs/checks.md#pardon-n8-2026-12-25) |
+| N8 | "Pardon?" says the last response again, "shorter, please" its core | no | Done, 0.13.0, on by default (Daniel). Without the action `voiceport.repeat` | [checks.md](docs/checks.md#pardon-n8-2026-12-25) |
 | N9 | Measure false triggers by the external speaker | only for a fix | Open, test card with Daniel, fits with T5 and Z7 | – |
 | N10 | Sound when the microphone opens for a follow-up question | yes | Open, together with Z4 or N12 | – |
 | N11 | Test assistants that hear and speak themselves, watch the move of pipelines into the app "Voice Support" | no | Open, when the next beta of Home Assistant appears | – |
