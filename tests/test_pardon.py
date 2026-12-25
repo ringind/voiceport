@@ -367,6 +367,7 @@ def test_first_sentence(text: str, expected: str) -> None:
     ("text", "expected"),
     [
         ("Wie bitte?", "repeat"),
+        ("Was? Wie bitte?", "repeat"),
         ("Pardon?", "repeat"),
         ("I beg your pardon?", "repeat"),
         ("Was hast du gerade gesagt?", "repeat"),
@@ -374,6 +375,7 @@ def test_first_sentence(text: str, expected: str) -> None:
         ("Can you repeat that, please?", "repeat"),
         ("Say that again.", "repeat"),
         ("Kürzer, bitte!", "shorten"),
+        ("Kurzer, bitte.", "shorten"),
         ("Bitte etwas kürzer.", "shorten"),
         ("Geht das auch kürzer?", "shorten"),
         ("Fass das bitte zusammen.", "shorten"),

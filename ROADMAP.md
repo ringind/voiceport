@@ -1,6 +1,6 @@
 # VoicePort · Roadmap
 
-As of 2026-12-25, version 0.13.0 (pre-release). [Deutsch](docs/de/ROADMAP.md)
+As of 2026-12-25, version 0.13.1. [Deutsch](docs/de/ROADMAP.md)
 
 The current work step is in STATUS.md. Every card ends with a check, the evidence is in [checks.md](docs/checks.md). Open ideas with benefit, effort and risk are in [improvements.md](docs/improvements.md), what has been released is in the [changelog](CHANGELOG.md).
 

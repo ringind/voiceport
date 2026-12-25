@@ -833,3 +833,17 @@ Eine Frage mit Aktivierungswort scheiterte mit `stt-stream-failed` von HA, bevor
 - **Kürzer:** Der Agent der Pipeline bekommt den Text in einem eigenen Gespräch, höchstens 10 s. Bei Antworten von HA selbst, einem Fehler oder einem Agenten ohne Sprachmodell gilt der erste Satz. Bis 60 Zeichen bleibt der Text, wie er ist.
 - **Nicht abgedeckt:** Hat ein Sprachmodell etwas gefragt, schickt HA die nächste Frage nur an das Modell, ohne Auslöser (`_intent_agent_only`). Es wiederholt seine Frage dann selbst.
 - **Nachweis:** `tests/test_pardon.py`, die Sätze geprüft mit `hassil`, dem Parser von HA.
+
+**Gerätetest (2026-12-25):** 0.13.0, HA 2026.12.3, Ausgabe-Player Sonos „C Büro 2“, Musik pausiert, Sprachlautstärke 30 %, Sprachmodell als Assistent. Über den Lautsprecher eines Macs gesprochen. Nachweis ist das Protokoll des Geräts über USB und bei den ersten neun Fragen die Lautstärke in den Aktionen von HA. Nicht mit dem Ohr geprüft.
+
+| Fall | Ergebnis |
+| --- | --- |
+| „Wie bitte?“ direkt nach der Antwort, ohne Aktivierungswort | OK, 3 von 3: wortgleicher Text, etwa 0,1 s nach der erkannten Frage. Zweimal geprüft: mit 38 statt 30 % |
+| „Geht das auch kürzer?“, „Fass das bitte zusammen.“ | OK: ein Satz nach 1,3 und 1,5 s, im ersten Fall mit 30 %. „Wie bitte?“ wiederholt danach die kurze Fassung |
+| Antwort von HA selbst („Es ist 18:07“): wiederholen, kürzen | OK: gleicher Text |
+| „Can you say that again, please?“, „Shorter, please.“ | OK, mit Aktivierungswort |
+| „Kürzer, bitte.“ | **Zweimal falsch erkannt:** „Nutzer: Bitte.“ und „Kurzer, bitte.“ Das Sprachmodell hat geantwortet, beim zweiten Mal kürzer. „Kurzer“ gilt seitdem auch |
+| „Wie bitte?“, während die Antwort noch läuft | Antwort gestoppt, aber als „Was? Wie bitte?“ erkannt. Das Sprachmodell hat mit eigenen Worten geantwortet. Auch das gilt seitdem |
+| Lautstärke des Players, Sprachlautstärke | Unverändert: 11 %, 30 % |
+
+**Nicht am Gerät geprüft:** eine echte Stimme, laufende Musik, die Option ausgeschaltet, andere Player, die zwei nach dem Test ergänzten Sätze.
