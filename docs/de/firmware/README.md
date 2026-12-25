@@ -8,7 +8,7 @@ Stand 2026-12-25, Version 0.12.2 (neu seit 0.9.0: Protokollversion 2, mit den Pr
 | --- | --- | --- |
 | Quelle | `esphome/home-assistant-voice-pe`, Release 26.12.0 vom 2026-12-18, Vorabversion | [Release](https://github.com/esphome/home-assistant-voice-pe/releases/tag/26.12.0) |
 | Commit | `2d48808b3a5b3be0a236998ca8b5c10830a69d0b` | Tag 26.12.0 |
-| ESPHome | 2026.12.1. Damit baut das Release, `min_version` ist 2026.12.0 | [Release](https://github.com/esphome/home-assistant-voice-pe/releases/tag/26.12.0) |
+| ESPHome | 2026.12.2, nur Fehlerbehebungen seit 2026.12.1, womit das Release der Basis gebaut ist. `min_version` ist 2026.12.0 | [Release](https://github.com/esphome/home-assistant-voice-pe/releases/tag/26.12.0) |
 | Framework | ESP-IDF 6.1.1 | Bauprotokoll |
 | Build-Datei | `home-assistant-voice.factory.yaml`, Ziel ESP32-S3 | build.yml |
 | XMOS-Firmware | 1.3.1, per MD5 festgelegt | `home-assistant-voice.yaml` |
@@ -27,8 +27,8 @@ Im Ordner `firmware/` ausführen, benötigt `git` und [uv](https://docs.astral.s
 
 ```sh
 cp secrets.example.yaml secrets.yaml   # danach eigene WLAN-Daten eintragen
-uvx --python 3.13 --from esphome==2026.12.1 esphome config voiceport.yaml
-uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.yaml
+uvx --python 3.13 --from esphome==2026.12.2 esphome config voiceport.yaml
+uvx --python 3.13 --from esphome==2026.12.2 esphome compile voiceport.yaml
 ```
 
 Die Beispielwerte reichen für `config` und `compile`. `secrets.yaml` und `.esphome/` stehen in `.gitignore`. Die erzeugte Firmware und `.esphome/` enthalten die WLAN-Daten, selbst gebaute Abbilder aus `voiceport.yaml` also nicht weitergeben. `esphome run` und `esphome upload` flashen und sind nur mit Freigabe von Daniel erlaubt.
@@ -60,7 +60,7 @@ GitHub baut das Abbild, sobald ein Release veröffentlicht wird, hängt es an un
 Dasselbe Abbild lokal bauen, im Ordner `firmware/`. Es liegt danach samt Installer in `dist/firmware/` im Projektordner. Der zweite Befehl braucht das ganze Repository:
 
 ```sh
-uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.factory.yaml
+uvx --python 3.13 --from esphome==2026.12.2 esphome compile voiceport.factory.yaml
 uv run --no-project --python 3.13 python ../tools/release_firmware.py
 ```
 

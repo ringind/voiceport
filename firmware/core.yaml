@@ -1,7 +1,7 @@
 # VoicePort firmware for the Home Assistant Voice PE, shared part without Wi-Fi setup.
 # Build voiceport.yaml (own Wi-Fi credentials) or voiceport.factory.yaml (Wi-Fi setup after flashing), not this file.
 # Never put credentials or !secret here: the published image is built from it.
-# Base: esphome/home-assistant-voice-pe 26.12.0 (pre-release), ESPHome 2026.12.1. Building and reasons: README.md.
+# Base: esphome/home-assistant-voice-pe 26.12.0 (pre-release), ESPHome 2026.12.2. Building and reasons: README.md.
 # The device does not play responses itself (card 24). It hands them over to the VoicePort integration (cards 25 and 27, dialog.yaml, uebergabe.yaml)
 # and only speaks itself if nobody else does.
 substitutions:

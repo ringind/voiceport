@@ -5,6 +5,7 @@ The integration and the firmware share the same version. Details are in the resp
 Firmware: flash again to get everything.
 - **Interrupting:** Say the wake word during a response and go on with your next question. The response ends and the question counts, without saying the wake word again. On by default, switch "Ask while speaking". [How it works](firmware/audio.md#interrupting-2026-12-25)
 - **"Thinking sound" is on by default.** The new firmware turns it on once, also on devices that already have it off. If you turn it off afterwards, it stays off.
+- Built with ESPHome 2026.12.2 instead of 2026.12.1, which only contains fixes.
 
 ## 0.12.2 (2026-12-25)
 Firmware: flash again if you come from 0.11.2 or older, not after 0.12.0. Contains everything from the pre-releases 0.12.0 and 0.12.1, the functions are unchanged. Tested on the device with Sonos, directly and through Music Assistant. Not tested on the device: the old volume after a crash of Home Assistant.

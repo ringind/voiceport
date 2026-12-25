@@ -1,6 +1,6 @@
 // Tells the voice assistant when the external output plays and ends. Otherwise it learns this from the internal player.
 // LED, button, wake word, follow-up question and the completion report to HA therefore work as in the original.
-// Accesses protected fields of ESPHome 2026.12.1, check with every ESPHome update (audio.md, "Dialog").
+// Accesses protected fields of ESPHome 2026.12.2, check with every ESPHome update (audio.md, "Dialog").
 #pragma once
 #include <algorithm>
 #include <atomic>

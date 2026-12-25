@@ -1,5 +1,5 @@
 # Audio path
-As of 2026-12-19 (card 05). Read in the ESPHome source code 2026.6.0 (commit `e2157a3d26`) and in the Voice PE configuration 26.9.0 ([README.md](README.md)). The HA counterpart is from Core 2026.12.2. Line numbers apply to this state. Since card 40 the base is 26.12.0 with ESPHome 2026.12.1, the changes are under "Dialog" and "Speaking without a pause".
+As of 2026-12-19 (card 05). Read in the ESPHome source code 2026.6.0 (commit `e2157a3d26`) and in the Voice PE configuration 26.9.0 ([README.md](README.md)). The HA counterpart is from Core 2026.12.2. Line numbers apply to this state. Since card 40 the base is 26.12.0 with ESPHome 2026.12.2, the changes are under "Dialog" and "Speaking without a pause".
 
 ## Result
 **Yes, the TTS URL is available without a local player.** Without `media_player:` under `voice_assistant:`, `on_tts_end` still fires and passes the URL as `x`. The device then does not play the response. Shown by source code and generated code, and since card 36 also confirmed on the device.
@@ -56,10 +56,10 @@ Derived from the source code, for cards 06 and 23. All points are solved: 1, 3 a
 Evidence: dialog probe on the computer with the real `voice_assistant.cpp` and the real dialog.yaml, without errors (most recently 2026-12-25 with "Interrupting", 100 checks). Simulated are the microphone, audio buffer, stop word model and the automations taken from the base. In the folder `firmware/probe/` (preferably in a copy of `firmware/` outside the project):
 
 ```sh
-uvx --python 3.13 --from esphome==2026.12.1 python prepare.py
-uvx --python 3.13 --from esphome==2026.12.1 esphome compile dialog.yaml
+uvx --python 3.13 --from esphome==2026.12.2 python prepare.py
+uvx --python 3.13 --from esphome==2026.12.2 esphome compile dialog.yaml
 .esphome/build/vpdialog/.pioenvs/vpdialog/program > probe.log 2>&1 &
-uvx --python 3.13 --from esphome==2026.12.1 python check_dialog.py
+uvx --python 3.13 --from esphome==2026.12.2 python check_dialog.py
 kill $!
 ```
 

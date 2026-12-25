@@ -33,7 +33,7 @@ jobs:
           version: "0.10.4"
           enable-cache: "false"
       - run: cp secrets.example.yaml secrets.yaml
-      - run: uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.yaml
+      - run: uvx --python 3.13 --from esphome==2026.12.2 esphome compile voiceport.yaml
 
   # What the release offers. There is no secrets.yaml here on purpose.
   published:
@@ -52,7 +52,7 @@ jobs:
       - name: The tag of a release must match the version
         if: github.event_name == 'release'
         run: test "$(uv run --no-project --python 3.13 python -c 'from tools.package import version; print(version())')" = "$GITHUB_REF_NAME"
-      - run: uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.factory.yaml
+      - run: uvx --python 3.13 --from esphome==2026.12.2 esphome compile voiceport.factory.yaml
         working-directory: firmware
       - run: uv run --no-project --python 3.13 python tools/release_firmware.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

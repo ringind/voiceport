@@ -138,7 +138,7 @@ def test_firmware_commands(folder: str) -> None:
     """The check and build commands are the same as in the firmware docs."""
     firmware = (ROOT / folder / "README.md").read_text(encoding="utf-8")
     for command in ("config", "compile"):
-        line = f"uvx --python 3.13 --from esphome==2026.12.1 esphome {command} voiceport.yaml"
+        line = f"uvx --python 3.13 --from esphome==2026.12.2 esphome {command} voiceport.yaml"
         assert line in README
         assert line in firmware
 

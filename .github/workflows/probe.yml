@@ -33,10 +33,10 @@ jobs:
           enable-cache: "false"
       # Word for word as in firmware/audio.md, checked in tests/test_workflows.py.
       - run: |
-          uvx --python 3.13 --from esphome==2026.12.1 python prepare.py
-          uvx --python 3.13 --from esphome==2026.12.1 esphome compile dialog.yaml
+          uvx --python 3.13 --from esphome==2026.12.2 python prepare.py
+          uvx --python 3.13 --from esphome==2026.12.2 esphome compile dialog.yaml
           .esphome/build/vpdialog/.pioenvs/vpdialog/program > probe.log 2>&1 &
-          uvx --python 3.13 --from esphome==2026.12.1 python check_dialog.py
+          uvx --python 3.13 --from esphome==2026.12.2 python check_dialog.py
           kill $!
       - name: Log of the probe
         if: failure()

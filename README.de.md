@@ -245,14 +245,14 @@ Nur nötig, wenn du die Firmware ändern oder das fertige Abbild nicht verwenden
 2. Prüfen und bauen. Das verändert das Gerät noch nicht.
 
    ```sh
-   uvx --python 3.13 --from esphome==2026.12.1 esphome config voiceport.yaml
-   uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.yaml
+   uvx --python 3.13 --from esphome==2026.12.2 esphome config voiceport.yaml
+   uvx --python 3.13 --from esphome==2026.12.2 esphome compile voiceport.yaml
    ```
 
 3. Den Voice PE per USB anschließen und flashen. Bei mehreren Anschlüssen fragt er nach dem richtigen. Kabel bis zum Ende nicht trennen.
 
    ```sh
-   uvx --python 3.13 --from esphome==2026.12.1 esphome upload voiceport.yaml --device SERIAL
+   uvx --python 3.13 --from esphome==2026.12.2 esphome upload voiceport.yaml --device SERIAL
    ```
 
 `secrets.yaml`, der Ordner `.esphome/` und selbst gebaute Firmware enthalten dein WLAN-Passwort. Nicht weitergeben.
