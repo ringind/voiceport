@@ -1,11 +1,13 @@
 # Dialog during the external output: responses, announcements from HA, stop, stop word and follow-up question. Explanation:
 # audio.md, "Dialog" and "Announcements".
 # Included by core.yaml and the probe (probe/dialog.yaml). The including file includes dialog.h and the component
-# voiceport_relay and provides vp_chime(url), vp_stop_word_on, vp_stop_word_off, vp_play_local(url), vp_stop_local and
-# vp_think_sound, the base provides all other IDs.
+# voiceport_relay and provides vp_chime(url), vp_stop_word_on, vp_stop_word_off, vp_play_local(url), vp_stop_local,
+# vp_think_sound and vp_wake_sound, and calls Interruption::heard and Interruption::listen. The base provides all other IDs.
 substitutions:
   # Thinking time before the thinking sound
   vp_think_ms: "1000"
+  # Longest wait for the player to be silent before the device listens after an interruption
+  vp_quiet_ms: "1500"
 
 packages:
   uebergabe: !include uebergabe.yaml
@@ -22,16 +24,29 @@ globals:
   # Final report that arrived before on_tts_end
   - id: vp_early_end
     type: std::string
+  # Up to 0.12.2 the thinking sound was off by default, and every device has saved that. Turned on once.
+  - id: vp_thinking_default
+    type: bool
+    restore_value: true
+    initial_value: "false"
 
 switch:
-  # Off by default: a short sound on the Voice PE if the response takes longer.
+  # A short sound on the Voice PE if the response takes longer
   - platform: template
     id: vp_thinking_sound
     name: Thinking sound
     icon: "mdi:thought-bubble-outline"
     entity_category: config
     optimistic: true
-    restore_mode: RESTORE_DEFAULT_OFF
+    restore_mode: RESTORE_DEFAULT_ON
+  # Off: as in the original, the wake word only ends the response.
+  - platform: template
+    id: vp_interrupt
+    name: Ask while speaking
+    icon: "mdi:account-voice"
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
 
 # Without a name, so not visible in HA. Receives every response and every announcement exactly once.
 media_player:
@@ -56,6 +71,11 @@ media_player:
       - script.stop: vp_think
       - script.execute: vp_stop
       - lambda: voiceport::Dialog::finish(id(va), false);
+      - if:
+          condition:
+            lambda: return voiceport::Interruption::is_cause() && id(vp_interrupt).state;
+          then:
+            - script.execute: vp_listen_again
 
 voice_assistant:
   media_player: vp_relay
@@ -67,6 +87,12 @@ voice_assistant:
   on_client_connected:
     # After an update of the integration, its version can be different.
     - lambda: id(vp_v2) = false;
+    - if:
+        condition:
+          lambda: return !id(vp_thinking_default);
+        then:
+          - lambda: id(vp_thinking_default) = true;
+          - switch.turn_on: vp_thinking_sound
     - if:
         condition:
           lambda: return id(vp_lost);
@@ -121,6 +147,46 @@ script:
             lambda: return id(vp_thinking_sound).state && id(va).is_running() && id(vp_url).empty();
           then:
             - script.execute: vp_think_sound
+  # Next question after an interruption (audio.md, "Interrupting")
+  - id: vp_listen_again
+    mode: restart
+    then:
+      - wait_until:
+          condition:
+            lambda: return voiceport::Dialog::is_over(id(va));
+          timeout: 2500ms
+      # on_end of the base resets LED and ducking first.
+      - delay: 50ms
+      - if:
+          condition:
+            lambda: return !id(va).is_running();
+          then:
+            - lambda: id(voice_assistant_phase) = ${voice_assist_waiting_for_command_phase_id};
+            - script.execute: control_leds
+            - wait_until:
+                condition:
+                  lambda: return id(va).is_running() || voiceport::Interruption::is_ready(id(va), id(vp_id).empty());
+                timeout: ${vp_quiet_ms}ms
+            - if:
+                condition:
+                  lambda: return !id(va).is_running() && !id(va).is_wake_word_audio_active();
+                then:
+                  - script.execute: vp_wake_sound
+                  - delay: 300ms
+            - if:
+                condition:
+                  lambda: return !id(va).is_running();
+                then:
+                  - if:
+                      condition:
+                        lambda: return !id(master_mute_switch).state && !id(timer_ringing).state;
+                      then:
+                        - lambda: voiceport::Interruption::prepare(id(va));
+                        - voice_assistant.start:
+                            wake_word: !lambda return voiceport::Interruption::word();
+                      else:
+                        - lambda: id(voice_assistant_phase) = ${voice_assist_idle_phase_id};
+                        - script.execute: control_leds
   # If the run ends without on_tts_end (error or abort in HA), the response is stopped.
   - id: vp_watch_early
     mode: restart

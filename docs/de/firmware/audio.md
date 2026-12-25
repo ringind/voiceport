@@ -38,7 +38,8 @@ Aus dem Quellcode abgeleitet, für Karte 06 und 23. Alle Punkte sind gelöst: 1,
 | --- | --- | --- | --- |
 | Antwort übergeben, wartet oder spielt | antwortet | antwortet | Stopp-Wort erst ab `playing` |
 | `finished` | Ruhe | bereit | bei Rückfrage des Agenten hört das Gerät ohne Wake Word zu, gleiche Gesprächs-ID, gleiches Wake Word (also gleiche Pipeline), LED ohne Ruhe dazwischen |
-| Taste, Wake Word oder Stopp-Wort | sofort Ruhe | sofort bereit | `voiceport_stop`, keine Rückfrage. Wie im Original beendet das Wake Word nur, die neue Frage braucht es noch einmal |
+| Taste oder Stopp-Wort | sofort Ruhe | sofort bereit | `voiceport_stop`, keine Rückfrage |
+| Wake Word | kurz Ruhe, dann bereit für die Frage | bereit, dann hört zu | `voiceport_stop`, danach hört das Gerät zu: „Ins Wort fallen“. Ist der Schalter **Ask while speaking** aus, beendet das Wake Word wie im Original nur die Antwort |
 | `stopped` vom Player | Ruhe | bereit | keine Rückfrage |
 | `error` oder Frist abgelaufen | 1 s Fehler, dann Ruhe | bereit | keine Rückfrage, denn die Frage war nicht zu hören. Gilt auch, wenn VoicePort die Antwort auslässt (`SKIP`) |
 
@@ -47,12 +48,12 @@ Aus dem Quellcode abgeleitet, für Karte 06 und 23. Alle Punkte sind gelöst: 1,
 - **Stopp-Wort:** `activate_stop_word_once` der Basis wird abgebrochen. Es würde das Stopp-Wort nach 6 s ein- und gleich wieder ausschalten. Ein Timer, der während der Antwort ausgeschaltet wird, schaltet es wie im Original ab, Taste und Wake Word wirken weiter.
 - **Zeitgrenze von ESPHome:** `tts_playback_start_timeout` steht auf 110 s, über der Summe der VoicePort-Grenzen bis zum Start (105 s). Nach einem Fehler von HA oder einem Verbindungsabbruch löscht ESPHome die Grenze nicht, sie würde einen späteren Dialog abbrechen. `abandon` sorgt dafür.
 - **Sprache auf dem Gerät:** Hat niemand sonst die Antwort, spielt `vp_speak_local` sie als Ansage auf dem internen Player ([fast_path.md](../fast_path.md)). Sie bekommt eine neue ID, die HA nicht kennt, ein verspäteter Status wirkt also nicht. LED, Stopp-Wort, Stopp und Rückfrage arbeiten wie bei einem externen Player.
-- **Vorbereitung und Denkton:** Beide startet `on_stt_end`. Der Denkton ist der Tastenton der Basis, 1 s nach der Frage, nur bei eingeschaltetem Schalter.
-- **Bei ESPHome-Updates prüfen:** dialog.h greift auf `state_`, `desired_state_`, `set_state_after_mic_stop_`, `continue_conversation_`, `run_active_` und `media_player_response_state_` zu. `VoiceAssistant` ist seit 2026.12 `final`, deshalb geschieht das über explizite Template-Instanziierung statt über eine abgeleitete Klasse. Fehlen sie, scheitert der Build. Ändert sich nur ihr Ablauf, fällt es erst in der Dialogprobe auf.
+- **Vorbereitung und Denkton:** Beide startet `on_stt_end`. Der Denkton ist der Tastenton der Basis, 1 s nach der Frage, außer der Schalter ist aus.
+- **Bei ESPHome-Updates prüfen:** dialog.h greift auf `state_`, `desired_state_`, `set_state_after_mic_stop_`, `continue_conversation_`, `run_active_`, `media_player_response_state_` und `detection_` zu. `VoiceAssistant` ist seit 2026.12 `final`, deshalb geschieht das über explizite Template-Instanziierung statt über eine abgeleitete Klasse. Fehlen sie, scheitert der Build. Ändert sich nur ihr Ablauf, fällt es erst in der Dialogprobe auf.
 - **Rückfrage:** Das Mikrofon öffnet erst nach `finished`, also nach der Wiederherstellung des Players. Läuft dort wieder Musik, hört das Gerät sie mit.
 - **Am Gerät (36, alte Fassung):** Rückfrage funktioniert, der Abstand ist in docs/checks.md, „Gerätetest“, gemessen. Nicht gezielt geprüft: ob die Stimme aus dem externen Lautsprecher Stopp-Wort oder Wake Word auslöst (das Gerät kennt dieses Signal nicht und kann es nicht herausrechnen). Die Fassung aus Karte 41 ist am Gerät noch nicht mit Sprache geprüft.
 
-Nachweis: Dialogprobe am Rechner mit dem echten `voice_assistant.cpp` und der echten dialog.yaml, ohne Fehler (zuletzt Karte 41, 70 Prüfungen). Nachgebildet sind Mikrofon, Tonpuffer, Stopp-Wort-Modell und die übernommenen Automationen der Basis. Im Ordner `firmware/probe/` (besser in einer Kopie von `firmware/` außerhalb des Projekts):
+Nachweis: Dialogprobe am Rechner mit dem echten `voice_assistant.cpp` und der echten dialog.yaml, ohne Fehler (zuletzt 2026-12-25 mit „Ins Wort fallen“, 100 Prüfungen). Nachgebildet sind Mikrofon, Tonpuffer, Stopp-Wort-Modell und die übernommenen Automationen der Basis. Im Ordner `firmware/probe/` (besser in einer Kopie von `firmware/` außerhalb des Projekts):
 
 ```sh
 uvx --python 3.13 --from esphome==2026.12.1 python prepare.py
@@ -61,6 +62,18 @@ uvx --python 3.13 --from esphome==2026.12.1 esphome compile dialog.yaml
 uvx --python 3.13 --from esphome==2026.12.1 python check_dialog.py
 kill $!
 ```
+
+## Ins Wort fallen (2026-12-25)
+„Okay Nabu, und morgen?“ während einer Antwort beendet sie, und die Frage gilt sofort. Das gilt für Antworten und Ansagen, auf dem Player und auf dem Voice PE. Schalter **Ask while speaking**, ab Werk an.
+- **Ablauf:** Die Basis beendet beim Wake Word nur die Antwort. `Interruption::heard` läuft unmittelbar davor und merkt sich Wort und Erkennung, denn `voice_assistant.stop` löscht beides. `on_cancel` erkennt das Wake Word als Ursache und startet `vp_listen_again`. Taste und Stopp-Wort beenden weiterhin nur die Antwort.
+- **Gespräch:** Die Gesprächs-ID bleibt, der Assistent weiß also, worauf sich „und morgen?“ bezieht.
+- **Das Ende der Antwort darf nicht als Frage gelten:** Der Voice PE hört den Player, und Sonos ist noch etwa 0,5 s zu hören, nachdem er den Stopp gemeldet hat. Im ersten Test hielt HA diesen Rest für die Frage, sobald jemand nach dem Wake Word eine Pause machte. `Interruption` misst deshalb in Schritten von 100 ms den Pegel des Mikrofonkanals ohne automatische Verstärkung:
+  - **Spricht weiter:** Nach dem Wake Word bleibt es etwa so laut wie das Wake Word (höchstens 12 dB darunter) und lauter als die Antwort davor. Das Gerät schickt alles ab dem Wake Word, von der Frage geht nichts verloren. Der Rest der Antwort ist ebenfalls in der Aufnahme, davor kann also ein falsches Wort stehen, zum Beispiel „Was? Und wie spät ist es?“.
+  - **Pause:** Das Gerät wartet, bis VoicePort das Ende der Wiedergabe meldet, dann noch 0,5 s, zusammen höchstens 1,5 s, und hört ab da zu. HA prüft das Wake Word in diesem Fall nicht nach, weil dessen Ton nicht mitgeschickt wird.
+- **Fordert HA den Ton rund um das Wake Word nicht an:** Das Gerät wartet auf das Ende der Wiedergabe, spielt den Aktivierungston und hört dann zu.
+- **Grenzen:** Ist der Player am Voice PE etwa so laut wie du, kann das Gerät beide nicht unterscheiden. Hält es eine leise Frage für eine Pause, fehlen die ersten Wörter. Lehnt HA das Wake Word ab, ist die Antwort schon beendet und die Frage verloren.
+- **Agent schreibt noch:** Das Gerät wartet auf das Ende des alten Laufs in HA, höchstens 2,5 s. Sonst würde dessen `RUN_END` die neue Frage beenden.
+- **Grenze der Dialogprobe:** Sie hat weder Tonpuffer noch Pegel und prüft deshalb nur den Weg ohne den Ton. Der Rest ist am Gerät geprüft: docs/checks.md, „Ins Wort fallen“.
 
 ## Früher Start (Karte 40, 2026-12-19)
 HA schickt `INTENT_PROGRESS` nur, wenn die Antwort länger als 60 Zeichen wird und die TTS streamen kann. Dann liefert die URL aus `RUN_START` schon Ton, während der Agent noch schreibt. `on_intent_progress` übergibt sie sofort, `on_tts_end` übergibt dann nicht noch einmal.

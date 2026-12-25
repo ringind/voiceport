@@ -25,14 +25,15 @@ Your Voice PE listens. The Home Assistant media player of your choice answers.
 
 ## What changes on the Voice PE
 - The selected player plays the responses. The Voice PE only speaks itself if the player fails. Sounds, timers and music on the Voice PE stay.
-- The button, the wake word or "Stop" end the response. If the assistant asks a follow-up question, the Voice PE then listens without a wake word.
+- The button or "Stop" end the response. If the assistant asks a follow-up question, the Voice PE then listens without a wake word.
+- **Interrupting:** Say the wake word during a response and go on with your next question: "Okay Nabu, and tomorrow?" The response ends and the question counts. If you pause after the wake word, it waits for about half a second until the speaker is silent and then listens. If the speaker is very loud at the Voice PE, the question can be misunderstood. The switch **Ask while speaking** on the device page turns this off, the wake word then only ends the response.
 - **Announcements and conversations from Home Assistant** (`assist_satellite.announce`, `assist_satellite.start_conversation`, `assist_satellite.ask_question`) are also played by the selected player. The Voice PE itself plays the chime before them, at its own volume. `preannounce: false` turns it off. After the announcement of a conversation, the Voice PE listens without a wake word.
 - **Wake words:** As with the original firmware, you select up to two in Home Assistant on the Voice PE, in the fields "Wake word" and "Wake word 2". The second one starts "Assistant 2", and "No wake word" turns a field off.
 - Long responses start while the assistant is still writing, as with the original.
 - **Wake word and question without a pause:** Works if "Next-generation voice" is on in Home Assistant ([step 5](#5-select-wake-words-and-test-the-response)). There is then no wake sound, and only the light shows that the Voice PE is listening.
 - VoicePort lowers playing music to 30% of its volume while the Voice PE listens, so that it understands you better. The old volume is back before the response. You can turn this off in the options.
 - **The TV gets quieter too, if you like:** Under **Also lower these players during a question** you select further players. They get quieter as soon as the Voice PE listens, and their old volume returns when the response has ended. If you change their volume by voice, for example "TV louder", that starts from their old volume.
-- **Thinking sound:** Turn on the switch **Thinking sound** on the device page, and the Voice PE plays a short sound if the response takes longer than a second. It is off by default.
+- **Thinking sound:** The Voice PE plays a short sound if the response takes longer than a second. You can turn it off on the device page with the switch **Thinking sound**.
 - **"Quieter" while music plays** applies to the volume you had before you spoke, not to the lowered one.
 - **Several Voice PEs, one player:** If the same announcement goes to several Voice PEs with the same player within 5 seconds, it is heard once. It also ends on all of them if you stop it.
 - **If the player fails,** the Voice PE speaks the response itself, see [Limits](#limits). You can turn this off in the options with **Voice PE speaks if the player fails**. Then the response is skipped, and the LED ring lights up red for about 1 second.

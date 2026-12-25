@@ -38,7 +38,8 @@ Derived from the source code, for cards 06 and 23. All points are solved: 1, 3 a
 | --- | --- | --- | --- |
 | Response handed over, waiting or playing | responding | responding | Stop word only from `playing` |
 | `finished` | idle | idle | if the agent asks a follow-up question, the device listens without a wake word, same conversation ID, same wake word (so same pipeline), LED without idle in between |
-| Button, wake word or stop word | idle immediately | idle immediately | `voiceport_stop`, no follow-up question. As in the original, the wake word only ends the response, the new question needs it again |
+| Button or stop word | idle immediately | idle immediately | `voiceport_stop`, no follow-up question |
+| Wake word | idle for a moment, then waiting for the question | idle, then listening | `voiceport_stop`, then the device listens: "Interrupting". With the switch **Ask while speaking** off, the wake word only ends the response, as in the original |
 | `stopped` from the player | idle | idle | no follow-up question |
 | `error` or time limit expired | 1 s error, then idle | idle | no follow-up question, because the question was not audible. Also applies if VoicePort skips the response (`SKIP`) |
 
@@ -47,12 +48,12 @@ Derived from the source code, for cards 06 and 23. All points are solved: 1, 3 a
 - **Stop word:** `activate_stop_word_once` of the base is aborted. It would turn the stop word on after 6 s and off again right away. A timer that is turned off during the response turns it off as in the original, the button and wake word keep working.
 - **Time limit of ESPHome:** `tts_playback_start_timeout` is 110 s, above the sum of the VoicePort limits until the start (105 s). After an error from HA or a lost connection, ESPHome does not clear the limit, and it would abort a later dialog. `abandon` takes care of this.
 - **Speech on the device:** If nobody else has the response, `vp_speak_local` plays it as an announcement on the internal player ([fast_path.md](https://github.com/ringind/voiceport/blob/main/docs/fast_path.md)). It gets a new ID that HA does not know, so a late status has no effect. LED, stop word, stop and follow-up question work as with an external player.
-- **Preparation and thinking sound:** `on_stt_end` starts both. The thinking sound is the sound of the button of the base, 1 s after the question, only with the switch turned on.
-- **Check with ESPHome updates:** dialog.h accesses `state_`, `desired_state_`, `set_state_after_mic_stop_`, `continue_conversation_`, `run_active_` and `media_player_response_state_`. `VoiceAssistant` is `final` since 2026.12, so this is done through explicit template instantiation instead of a derived class. If they are missing, the build fails. If only their sequence changes, this only shows in the dialog probe.
+- **Preparation and thinking sound:** `on_stt_end` starts both. The thinking sound is the sound of the button of the base, 1 s after the question, unless the switch is off.
+- **Check with ESPHome updates:** dialog.h accesses `state_`, `desired_state_`, `set_state_after_mic_stop_`, `continue_conversation_`, `run_active_`, `media_player_response_state_` and `detection_`. `VoiceAssistant` is `final` since 2026.12, so this is done through explicit template instantiation instead of a derived class. If they are missing, the build fails. If only their sequence changes, this only shows in the dialog probe.
 - **Follow-up question:** The microphone only opens after `finished`, so after the player has been restored. If music is playing there again, the device hears it too.
 - **On the device (36, old version):** The follow-up question works, the gap is measured in docs/checks.md, "Device test". Not specifically checked: whether the voice from the external speaker triggers the stop word or wake word (the device does not know this signal and cannot cancel it out). The version from card 41 has not been checked on the device with speech yet.
 
-Evidence: dialog probe on the computer with the real `voice_assistant.cpp` and the real dialog.yaml, without errors (most recently card 41, 70 checks). Simulated are the microphone, audio buffer, stop word model and the automations taken from the base. In the folder `firmware/probe/` (preferably in a copy of `firmware/` outside the project):
+Evidence: dialog probe on the computer with the real `voice_assistant.cpp` and the real dialog.yaml, without errors (most recently 2026-12-25 with "Interrupting", 100 checks). Simulated are the microphone, audio buffer, stop word model and the automations taken from the base. In the folder `firmware/probe/` (preferably in a copy of `firmware/` outside the project):
 
 ```sh
 uvx --python 3.13 --from esphome==2026.12.1 python prepare.py
@@ -61,6 +62,18 @@ uvx --python 3.13 --from esphome==2026.12.1 esphome compile dialog.yaml
 uvx --python 3.13 --from esphome==2026.12.1 python check_dialog.py
 kill $!
 ```
+
+## Interrupting (2026-12-25)
+"Okay Nabu, and tomorrow?" during a response ends it, and the question counts at once. Applies to responses and announcements, on the player and on the Voice PE. Switch **Ask while speaking**, on by default.
+- **Sequence:** The base only ends the response on a wake word. `Interruption::heard` runs right before that and notes the word and the detection, because `voice_assistant.stop` deletes both. `on_cancel` recognizes the wake word as the cause and starts `vp_listen_again`. The button and the stop word still only end the response.
+- **Conversation:** The conversation ID stays, so the assistant knows what "and tomorrow?" refers to.
+- **The end of the response must not count as the question:** The Voice PE hears the player, and Sonos is still audible for about 0.5 s after it has reported the stop. In the first test HA took this rest for the question whenever somebody paused after the wake word. `Interruption` therefore measures the level of the microphone channel without automatic gain, in steps of 100 ms:
+  - **Goes on speaking:** After the wake word it stays about as loud as the wake word was (at most 12 dB below) and louder than the response before. The device sends everything since the wake word, so nothing of the question is lost. The rest of the response is in the recording too, so a wrong word can come first, for example "What? And how late is it?".
+  - **Pause:** The device waits until VoicePort reports the end of the playback, then another 0.5 s, together at most 1.5 s, and listens from then on. HA does not verify the wake word in this case, because its audio is not sent.
+- **If HA does not request the audio around the wake word:** The device waits for the end of the playback, plays the wake sound and then listens.
+- **Limits:** If the player is about as loud at the Voice PE as you are, the device cannot tell the two apart. If it takes a quiet question for a pause, the first words are missing. If HA rejects the wake word, the response has already ended and the question is lost.
+- **Agent still writing:** The device waits for the end of the old run in HA, at most 2.5 s. Otherwise its `RUN_END` would end the new question.
+- **Limit of the dialog probe:** It has neither an audio buffer nor levels, so it only checks the way without the audio. The rest is checked on the device: docs/checks.md, "Interrupting".
 
 ## Early start (card 40, 2026-12-19)
 HA only sends `INTENT_PROGRESS` if the response gets longer than 60 characters and the TTS can stream. The URL from `RUN_START` then already delivers audio while the agent is still writing. `on_intent_progress` hands it over immediately, and `on_tts_end` then does not hand it over again.

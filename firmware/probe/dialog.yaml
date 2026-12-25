@@ -139,12 +139,12 @@ script:
     then:
       - delay: 6s
       - lambda: ESP_LOGI("probe", "BASIS STOPWORD");
-button:
+  - id: vp_wake_sound
+    then:
+      - lambda: ESP_LOGI("probe", "WAKESOUND");
   # Wake word, stop word and button have the same order in the base.
-  - platform: template
-    id: wake
-    name: wake
-    on_press:
+  - id: wake_or_press
+    then:
       - if:
           condition:
             switch.is_on: timer_ringing
@@ -159,3 +159,15 @@ button:
                 else:
                   - voice_assistant.start:
                       wake_word: "Okay Nabu"
+button:
+  - platform: template
+    id: wake
+    name: wake
+    on_press:
+      - lambda: voiceport::Interruption::heard(id(va), "Okay Nabu");
+      - script.execute: wake_or_press
+  - platform: template
+    id: press
+    name: press
+    on_press:
+      - script.execute: wake_or_press

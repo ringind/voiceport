@@ -1,6 +1,11 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
+## Unveröffentlicht
+Firmware: für alles neu flashen.
+- **Ins Wort fallen:** Sag während einer Antwort das Aktivierungswort und gleich deine nächste Frage. Die Antwort endet und die Frage gilt, ohne das Aktivierungswort noch einmal zu sagen. Ab Werk an, Schalter „Ask while speaking“. [Wie das geht](firmware/audio.md#ins-wort-fallen-2026-12-25)
+- **„Thinking sound“ ist ab Werk an.** Die neue Firmware schaltet ihn einmal ein, auch auf Geräten, auf denen er schon aus ist. Schaltest du ihn danach aus, bleibt er aus.
+
 ## 0.12.2 (2026-12-25)
 Firmware: neu flashen, wenn du von 0.11.2 oder älter kommst, nach 0.12.0 nicht. Enthält alles aus den Vorabversionen 0.12.0 und 0.12.1, die Funktionen sind unverändert. Am Gerät mit Sonos geprüft, direkt und über Music Assistant. Nicht am Gerät geprüft: die alte Lautstärke nach einem Absturz von Home Assistant.
 - **„Sonos schon vor der Antwort starten“ ausgeschaltet lassen:** Im Test begann die Antwort nicht spürbar früher, und eine von drei Antworten kam zweimal. Die Option ist ab Werk aus. [Ergebnisse](checks.md#gerätetest-von-0121-2026-12-25)

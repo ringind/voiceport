@@ -784,3 +784,21 @@ HA 2026.12.3, Integration 0.12.1, Firmware 0.12.0, ein Voice PE. Ausgabe-Player 
 | **Sonos schon vor der Antwort starten** | **Nicht bestanden, gehört:** erste Silbe vollständig, aber nicht spürbar früher. Eine von drei Antworten kam zweimal: Eine zweite Runde begann 0,07 s nach dem Ende der ersten, ohne Aktivierungswort. Ursache offen, nicht untersucht (Daniel) |
 
 **Nicht ausgeführt:** HA neu starten, während die Musik abgesenkt ist (Daniel: nicht wichtig), und die Zeit bis zum ersten Wort messen, je fünfmal.
+
+## Ins Wort fallen (2026-12-25)
+Gerätetest mit der noch unveröffentlichten Firmware (`firmware/audio.md`, „Ins Wort fallen“), HA 2026.12.3, Integration 0.12.1, Ausgabe-Player Sonos „C Büro 2“. Alles über den Lautsprecher eines Macs gesprochen, „Hey Jarvis“ und die Frage in einer Aufnahme. Nachweis ist das Protokoll des Geräts über USB, nicht das Gehör. Unterbrochen etwa 5 s nach Beginn einer langen Antwort.
+
+| Fall | Ergebnis |
+| --- | --- |
+| Erste Fassung: sofort alles ab dem Wake Word geschickt | **Nicht bestanden:** 0 von 4 Fragen verstanden. Auch ganz ohne Frage hielt HA das Ende der Antwort für eine („Mach es.“, „Ist.“). Pegel: Antwort -88 bis -76 dB, Wake Word bis -57 dB, Rest der Antwort -82 bis -74 dB, still nach 0,5 s |
+| Mit dem Pegel, Grenze 10 dB | 11 von 12 beantwortet. Einmal lehnte HA das Wake Word ab |
+| Endfassung, Grenze 12 dB, Frage sofort | 5 von 5 vollständig verstanden, 1 weitere ohne die ersten Wörter, aber beantwortet |
+| Endfassung, Pause von 0,6 und 1 s | 2 von 2 |
+| Endfassung bei laufender Musik | 3 von 3, danach Musik mit der alten Lautstärke von 11 % |
+| „Stop“ | Beendet nur die Antwort, kein Zuhören |
+| Denkton | Nach dem Flashen an, obwohl „aus“ gespeichert war |
+| Einstellungen | Aktivierungswörter, Empfindlichkeit und Sprachlautstärke nach dem Flashen unverändert |
+
+Bei 11 der 13 Fragen, die ab dem Wake Word verstanden wurden (letzte zwei Fassungen), stand ein falsches Wort davor („Was?“, „Service.“). Das Sprachmodell überging es oder erwähnte es. Ein lokaler Befehl von HA wird dann vielleicht nicht erkannt, nicht geprüft.
+
+**Nicht am Gerät geprüft:** eine echte Stimme, „Okay Nabu“, andere Player, ein lauter Player, Ansagen, der ausgeschaltete Schalter. Die letzten beiden deckt die Dialogprobe ab.

@@ -25,14 +25,15 @@ Dein Voice PE hört zu. Der gewählte Home Assistant Mediaplayer antwortet.
 
 ## Was sich am Voice PE ändert
 - Antworten spielt der gewählte Player. Der Voice PE spricht nur noch selbst, wenn der Player ausfällt. Signaltöne, Timer und Musik auf dem Voice PE bleiben.
-- Taste, Wake Word oder „Stop“ beenden die Antwort. Stellt der Assistent eine Rückfrage, hört der Voice PE danach ohne Wake Word zu.
+- Taste oder „Stop“ beenden die Antwort. Stellt der Assistent eine Rückfrage, hört der Voice PE danach ohne Wake Word zu.
+- **Ins Wort fallen:** Sag während einer Antwort das Aktivierungswort und gleich deine nächste Frage: „Okay Nabu, und morgen?“ Die Antwort endet, und die Frage gilt. Machst du nach dem Aktivierungswort eine Pause, wartet er etwa eine halbe Sekunde, bis der Lautsprecher still ist, und hört dann zu. Ist der Lautsprecher am Voice PE sehr laut, kann er die Frage falsch verstehen. Der Schalter **Ask while speaking** auf der Geräteseite schaltet das aus, das Aktivierungswort beendet dann nur die Antwort.
 - **Ansagen und Gespräche aus Home Assistant** (`assist_satellite.announce`, `assist_satellite.start_conversation`, `assist_satellite.ask_question`) spielt ebenfalls der gewählte Player. Den Hinweiston davor spielt der Voice PE selbst, in seiner eigenen Lautstärke. `preannounce: false` schaltet ihn ab. Nach der Ansage eines Gesprächs hört der Voice PE ohne Wake Word zu.
 - **Aktivierungswörter:** Wie bei der Original-Firmware wählst du in Home Assistant beim Voice PE bis zu zwei, in den Feldern „Aktivierungswort“ und „Aktivierungswort 2“. Das zweite startet „Assistent 2“, „keins“ schaltet ein Feld ab.
 - Lange Antworten beginnen wie im Original, während der Assistent noch schreibt.
 - **Aktivierungswort und Frage ohne Pause:** Geht, wenn in Home Assistant „Next-generation voice“ an ist ([Schritt 5](#5-aktivierungswörter-wählen-und-antwort-testen)). Der Aktivierungston entfällt dann, nur das Licht zeigt, dass der Voice PE zuhört.
 - VoicePort senkt laufende Musik auf 30 % ihrer Lautstärke, solange der Voice PE zuhört. So versteht er dich besser. Vor der Antwort gilt wieder die alte Lautstärke. Das lässt sich in den Optionen abschalten.
 - **Auf Wunsch wird auch der Fernseher leiser:** Unter **Diese Player bei einer Frage auch leiser stellen** wählst du weitere Player. Sie werden leiser, sobald der Voice PE zuhört, und haben wieder ihre alte Lautstärke, wenn die Antwort zu Ende ist. Änderst du ihre Lautstärke per Sprache, etwa „Fernseher lauter“, geht das von der alten Lautstärke aus.
-- **Denkton:** Schalte auf der Geräteseite **Thinking sound** ein, dann spielt der Voice PE einen kurzen Ton, wenn die Antwort länger als eine Sekunde braucht. Ab Werk ist das aus.
+- **Denkton:** Der Voice PE spielt einen kurzen Ton, wenn die Antwort länger als eine Sekunde braucht. Ausschalten kannst du das auf der Geräteseite mit **Thinking sound**.
 - **„Leiser“ bei laufender Musik** gilt für die Lautstärke, die du vor dem Sprechen hattest, nicht für die abgesenkte.
 - **Mehrere Voice PE, ein Player:** Geht dieselbe Ansage innerhalb von 5 Sekunden an mehrere Voice PE mit demselben Player, ist sie nur einmal zu hören. Stoppst du sie, endet sie auch für alle.
 - **Fällt der Player aus,** spricht der Voice PE die Antwort selbst, siehe [Grenzen](#grenzen). Das lässt sich in den Optionen mit **Voice PE spricht, wenn der Player ausfällt** abschalten. Dann entfällt die Antwort, und der LED-Ring leuchtet etwa 1 Sekunde rot.

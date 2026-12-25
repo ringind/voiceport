@@ -784,3 +784,21 @@ HA 2026.12.3, integration 0.12.1, firmware 0.12.0, one Voice PE. Output player S
 | **Let Sonos start before the response** | **Failed, heard:** first syllable complete, but not noticeably sooner. One of three responses came twice: a second round started 0.07 s after the first had ended, without a wake word. Cause open, not examined (Daniel) |
 
 **Not done:** restarting HA while the music is lowered (Daniel: not important) and measuring the time to the first word, five times each.
+
+## Interrupting (2026-12-25)
+Device test with the unreleased firmware (`firmware/audio.md`, "Interrupting"), HA 2026.12.3, integration 0.12.1, output player Sonos "C Büro 2". Everything spoken through the speaker of a Mac, "Hey Jarvis" and the question in one recording. Evidence is the log of the device through USB, not checked by ear. Interrupted about 5 s into a long response.
+
+| Case | Result |
+| --- | --- |
+| First version: sent everything since the wake word at once | **Failed:** 0 of 4 questions understood. Also without any question, HA took the end of the response for one ("Mach es.", "Ist."). Levels: response -88 to -76 dB, wake word up to -57 dB, rest of the response -82 to -74 dB, silent after 0.5 s |
+| With the level, limit 10 dB | 11 of 12 answered. Once HA rejected the wake word |
+| Final version, limit 12 dB, question at once | 5 of 5 understood completely, 1 more without its first words, but answered |
+| Final version, pause of 0.6 and 1 s | 2 of 2 |
+| Final version while music plays | 3 of 3, afterwards music at the old volume of 11% |
+| "Stop" | Only ends the response, no listening |
+| Thinking sound | On after flashing, although "off" was saved |
+| Settings | Wake words, sensitivity and speech volume unchanged after flashing |
+
+In 11 of the 13 questions understood from the wake word on (last two versions), a wrong word came first ("Was?", "Service."). The language model ignored it or mentioned it. A local command of HA may not be recognized then, not tested.
+
+**Not tested on the device:** a real voice, "Okay Nabu", other players, a loud player, announcements, the switch turned off. The dialog probe covers the last two.
