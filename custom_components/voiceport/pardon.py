@@ -43,7 +43,8 @@ REPEAT_SENTENCES = [
     "[(can|could) you] [please] (say (that|it) again|repeat (that|it)) [please]",
     "I (didn't|did not) (hear|catch) (you|that)",
     # German
-    "wie bitte",
+    # Speech recognition often hears a "Was?" first if somebody interrupts a response.
+    "[was] wie bitte",
     "was hast du [gerade|eben] gesagt",
     "(kannst|könntest) du das [bitte] [noch einmal|noch mal|nochmal] (sagen|wiederholen)",
     "[bitte] (noch einmal|noch mal|nochmal) [bitte] (sagen|wiederholen) [bitte]",
@@ -59,7 +60,8 @@ SHORTEN_SENTENCES = [
     "[(can|could) you] [please] summarize (that|it) [please]",
     "[the] short version [please]",
     # German
-    "[bitte] [etwas|ein bisschen] kürzer [bitte]",
+    # "Kurzer" is what speech recognition made of it in the device test.
+    "[bitte] [etwas|ein bisschen] (kürzer|kurzer) [bitte]",
     "[geht] das [bitte] [auch] [etwas] kürzer [bitte]",
     "(sag|sage) das [bitte] [etwas] kürzer [bitte]",
     "(fass|fasse) das [bitte] [kurz] zusammen [bitte]",

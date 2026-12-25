@@ -833,3 +833,17 @@ One question with a wake word failed with `stt-stream-failed` from HA, before th
 - **Shorter:** The agent of the pipeline gets the text in a conversation of its own, at most 10 s. For responses of HA itself, an error or an agent without a language model, the first sentence counts. Up to 60 characters stay as they are.
 - **Not covered:** If a language model has asked something, HA sends the next question only to it, without triggers (`_intent_agent_only`). It then repeats its question itself.
 - **Evidence:** `tests/test_pardon.py`, with the sentences checked by `hassil`, the parser of HA.
+
+**Device test (2026-12-25):** 0.13.0, HA 2026.12.3, output player Sonos "C Büro 2", music paused, speech volume 30%, language model as the assistant. Spoken through the speaker of a Mac. Evidence is the log of the device through USB and, for the first nine questions, the volume in the actions of HA. Not checked by ear.
+
+| Case | Result |
+| --- | --- |
+| "Wie bitte?" right after the response, without a wake word | OK, 3 of 3: same text word for word, about 0.1 s after the question was recognized. Twice checked: at 38% instead of 30% |
+| "Geht das auch kürzer?", "Fass das bitte zusammen." | OK: one sentence after 1.3 and 1.5 s, at 30% in the first case. "Wie bitte?" then repeats the short one |
+| Response of HA itself ("Es ist 18:07"): repeat, shorten | OK: same text |
+| "Can you say that again, please?", "Shorter, please." | OK, with a wake word |
+| "Kürzer, bitte." | **Recognized wrongly twice:** "Nutzer: Bitte." and "Kurzer, bitte." The language model answered, the second time shorter. "Kurzer" counts since then |
+| "Wie bitte?" while the response is still playing | Response stopped, but recognized as "Was? Wie bitte?". The language model answered in its own words. This counts since then |
+| Volume of the player, speech volume | Unchanged: 11%, 30% |
+
+**Not tested on the device:** a real voice, music playing, the option turned off, other players, the two sentences added after the test.

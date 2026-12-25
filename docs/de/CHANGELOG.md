@@ -1,6 +1,10 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
+## Unveröffentlicht
+Firmware: nach 0.13.0 nicht neu flashen.
+- **„Wie bitte?“ und „kürzer bitte“** sind am Gerät mit einer Computerstimme geprüft. Zwei Sätze, die die Spracherkennung leicht falsch verstanden hat, gelten jetzt auch. [Ergebnisse](checks.md#wie-bitte-n8-2026-12-25)
+
 ## 0.13.0 (Vorabversion, 2026-12-25)
 Firmware: für alles neu flashen. „Ins Wort fallen“ und „Einfach weiterreden“ sind am Gerät mit einer Computerstimme geprüft, „Wie bitte?“ nur am Rechner.
 - **Ins Wort fallen:** Sag während einer Antwort das Aktivierungswort und gleich deine nächste Frage. Die Antwort endet und die Frage gilt, ohne das Aktivierungswort noch einmal zu sagen. Ab Werk an, Schalter „Ask while speaking“. [Wie das geht](firmware/audio.md#ins-wort-fallen-2026-12-25)
