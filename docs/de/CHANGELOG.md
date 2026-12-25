@@ -1,6 +1,10 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
+## Unveröffentlicht
+Firmware: nach 0.13.0 nicht neu flashen.
+- **„Wie bitte?“ mitten in der Antwort** gilt auch, wenn die Spracherkennung davor irgendein falsches Wort hört. [Ergebnisse](checks.md#wie-bitte-n8-2026-12-25)
+
 ## 0.13.1 (2026-12-25)
 Firmware: neu flashen, wenn du von 0.12.2 oder älter kommst, nach 0.13.0 nicht. Enthält alles aus der Vorabversion 0.13.0.
 - **„Wie bitte?“ und „kürzer bitte“** sind am Gerät mit einer Computerstimme geprüft. Zwei Sätze, die die Spracherkennung leicht falsch verstanden hat, gelten jetzt auch. [Ergebnisse](checks.md#wie-bitte-n8-2026-12-25)

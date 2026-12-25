@@ -847,3 +847,5 @@ Eine Frage mit Aktivierungswort scheiterte mit `stt-stream-failed` von HA, bevor
 | Lautstärke des Players, Sprachlautstärke | Unverändert: 11 %, 30 % |
 
 **Nicht am Gerät geprüft:** eine echte Stimme, laufende Musik, die Option ausgeschaltet, andere Player, die zwei nach dem Test ergänzten Sätze.
+
+**Gerätetest von 0.13.1 (2026-12-25):** gleicher Aufbau. „Wie bitte?“, während die Antwort läuft, zwei Versuche: einmal richtig erkannt und wortgleich wiederholt, einmal als „Es, wie bitte?“ erkannt und vom Sprachmodell beantwortet. Seitdem darf vor „wie bitte“ alles stehen (`{before}`), am Rechner geprüft. „Kürzer, bitte.“ wurde richtig erkannt und mit einem Satz beantwortet. „Kurzer“ und „Was? Wie bitte?“ kamen nicht vor.
