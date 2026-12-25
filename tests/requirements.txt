@@ -1462,6 +1462,10 @@ hass-nabucasa==2.9.1 \
     --hash=sha256:32fce895689b58933db91f45b655ba54f1362e7995ffeac9bd48c12ea1edca9c \
     --hash=sha256:41f640fbba4a82da2b7de68902af7d8fa631ff9a04008c901a8ad12dd3b68173
     # via homeassistant
+hassil==3.13.1 \
+    --hash=sha256:815fe5555275a49cb4e0413ad7182c419dfa39480fbec2e1c8776f29218869b3 \
+    --hash=sha256:b9b8369dee961b44dabf2adec83064971875fe0dfc070459ac001a78bdc2a994
+    # via -r tests/requirements.in
 home-assistant-bluetooth==2.0.0 \
     --hash=sha256:3febd16b194812b156024d9bc8ce8ec7622cdd8d159047cac504cc77ca034ea1 \
     --hash=sha256:8d7c2ac48c303adacad73cb6cdfe7710f2fccd2a367d4c3106acf301b0d22b91
@@ -2697,6 +2701,7 @@ pyyaml==6.0.3 \
     --hash=sha256:fc09d0aa354569bc501d4e787133afc08552722d3ab34836a80547331bb5d4a0
     # via
     #   annotatedyaml
+    #   hassil
     #   homeassistant
 regex==2026.12.19 \
     --hash=sha256:00bd66c95f97ad8c153a4eff20345e8c954b40ce8c299df3738f808fe1c82bd4 \
@@ -3017,6 +3022,10 @@ ulid-transform==2.2.9 \
     --hash=sha256:fcbef4c1c537da14fa098529167f64f7d351e7aebeeeafd6779ed2ffe10f4649 \
     --hash=sha256:fed352965a8682a156000d29e0efff8b85e7c2b8cb74f2e953a1e6d0157648b9
     # via homeassistant
+unicode-rbnf==2.5.2 \
+    --hash=sha256:70611f5c2fb4f2a8b82c510df08e73a6bc79832803e212ac117e01fd49e34314 \
+    --hash=sha256:768546f4b0a866aef8ece83e1053e690636eae66284449757cec5b70b0284d37
+    # via hassil
 urllib3==2.8.1 \
     --hash=sha256:12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435 \
     --hash=sha256:e7d3300530d62cdca7358781619e2d9ec169098e948ec0a2c5bef45b652f6b95

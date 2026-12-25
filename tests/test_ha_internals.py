@@ -28,7 +28,7 @@ def _names(path: str) -> set[str]:
                 names.add(node.id)
             elif isinstance(node, ast.Attribute):
                 names.add(node.attr)
-            elif isinstance(node, ast.FunctionDef | ast.ClassDef):
+            elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
                 names.add(node.name)
     return names
 
@@ -56,7 +56,7 @@ def _names(path: str) -> set[str]:
         ),
         (
             "helpers/intent.py",
-            {"card", "response_type", "data", "code", "success", "failed"}
+            {"card", "speech", "plain", "error_code", "response_type", "data", "code", "success", "failed"}
             | {"error", "action_done", "no_intent_match"},
         ),
         (
@@ -64,6 +64,12 @@ def _names(path: str) -> set[str]:
             {"async_subscribe_chat_logs", "content", "role", "tool_result"}
             | {"tool_calls", "tool_call_id", "result"},
         ),
+        # pardon.py
+        (
+            "components/conversation/agent_manager.py",
+            {"get_agent_manager", "register_trigger", "async_converse"},
+        ),
+        ("components/conversation/models.py", {"device_id", "agent_id", "language"}),
         ("helpers/llm.py", {"id", "tool_name", "tool_args"}),
         (
             "components/media_player",
@@ -74,5 +80,5 @@ def _names(path: str) -> set[str]:
     ids=lambda value: value if isinstance(value, str) else "",
 )
 def test_names_exist(path: str, expected: set[str]) -> None:
-    """If a name is missing, rules.py or volume_command.py silently does nothing."""
+    """If a name is missing, the module that reads it silently does nothing."""
     assert expected - _names(path) == set()

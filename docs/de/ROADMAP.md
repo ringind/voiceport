@@ -143,7 +143,7 @@ Aus der Analyse vom 2026-12-20, verglichen mit 0.10.1 und Home Assistant 2026.12
 | N5 | Knopf „Ausgabe testen“ | nein | Erledigt, 0.11.0 | [checks.md](checks.md#ausgabe-testen-n5-2026-12-20) |
 | N6 | Blueprints: Timer abgelaufen, Türklingel, Player je Raum | nein | Offen | – |
 | N7 | Sprachlautstärke, die der Musik folgt | nein | Offen, nur wenn Antworten bei lauter Musik zu leise sind | – |
-| N8 | „Sag das nochmal“ mit `voiceport.repeat` | nein | Offen, nur auf Wunsch | – |
+| N8 | „Wie bitte?“ sagt die letzte Antwort noch einmal, „kürzer bitte“ ihren Kern | nein | Erledigt, unveröffentlicht, ab Werk an (Daniel). Ohne die Aktion `voiceport.repeat` | [checks.md](checks.md#wie-bitte-n8-2026-12-25) |
 | N9 | Fehlauslösungen durch den externen Lautsprecher messen | nur für eine Korrektur | Offen, Testkarte mit Daniel, passt zu T5 und Z7 | – |
 | N10 | Ton, wenn das Mikrofon für eine Rückfrage öffnet | ja | Offen, zusammen mit Z4 oder N12 | – |
 | N11 | Assistenten testen, die selbst hören und sprechen, Umzug der Pipelines in die App „Voice Support“ beobachten | nein | Offen, wenn die nächste Beta von Home Assistant erscheint | – |

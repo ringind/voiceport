@@ -23,6 +23,7 @@ from .const import (
     CONF_MEDIA_PLAYER,
     CONF_MORE_PLAYERS,
     CONF_NOT_UNDERSTOOD,
+    CONF_PARDON,
     CONF_SELECTED_PLAYER,
     CONF_WARM_START,
     DOMAIN,
@@ -188,6 +189,9 @@ class VoicePortOptionsFlow(OptionsFlowWithReload):
                 ): selector.BooleanSelector(),
                 probatio.Required(
                     CONF_WARM_START, default=False
+                ): selector.BooleanSelector(),
+                probatio.Required(
+                    CONF_PARDON, default=True
                 ): selector.BooleanSelector(),
                 probatio.Required(
                     CONF_NOT_UNDERSTOOD, default=Reply.SPEAK.value

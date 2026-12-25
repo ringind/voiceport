@@ -48,6 +48,7 @@ Ein Konfigurationseintrag je Voice PE, erkannt an der MAC-Adresse. Player, Sprac
 | Rückkehr | `restore.py` | Bringt den Player nach einer Antwort zu seinem Medium zurück |
 | Zuhören | `ducking.py` | Stellt den Ausgabe-Player und weitere gewählte Player leiser, während der Voice PE zuhört |
 | Lautstärkebefehle | `volume_command.py` | Wendet „leiser“ und ähnliche Befehle auf die alte Lautstärke an, wenn sie die abgesenkte getroffen haben |
+| „Wie bitte?“ | `pardon.py` | Merkt sich die letzte Antwort und beantwortet „Wie bitte?“ und „kürzer bitte“ über Satzauslöser von HA |
 | Antwortregeln | `rules.py`, `sounds.py` | Entscheidet, ob eine Antwort gesprochen, durch einen Ton ersetzt oder weggelassen wird, und liefert die Töne aus |
 | Mehrere Geräte | `repeats.py`, `speaker.py` | Spielt dieselbe Ansage an mehrere Voice PE mit einem Player nur einmal, erkennt einen Lautsprecher mit zwei Entitäten |
 | Automationen | `services.py` | Aktion `voiceport.stop` |
@@ -225,7 +226,7 @@ Die Grenzen für Nutzer stehen in der [README](../../README.de.md#grenzen). Für
 - **ESPHome-Interna:** `dialog.h` greift auf geschützte Felder von `voice_assistant` zu. Fehlt eines, schlägt der Build fehl. Ändert sich nur ihr Verhalten, zeigt das nur die Dialogprobe. Die CI führt sie bei jeder Änderung an der Firmware aus, also auch bei einer ESPHome-Aktualisierung.
 - **Vorabversion als Basis:** Die Firmware baut auf 26.12.0 des Originals auf, einer Vorabversion. Das Modell des Stopp-Worts und einige Python-Pakete sind nicht festgelegt.
 - **HA-Interna:** `wake_words.py` nutzt eine private Methode der ESPHome-Integration, aber nur bei Firmware, die keine Ansagen meldet.
-- **Weitere HA-Interna:** `rules.py` liest die Debug-Läufe von `assist_pipeline`, `volume_command.py` das Chatprotokoll von `conversation`. Beide lesen nur. Ändern sie sich, wird jede Antwort gesprochen und Befehle werden nicht mehr wiederholt.
+- **Weitere HA-Interna:** `rules.py` liest die Debug-Läufe von `assist_pipeline`, `volume_command.py` das Chatprotokoll von `conversation`. Beide lesen nur. Ändern sie sich, wird jede Antwort gesprochen und Befehle werden nicht mehr wiederholt. `pardon.py` meldet Sätze beim Agent-Manager von `conversation` an, aber nur, solange sein Voice PE zuhört. Ändert sich das, bekommt der Assistent „Wie bitte?“.
 - **Ende bei Sonos:** Es ist berechnet, nicht gemeldet. Ist die Länge unbekannt, bleibt der Player 300 s reserviert.
 - **Unbekannte Länge bei anderen Playern:** Ein Stopp am Player sieht dann wie ein normales Ende aus.
 - **Zeitgrenzen im ungünstigsten Fall:** Nur mit älterer Firmware, ohne Meldungen alle 5 s: Das Gerät wartet 90 s auf den Start. Warteschlange (60 s), Rückkehr zur alten Lautstärke (10 s) und Start (20 s) können zusammen länger dauern. Das Gerät gibt dann auf, und die Integration beendet die Antwort.

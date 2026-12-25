@@ -822,3 +822,14 @@ Device test with the unreleased firmware (`firmware/audio.md`, "Keep listening")
 One question with a wake word failed with `stt-stream-failed` from HA, before the device kept listening. Cause open, not seen again.
 
 **Not tested on the device:** a real voice, a television or other people talking in the room (quiet speech from the Mac was ignored, but hardly reached the microphone), announcements, the switch turned off, a muted microphone, a ringing timer. The dialog probe covers the last four, without audio.
+
+## Pardon? (N8, 2026-12-25)
+`pardon.py`, option `pardon`, on by default (Daniel). Checked in the source of HA 2026.12.2.
+
+- **A sentence trigger instead of an announcement:** Sentence triggers come before the assistant in every pipeline, and their text becomes the response of the same run. So the voice, stop, LED and "Keep listening" work as always, and no address can expire. An action `voiceport.repeat` with `assist_satellite.announce` would have needed all of that again.
+- **Only registered while needed:** A trigger applies to all devices and cannot pass a question on. VoicePort therefore only registers its sentences while its own Voice PE listens or thinks and there is something to repeat. Otherwise the assistant gets them as before. If another device asks at that moment, it only gets the confirmation of HA, never the text.
+- **Text:** From the debug events of the run, as for the response rules. HA adds to the same list, so the text of a streamed response is complete later. Forgotten after 10 minutes and after an announcement, whose text is unknown.
+- **Louder:** A quarter more than the speech volume, at least 5 points, only for this response. Without a speech volume, from the volume of the player. If the player cannot do that, as loud as before.
+- **Shorter:** The agent of the pipeline gets the text in a conversation of its own, at most 10 s. For responses of HA itself, an error or an agent without a language model, the first sentence counts. Up to 60 characters stay as they are.
+- **Not covered:** If a language model has asked something, HA sends the next question only to it, without triggers (`_intent_agent_only`). It then repeats its question itself.
+- **Evidence:** `tests/test_pardon.py`, with the sentences checked by `hassil`, the parser of HA.

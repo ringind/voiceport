@@ -18,6 +18,7 @@ from .const import (
     CONF_DUCK_PLAYERS,
     CONF_FALLBACK,
     CONF_NOT_UNDERSTOOD,
+    CONF_PARDON,
     CONF_SPEECH_VOLUME,
     CONF_WARM_START,
     ESPHOME_DOMAIN,
@@ -46,6 +47,7 @@ async def async_get_config_entry_diagnostics(
         "further_players_to_lower": len(entry.options.get(CONF_DUCK_PLAYERS, [])),
         "duck_with_announcement": entry.options.get(CONF_DUCK_ANNOUNCE, False),
         "warm_start": entry.options.get(CONF_WARM_START, False),
+        "pardon": entry.options.get(CONF_PARDON, True),
         "not_understood": entry.options.get(CONF_NOT_UNDERSTOOD, Reply.SPEAK),
         "confirmation": entry.options.get(CONF_CONFIRMATION, Reply.SPEAK),
         "voice_pe": {

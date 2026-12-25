@@ -144,6 +144,7 @@
           "duck_media_players": "Diese Player bei einer Frage auch leiser stellen",
           "duck_with_announcement": "Sonos die Musik selbst leiser machen lassen",
           "warm_start": "Sonos schon vor der Antwort starten",
+          "pardon": "Nach „Wie bitte?“ wiederholen",
           "not_understood": "Wenn kein Befehl erkannt wurde",
           "confirmation": "Nach einem ausgeführten Befehl"
         },
@@ -155,6 +156,7 @@
           "duck_media_players": "Optional, zum Beispiel der Fernseher. Sie werden leiser, sobald der Voice PE zuhört, und bleiben es, bis die Antwort zu Ende ist, unabhängig von der Option darüber. Geht nur, wenn Home Assistant ihre Lautstärke kennt und einstellen kann.",
           "duck_with_announcement": "Nur für Sonos, als Versuch. Spielt Stille als Ansage ab, die Lautstärke bleibt dabei unberührt. Braucht die Taste „Durchsage abbrechen“ des Lautsprechers. Sonst ändert VoicePort die Lautstärke.",
           "warm_start": "Nur für Sonos, als Versuch. Der Lautsprecher spielt Stille, während der Assistent nachdenkt, damit die Antwort früher beginnt. Musik bleibt in dieser Zeit leiser. Braucht die Taste „Durchsage abbrechen“ des Lautsprechers und einen Voice PE mit der Firmware dieser Version und wirkt nicht zusammen mit der Option darüber.",
+          "pardon": "„Wie bitte?“ wiederholt die letzte Antwort etwas lauter, „kürzer bitte“ sagt nur den Kern. Antworten eines Sprachmodells kürzt es selbst, das ist eine weitere Anfrage an das Modell. Die Sprachlautstärke bleibt, wie sie ist.",
           "not_understood": "Gilt, wenn Home Assistant selbst antwortet und kein Satz gepasst hat, zum Beispiel nach einer Fehlauslösung. Antworten eines Sprachmodells werden immer gesprochen.",
           "confirmation": "Gilt für Befehle, die Home Assistant selbst ausführt, zum Beispiel Licht einschalten. Antworten auf Fragen werden immer gesprochen."
         }

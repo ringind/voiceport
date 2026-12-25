@@ -15,10 +15,12 @@ from .const import (
     CONF_DUCK_ANNOUNCE,
     CONF_DUCK_MUSIC,
     CONF_DUCK_PLAYERS,
+    CONF_PARDON,
     DOMAIN as DOMAIN,
 )
 from .ducking import async_duck_while_listening
 from .incoming import async_listen
+from .pardon import Pardon
 from .queue import async_get_queue
 from .relay import AudioView
 from .responses import Responses
@@ -108,7 +110,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoicePortConfigEntry) ->
             return
         hass.config_entries.async_schedule_reload(entry.entry_id)
 
-    responses = Responses(hass, entry, device.id, selection)
+    pardon: Pardon | None = None
+    if entry.options.get(CONF_PARDON, True):
+        pardon = Pardon(hass, device.id)
+        pardon.async_listen(entry, satellite.entity_id)
+    responses = Responses(hass, entry, device.id, selection, pardon)
 
     # Every listener goes through async_on_unload, so a reload leaves none behind.
     entry.async_on_unload(

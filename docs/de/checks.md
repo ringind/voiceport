@@ -822,3 +822,14 @@ Gerätetest mit der noch unveröffentlichten Firmware (`firmware/audio.md`, „E
 Eine Frage mit Aktivierungswort scheiterte mit `stt-stream-failed` von HA, bevor das Gerät weiter zuhörte. Ursache offen, nicht wieder aufgetreten.
 
 **Nicht am Gerät geprüft:** eine echte Stimme, ein Fernseher oder andere Menschen, die im Raum reden (leise Sprache vom Mac wurde übergangen, kam am Mikrofon aber kaum an), Ansagen, der ausgeschaltete Schalter, ein stummgeschaltetes Mikrofon, ein klingelnder Timer. Die letzten vier deckt die Dialogprobe ab, ohne Ton.
+
+## Wie bitte? (N8, 2026-12-25)
+`pardon.py`, Option `pardon`, ab Werk an (Daniel). Geprüft im Quellcode von HA 2026.12.2.
+
+- **Satzauslöser statt Ansage:** Satzauslöser kommen in jeder Pipeline vor dem Assistenten, und ihr Text wird zur Antwort desselben Laufs. Stimme, Stopp, LED und „Einfach weiterreden“ gehen deshalb wie immer, und keine Adresse kann verfallen. Eine Aktion `voiceport.repeat` mit `assist_satellite.announce` hätte all das noch einmal gebraucht.
+- **Nur bei Bedarf angemeldet:** Ein Auslöser gilt für alle Geräte und kann eine Frage nicht weiterreichen. VoicePort meldet seine Sätze deshalb nur an, solange der eigene Voice PE zuhört oder nachdenkt und es etwas zu wiederholen gibt. Sonst bekommt sie wie bisher der Assistent. Fragt in dem Moment ein anderes Gerät, bekommt es nur die Bestätigung von HA, nie den Text.
+- **Text:** Aus den Debug-Ereignissen des Laufs, wie bei den Antwortregeln. HA ergänzt dieselbe Liste, der Text einer gestreamten Antwort ist also später vollständig. Vergessen nach 10 Minuten und nach einer Ansage, deren Text unbekannt ist.
+- **Lauter:** Ein Viertel mehr als die Sprachlautstärke, mindestens 5 Punkte, nur für diese Antwort. Ohne Sprachlautstärke ausgehend von der Lautstärke des Players. Kann der Player das nicht, so laut wie vorher.
+- **Kürzer:** Der Agent der Pipeline bekommt den Text in einem eigenen Gespräch, höchstens 10 s. Bei Antworten von HA selbst, einem Fehler oder einem Agenten ohne Sprachmodell gilt der erste Satz. Bis 60 Zeichen bleibt der Text, wie er ist.
+- **Nicht abgedeckt:** Hat ein Sprachmodell etwas gefragt, schickt HA die nächste Frage nur an das Modell, ohne Auslöser (`_intent_agent_only`). Es wiederholt seine Frage dann selbst.
+- **Nachweis:** `tests/test_pardon.py`, die Sätze geprüft mit `hassil`, dem Parser von HA.

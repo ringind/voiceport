@@ -35,6 +35,10 @@ CONF_CONFIRMATION = "confirmation"
 # Key in entry.options: speak on the Voice PE if the player cannot. Missing counts as on.
 CONF_FALLBACK = "voice_pe_fallback"
 
+# Key in entry.options: repeat the last response after "Pardon?" and shorten it after
+# "shorter". Missing counts as on.
+CONF_PARDON = "pardon"
+
 # Key in entry.options: let Sonos fetch silence while the assistant is thinking, so that
 # the speech starts at once. Missing counts as off.
 CONF_WARM_START = "warm_start"

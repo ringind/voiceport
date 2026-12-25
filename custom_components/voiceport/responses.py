@@ -19,6 +19,7 @@ from .const import (
 )
 from .ducking import async_restore_music
 from .incoming import SpeechRequest
+from .pardon import Pardon, get_louder
 from .player_state import async_capture_player
 from .queue import async_get_queue
 from .repeats import async_play_once
@@ -56,12 +57,14 @@ class Responses:
         entry: ConfigEntry,
         device_id: str,
         selection: PlayerSelection,
+        pardon: Pardon | None = None,
     ) -> None:
         """Start without a response."""
         self._hass = hass
         self._entry = entry
         self._device_id = device_id
         self._selection = selection
+        self._pardon = pardon
         self._queue = async_get_queue(hass)
         self._prepared: dict[str, _Prepared] = {}
 
@@ -161,6 +164,20 @@ class Responses:
         )
 
     @callback
+    def _async_get_louder(self, player: str, speech_volume: int | None) -> int | None:
+        """Return the volume for a repeated response. The set one stays as it is."""
+        before = async_capture_player(self._hass, player)
+        volume = speech_volume
+        if volume is None:
+            if before is None or before.volume_level is None or before.is_volume_muted:
+                return None
+            volume = round(before.volume_level * 100)
+        louder = get_louder(volume)
+        # Better as loud as before than not at all.
+        is_possible = not isinstance(check_player(before, louder), SkipReason)
+        return louder if is_possible else speech_volume
+
+    @callback
     def async_speak(self, request: SpeechRequest) -> None:
         """Play a response or an announcement."""
         # Read now, because it can change while the response waits or plays.
@@ -170,6 +187,7 @@ class Responses:
         # Read now, because Home Assistant only keeps the last runs.
         run = async_find_run(self._hass, request.url)
         reply, sound = async_choose_reply(run, self._entry.options)
+        is_louder = self._pardon is not None and self._pardon.async_note(run)
         if reply is Reply.SILENT and player is not None:
             _LOGGER.debug("Response %s is not spoken", request.request_id)
             # Not "finished", after which the Voice PE could listen again.
@@ -197,7 +215,11 @@ class Responses:
             report = prepared.report
             warm = prepared.warm
             if warm is not None and not (
-                reply is Reply.SPEAK and warm.player == player and warm.async_take()
+                reply is Reply.SPEAK
+                # Its volume is already set.
+                and not is_louder
+                and warm.player == player
+                and warm.async_take()
             ):
                 warm.async_cancel()
                 warm = None
@@ -219,6 +241,8 @@ class Responses:
             # Read late, because the volume can change while the response waits.
             speech_volume = self._entry.options.get(CONF_SPEECH_VOLUME)
             async_check_support(self._hass, self._entry, player, speech_volume)
+            if is_louder:
+                speech_volume = self._async_get_louder(player, speech_volume)
             if not await report.async_is_claimed():
                 _LOGGER.info(
                     "Response %s not played, the Voice PE did not confirm it",
