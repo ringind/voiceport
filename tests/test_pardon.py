@@ -368,6 +368,8 @@ def test_first_sentence(text: str, expected: str) -> None:
     [
         ("Wie bitte?", "repeat"),
         ("Was? Wie bitte?", "repeat"),
+        ("Es, wie bitte?", "repeat"),
+        ("Wie bitte geht das?", None),
         ("Pardon?", "repeat"),
         ("I beg your pardon?", "repeat"),
         ("Was hast du gerade gesagt?", "repeat"),
@@ -393,6 +395,7 @@ def test_sentences(text: str, expected: str | None) -> None:
     """Recognized as Home Assistant does it, see requirements.in."""
     pytest.importorskip("hassil")
     from hassil.intents import Intents  # noqa: PLC0415
+    from hassil.intents import WildcardSlotList  # noqa: PLC0415
     from hassil.recognize import recognize_all  # noqa: PLC0415
 
     sentences = {"repeat": REPEAT_SENTENCES, "shorten": SHORTEN_SENTENCES}
@@ -402,5 +405,7 @@ def test_sentences(text: str, expected: str | None) -> None:
             "intents": {k: {"data": [{"sentences": v}]} for k, v in sentences.items()},
         }
     )
+    # Home Assistant does this for every name in a sentence trigger.
+    intents.slot_lists["before"] = WildcardSlotList("before")
     found = {result.intent.name for result in recognize_all(text, intents)}
     assert found == ({expected} if expected else set())

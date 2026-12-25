@@ -1,6 +1,10 @@
 # Changelog
 The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
 
+## 0.13.2 (2026-12-25)
+Firmware: flash again if you come from 0.12.2 or older, not after 0.13.0.
+- **"Wie bitte?" while a response is playing** also counts if speech recognition hears any wrong word before it. [Results](docs/checks.md#pardon-n8-2026-12-25)
+
 ## 0.13.1 (2026-12-25)
 Firmware: flash again if you come from 0.12.2 or older, not after 0.13.0. Contains everything from the pre-release 0.13.0.
 - **"Pardon?" and "shorter, please"** are tested on the device with a computer voice. Two sentences that speech recognition got slightly wrong now count too. [Results](docs/checks.md#pardon-n8-2026-12-25)

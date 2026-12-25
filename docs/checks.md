@@ -847,3 +847,5 @@ One question with a wake word failed with `stt-stream-failed` from HA, before th
 | Volume of the player, speech volume | Unchanged: 11%, 30% |
 
 **Not tested on the device:** a real voice, music playing, the option turned off, other players, the two sentences added after the test.
+
+**Device test of 0.13.1 (2026-12-25):** same setup. "Wie bitte?" while the response is playing, two tries: once recognized correctly and repeated word for word, once recognized as "Es, wie bitte?" and answered by the language model. So since then, anything can come before "wie bitte" (`{before}`), tested on a computer. "Kürzer, bitte." was recognized correctly and answered with one sentence. "Kurzer" and "Was? Wie bitte?" did not occur.

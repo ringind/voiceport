@@ -1,6 +1,6 @@
 # VoicePort · Roadmap
 
-Stand 2026-12-25, Version 0.13.1. [English](../../ROADMAP.md)
+Stand 2026-12-25, Version 0.13.2. [English](../../ROADMAP.md)
 
 Der aktuelle Arbeitsschritt steht in STATUS.md. Jede Karte endet mit einer Prüfung, die Belege stehen in [checks.md](checks.md). Offene Ideen mit Nutzen, Aufwand und Risiko stehen in [improvements.md](improvements.md), was veröffentlicht ist, im [Änderungsverlauf](CHANGELOG.md).
 

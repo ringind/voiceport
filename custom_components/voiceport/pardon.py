@@ -43,8 +43,9 @@ REPEAT_SENTENCES = [
     "[(can|could) you] [please] (say (that|it) again|repeat (that|it)) [please]",
     "I (didn't|did not) (hear|catch) (you|that)",
     # German
-    # Speech recognition often hears a "Was?" first if somebody interrupts a response.
-    "[was] wie bitte",
+    # If somebody interrupts a response, speech recognition often hears a wrong word
+    # first, such as "Was?" or "Es". So anything can come before it.
+    "[{before}] wie bitte",
     "was hast du [gerade|eben] gesagt",
     "(kannst|könntest) du das [bitte] [noch einmal|noch mal|nochmal] (sagen|wiederholen)",
     "[bitte] (noch einmal|noch mal|nochmal) [bitte] (sagen|wiederholen) [bitte]",
