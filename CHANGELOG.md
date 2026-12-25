@@ -4,6 +4,7 @@ The integration and the firmware share the same version. Details are in the resp
 ## Unreleased
 Firmware: flash again to get everything.
 - **Interrupting:** Say the wake word during a response and go on with your next question. The response ends and the question counts, without saying the wake word again. On by default, switch "Ask while speaking". [How it works](firmware/audio.md#interrupting-2026-12-25)
+- **Keep listening:** After every response the Voice PE listens for a few more seconds, with a soft sound. The next question needs no wake word. On by default, switch "Keep listening". [How it works](firmware/audio.md#keep-listening-2026-12-25)
 - **"Thinking sound" is on by default.** The new firmware turns it on once, also on devices that already have it off. If you turn it off afterwards, it stays off.
 - Built with ESPHome 2026.12.2 instead of 2026.12.1, which only contains fixes.
 

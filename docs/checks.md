@@ -802,3 +802,23 @@ Device test with the unreleased firmware (`firmware/audio.md`, "Interrupting"), 
 In 11 of the 13 questions understood from the wake word on (last two versions), a wrong word came first ("Was?", "Service."). The language model ignored it or mentioned it. A local command of HA may not be recognized then, not tested.
 
 **Not tested on the device:** a real voice, "Okay Nabu", other players, a loud player, announcements, the switch turned off. The dialog probe covers the last two.
+
+## Keep listening (2026-12-25)
+Device test with the unreleased firmware (`firmware/audio.md`, "Keep listening") and ESPHome 2026.12.2, HA 2026.12.3, integration 0.12.1, output player Sonos "C Büro 2". Everything spoken through the speaker of a Mac. Evidence is the log of the device through USB, not checked by ear. The times count from the end of the response as VoicePort reports it (`finished`).
+
+| Case | Result |
+| --- | --- |
+| Question without a wake word, 0.6 to 0.8 s after the response | OK: understood word for word |
+| Question 0.05 s after the response | Answered, but "Mont Blanc" was recognized as "Mörbler" |
+| "And tomorrow?" after a question about the weather | OK: understood with the context |
+| Five questions in a row without a wake word | OK: all understood, then the device stops listening as intended |
+| Nobody speaks | OK: ends after about 5.8 s, HA starts nothing |
+| Short noise | OK: starts nothing, a question 2 s later is understood. An earlier version stopped listening after the noise |
+| Wake word while the device waits | OK: one normal question |
+| Music playing | OK: question understood, the music itself started nothing |
+| Final firmware: question without a wake word, silence | OK |
+| Final firmware: interrupting, "Stop" | OK: next question answered (with a wrong word first, "Service."), "Stop" only ends the response |
+
+One question with a wake word failed with `stt-stream-failed` from HA, before the device kept listening. Cause open, not seen again.
+
+**Not tested on the device:** a real voice, a television or other people talking in the room (quiet speech from the Mac was ignored, but hardly reached the microphone), announcements, the switch turned off, a muted microphone, a ringing timer. The dialog probe covers the last four, without audio.

@@ -89,7 +89,7 @@ class Ha:
                 self.trace.append(led)
         elif match := re.search(r"(BASIS STOPWORD|STOPWORD \w+)", text):
             self.trace.append(match[1])
-        elif match := re.search(r"(LOCAL \w+|THINKING|WAKESOUND)", text):
+        elif match := re.search(r"(LOCAL \w+|THINKING|WAKESOUND|LISTENSOUND)", text):
             self.trace.append(match[1])
         elif "CHIME" in text:
             self.trace.append("chime")
@@ -214,6 +214,7 @@ class Ha:
         await self.until("tts", before + 1)
 
 
+SWITCHES = ("Thinking sound", "Ask while speaking", "Keep listening")
 WAKE = ("start", "", "Okay Nabu")
 AGAIN = ("start", "gespraech", "Okay Nabu")
 TURN = (WAIT, LISTEN, THINK, REPLY, "tts")
@@ -223,8 +224,9 @@ async def main():
     ha = Ha()
     await ha.connect()
 
-    check("On by default: thinking sound, interrupting", all(ha.states[ha.keys[x]] for x in ("Thinking sound", "Ask while speaking")), ha.states)
+    check("On by default: thinking sound, interrupting, keep listening", all(ha.states[ha.keys[x]] for x in SWITCHES), ha.states)
     ha.switch("Thinking sound", False)
+    ha.switch("Keep listening", False)
 
     await ha.speak()
     await ha.status("accepted")
@@ -567,6 +569,7 @@ async def main():
     await ha.until(IDLE)
     check("Script of the base never switched the stop word", "BASIS STOPWORD" not in ha.trace)
     await interrupt(ha)
+    await keep_listening(ha)
     # The computer saves the switches, the next run expects the defaults.
     ha.switch("Thinking sound", True)
     await asyncio.sleep(0.2)
@@ -662,5 +665,106 @@ async def interrupt(ha):
     ha.switch("Ask while speaking", True)
 
 
-asyncio.run(asyncio.wait_for(main(), 240))
+async def keep_listening(ha):
+    """After a response the device listens for a while without a wake word."""
+    ha.switch("Keep listening", True)
+
+    async def answer(starts):
+        await ha.speak(start=starts == 1, starts=starts)
+        await ha.status("playing")
+        await ha.status("finished")
+
+    async def ends(name, starts=1):
+        await ha.rest()
+        await asyncio.sleep(1.2)
+        check(f"Keep listening, {name}: no listening", ha.count("start") == starts and ha.count("LISTENSOUND") == starts - 1 and ha.leds()[-1] == IDLE, ha.trace)
+
+    await answer(1)
+    await asyncio.sleep(0.4)
+    check("Keep listening: waits for the end of the response", ha.count("start") == 1 and ha.count("LISTENSOUND") == 0, ha.trace)
+    await ha.until("start", 2)
+    check("Keep listening: sound, same conversation, LED", ha.count("LISTENSOUND") == 1 and ha.trace[-1] == AGAIN and ha.leds()[-1] == WAIT and ERROR not in ha.trace, ha.trace)
+    ha.send(E.VOICE_ASSISTANT_RUN_START, url=URL)
+    ha.send(E.VOICE_ASSISTANT_STT_START)
+    await ha.until("abort")
+    ha.send(E.VOICE_ASSISTANT_RUN_END)
+    await ha.rest()
+    await asyncio.sleep(1.2)
+    check("Keep listening, nobody speaks: ends silently", ha.count("start") == 2 and ERROR not in ha.trace and ha.leds()[-1] == IDLE, ha.trace)
+
+    for starts in range(1, 7):
+        await answer(starts)
+    await ends("after 5 questions without a wake word", 6)
+    await answer(1)
+    await ha.until("start", 2)
+    check("Keep listening: again after the wake word", True)
+    await ha.speak(start=False, starts=2)
+    ha.press()
+    await ends("stopped with the button", 2)
+    await ha.status("stopped")
+
+    for status in ("stopped", "error"):
+        await ha.speak()
+        await ha.status(status)
+        await ends(status)
+
+    task = ha.announce(chime="")
+    await ha.until("tts")
+    await ha.status("finished")
+    await asyncio.wait_for(task, 2)
+    await ha.rest()
+    await asyncio.sleep(1.2)
+    check("Keep listening, announcement: no listening", ha.count("start") == 0 and ha.count("LISTENSOUND") == 0, ha.trace)
+
+    await ha.speak(follow_up=True)
+    await ha.status("finished")
+    await ha.until("start", 2)
+    check("Keep listening, the agent asks: at once as before", ha.count("LISTENSOUND") == 0, ha.trace)
+    ha.send(E.VOICE_ASSISTANT_ERROR, code="stt-no-text-recognized", message="x")
+    ha.send(E.VOICE_ASSISTANT_RUN_END)
+    await ha.rest()
+
+    for name in ("mute", "timer"):
+        await ha.speak()
+        ha.switch(name, True)
+        await asyncio.sleep(0.1)
+        await ha.status("finished")
+        await ends(name)
+        ha.switch(name, False)
+    await answer(1)
+    await asyncio.sleep(0.3)
+    ha.switch("mute", True)
+    await ends("muted while waiting")
+    ha.switch("mute", False)
+
+    await answer(1)
+    await asyncio.sleep(0.3)
+    ha.wake()
+    await ha.until("start", 2)
+    await asyncio.sleep(1.2)
+    check("Keep listening, wake word while waiting: one question", ha.count("start") == 2 and ha.count("LISTENSOUND") == 0, ha.trace)
+    await ha.speak(start=False, starts=2)
+    ha.switch("Keep listening", False)
+    await asyncio.sleep(0.1)
+    await ha.status("finished")
+    await ha.rest()
+    await asyncio.sleep(1.2)
+    check("Keep listening off: no listening", ha.count("start") == 2, ha.trace)
+
+    await ha.speak()
+    ha.switch("Keep listening", True)
+    await asyncio.sleep(0.1)
+    await ha.status("finished")
+    await asyncio.sleep(0.3)
+    task = ha.announce(chime="")
+    await ha.until("tts")
+    await ha.status("playing")
+    await asyncio.sleep(1.2)
+    check("Keep listening, announcement while waiting: replaces it", ha.count("start") == 0 and ha.leds()[-1] == REPLY, ha.trace)
+    await ha.status("finished")
+    await asyncio.wait_for(task, 2)
+    await ha.rest()
+
+
+asyncio.run(asyncio.wait_for(main(), 300))
 raise SystemExit(bool(failed))

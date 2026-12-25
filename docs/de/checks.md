@@ -802,3 +802,23 @@ Gerätetest mit der noch unveröffentlichten Firmware (`firmware/audio.md`, „I
 Bei 11 der 13 Fragen, die ab dem Wake Word verstanden wurden (letzte zwei Fassungen), stand ein falsches Wort davor („Was?“, „Service.“). Das Sprachmodell überging es oder erwähnte es. Ein lokaler Befehl von HA wird dann vielleicht nicht erkannt, nicht geprüft.
 
 **Nicht am Gerät geprüft:** eine echte Stimme, „Okay Nabu“, andere Player, ein lauter Player, Ansagen, der ausgeschaltete Schalter. Die letzten beiden deckt die Dialogprobe ab.
+
+## Einfach weiterreden (2026-12-25)
+Gerätetest mit der noch unveröffentlichten Firmware (`firmware/audio.md`, „Einfach weiterreden“) und ESPHome 2026.12.2, HA 2026.12.3, Integration 0.12.1, Ausgabe-Player Sonos „C Büro 2“. Alles über den Lautsprecher eines Macs gesprochen. Nachweis ist das Protokoll des Geräts über USB, nicht das Gehör. Die Zeiten zählen ab dem Ende der Antwort, wie VoicePort es meldet (`finished`).
+
+| Fall | Ergebnis |
+| --- | --- |
+| Frage ohne Aktivierungswort, 0,6 bis 0,8 s nach der Antwort | OK: wörtlich verstanden |
+| Frage 0,05 s nach der Antwort | Beantwortet, aber aus „Mont Blanc“ wurde „Mörbler“ |
+| „Und morgen?“ nach einer Frage zum Wetter | OK: mit dem Zusammenhang verstanden |
+| Fünf Fragen hintereinander ohne Aktivierungswort | OK: alle verstanden, danach hört das Gerät wie vorgesehen nicht mehr zu |
+| Niemand spricht | OK: endet nach etwa 5,8 s, HA startet nichts |
+| Kurzes Geräusch | OK: startet nichts, eine Frage 2 s später wird verstanden. Eine frühere Fassung hörte nach dem Geräusch nicht mehr zu |
+| Aktivierungswort, während das Gerät wartet | OK: eine normale Frage |
+| Laufende Musik | OK: Frage verstanden, die Musik selbst startete nichts |
+| Endgültige Firmware: Frage ohne Aktivierungswort, Stille | OK |
+| Endgültige Firmware: ins Wort fallen, „Stop“ | OK: nächste Frage beantwortet (davor ein falsches Wort, „Service.“), „Stop“ beendet nur die Antwort |
+
+Eine Frage mit Aktivierungswort scheiterte mit `stt-stream-failed` von HA, bevor das Gerät weiter zuhörte. Ursache offen, nicht wieder aufgetreten.
+
+**Nicht am Gerät geprüft:** eine echte Stimme, ein Fernseher oder andere Menschen, die im Raum reden (leise Sprache vom Mac wurde übergangen, kam am Mikrofon aber kaum an), Ansagen, der ausgeschaltete Schalter, ein stummgeschaltetes Mikrofon, ein klingelnder Timer. Die letzten vier deckt die Dialogprobe ab, ohne Ton.

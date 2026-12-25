@@ -17,7 +17,7 @@ Seit Karte 40 ist die Basis die Vorabversion 26.12.0 (Entscheidung von Daniel, 2
 
 ## Lizenz
 - Code: [ESPHome-Lizenz](https://github.com/esphome/home-assistant-voice-pe/blob/26.12.0/LICENSE). C++ und Laufzeitcode (`.c`, `.cpp`, `.h`, `.hpp`, `.tcc`, `.ino`) unter GPLv3, Python und alles Übrige unter MIT.
-- Töne in `sounds/`: [CC BY 4.0](https://github.com/esphome/home-assistant-voice-pe/blob/26.12.0/sounds/LICENSE.md), © 2024 Clayton Charles Tapp. Namensnennung nötig.
+- Töne in `sounds/`: [CC BY 4.0](https://github.com/esphome/home-assistant-voice-pe/blob/26.12.0/sounds/LICENSE.md), © 2024 Clayton Charles Tapp. Namensnennung nötig. Nicht `sounds/listening.flac` in diesem Projekt, das ist unser eigener (MIT).
 - VoicePort selbst steht unter der [MIT-Lizenz](../../../LICENSE). Sie ist mit GPLv3 und MIT verträglich. Dieses Projekt enthält keinen Code der Basis, sondern lädt ihn beim Bauen.
 - Fertige Firmware ist mit dem ESPHome-Laufzeitcode verbunden. Wer sie weitergibt, muss die Pflichten der GPLv3 einhalten (Quellcode anbieten) und die Töne nennen. Wie VoicePort das macht: „Veröffentlichtes Abbild“.
 - XMOS-Firmware 1.3.1, Teil des Abbilds: [XMOS Public Licence 1](../../../firmware/licenses/XMOS.rst). Der Lizenztext muss jeder Kopie beiliegen.

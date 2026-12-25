@@ -37,7 +37,7 @@ Derived from the source code, for cards 06 and 23. All points are solved: 1, 3 a
 | Event | LED | Satellite in HA | Afterwards |
 | --- | --- | --- | --- |
 | Response handed over, waiting or playing | responding | responding | Stop word only from `playing` |
-| `finished` | idle | idle | if the agent asks a follow-up question, the device listens without a wake word, same conversation ID, same wake word (so same pipeline), LED without idle in between |
+| `finished` | idle | idle | if the agent asks a follow-up question, the device listens without a wake word, same conversation ID, same wake word (so same pipeline), LED without idle in between. Otherwise "Keep listening" |
 | Button or stop word | idle immediately | idle immediately | `voiceport_stop`, no follow-up question |
 | Wake word | idle for a moment, then waiting for the question | idle, then listening | `voiceport_stop`, then the device listens: "Interrupting". With the switch **Ask while speaking** off, the wake word only ends the response, as in the original |
 | `stopped` from the player | idle | idle | no follow-up question |
@@ -49,11 +49,11 @@ Derived from the source code, for cards 06 and 23. All points are solved: 1, 3 a
 - **Time limit of ESPHome:** `tts_playback_start_timeout` is 110 s, above the sum of the VoicePort limits until the start (105 s). After an error from HA or a lost connection, ESPHome does not clear the limit, and it would abort a later dialog. `abandon` takes care of this.
 - **Speech on the device:** If nobody else has the response, `vp_speak_local` plays it as an announcement on the internal player ([fast_path.md](https://github.com/ringind/voiceport/blob/main/docs/fast_path.md)). It gets a new ID that HA does not know, so a late status has no effect. LED, stop word, stop and follow-up question work as with an external player.
 - **Preparation and thinking sound:** `on_stt_end` starts both. The thinking sound is the sound of the button of the base, 1 s after the question, unless the switch is off.
-- **Check with ESPHome updates:** dialog.h accesses `state_`, `desired_state_`, `set_state_after_mic_stop_`, `continue_conversation_`, `run_active_`, `media_player_response_state_` and `detection_`. `VoiceAssistant` is `final` since 2026.12, so this is done through explicit template instantiation instead of a derived class. If they are missing, the build fails. If only their sequence changes, this only shows in the dialog probe.
+- **Check with ESPHome updates:** dialog.h accesses `state_`, `desired_state_`, `set_state_after_mic_stop_`, `continue_conversation_`, `run_active_`, `media_player_response_state_`, `start_with_detection_`, `wake_word_audio_buffer_duration_`, `clear_wake_word_verdict_` and `detection_`. `VoiceAssistant` is `final` since 2026.12, so this is done through explicit template instantiation instead of a derived class. If they are missing, the build fails. If only their sequence changes, this only shows in the dialog probe.
 - **Follow-up question:** The microphone only opens after `finished`, so after the player has been restored. If music is playing there again, the device hears it too.
 - **On the device (36, old version):** The follow-up question works, the gap is measured in docs/checks.md, "Device test". Not specifically checked: whether the voice from the external speaker triggers the stop word or wake word (the device does not know this signal and cannot cancel it out). The version from card 41 has not been checked on the device with speech yet.
 
-Evidence: dialog probe on the computer with the real `voice_assistant.cpp` and the real dialog.yaml, without errors (most recently 2026-12-25 with "Interrupting", 100 checks). Simulated are the microphone, audio buffer, stop word model and the automations taken from the base. In the folder `firmware/probe/` (preferably in a copy of `firmware/` outside the project):
+Evidence: dialog probe on the computer with the real `voice_assistant.cpp` and the real dialog.yaml, without errors (most recently 2026-12-25 with "Keep listening" and ESPHome 2026.12.2, 116 checks). Simulated are the microphone, audio buffer, stop word model and the automations taken from the base. In the folder `firmware/probe/` (preferably in a copy of `firmware/` outside the project):
 
 ```sh
 uvx --python 3.13 --from esphome==2026.12.2 python prepare.py
@@ -74,6 +74,19 @@ kill $!
 - **Limits:** If the player is about as loud at the Voice PE as you are, the device cannot tell the two apart. If it takes a quiet question for a pause, the first words are missing. If HA rejects the wake word, the response has already ended and the question is lost.
 - **Agent still writing:** The device waits for the end of the old run in HA, at most 2.5 s. Otherwise its `RUN_END` would end the new question.
 - **Limit of the dialog probe:** It has neither an audio buffer nor levels, so it only checks the way without the audio. The rest is checked on the device: docs/checks.md, "Interrupting".
+
+## Keep listening (2026-12-25)
+After a response, "And tomorrow?" needs no wake word. Switch **Keep listening**, on by default. `vp_release_satellite` starts `vp_continue`, `Continuation` in dialog.h decides.
+- **Only after a response that was heard:** not after a stop, an error, an announcement, with a muted microphone or a ringing timer. If the agent asks a question itself, ESPHome listens as before.
+- **The device waits by itself, HA only starts when somebody speaks.** So HA does not lower the music after every response, no speech recognition runs on silence, and nothing is sent. The satellite is idle in HA during the wait, only the LED shows it.
+- **Who counts:** `Interruption` measures the level in steps of 100 ms. Somebody speaks if it is about as loud as the wake word (at most 12 dB below) and at least 3 dB louder than the room before the wake word. The decision comes 1.2 s after the first loud step, three steps have to be loud. A short noise is therefore not enough, and a wake word is detected before that and starts its own run.
+- **Nothing is lost:** The run starts with the audio buffer from 0.3 s before the first loud step, up to 2.4 s. It uses the way of the wake word audio, but without the ID of a wake word, so HA does not look for one. ESPHome would wait for a verdict and abort after 5 s, `Continuation::started` clears that.
+- **The end of the response must not count as a question:** VoicePort reports `finished` about 1.4 s after Sonos has become silent. A question in this gap counts too, but only after a pause of 0.3 s and 6 dB louder than the response. That applies until 0.5 s after the report.
+- **Soft sound** ([sounds/make.py](sounds/make.py)) as soon as it is quiet, at the latest 0.5 s after the report. It does not count as loud. Off if "Wake sound" is off.
+- **No endless loop:** At most five questions in a row without a wake word (`MAX_ROUNDS`). Silence or the wake word start a new count.
+- **If HA does not request the audio around the wake word:** There is no buffer. The device then starts the run right after the sound and ends it if HA hears no speech for 5 s.
+- **Limits:** A television that is as loud at the Voice PE as you are is taken for a question. If you speak much more quietly than the wake word, the device does not react. If the response was started with the button, there is no wake word to compare with, everything 10 dB above the silence then counts.
+- **Limit of the dialog probe:** as above, it only checks the way without the audio. On the device: docs/checks.md, "Keep listening".
 
 ## Early start (card 40, 2026-12-19)
 HA only sends `INTENT_PROGRESS` if the response gets longer than 60 characters and the TTS can stream. The URL from `RUN_START` then already delivers audio while the agent is still writing. `on_intent_progress` hands it over immediately, and `on_tts_end` then does not hand it over again.

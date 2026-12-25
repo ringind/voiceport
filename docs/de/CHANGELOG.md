@@ -4,6 +4,7 @@ Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen 
 ## Unveröffentlicht
 Firmware: für alles neu flashen.
 - **Ins Wort fallen:** Sag während einer Antwort das Aktivierungswort und gleich deine nächste Frage. Die Antwort endet und die Frage gilt, ohne das Aktivierungswort noch einmal zu sagen. Ab Werk an, Schalter „Ask while speaking“. [Wie das geht](firmware/audio.md#ins-wort-fallen-2026-12-25)
+- **Einfach weiterreden:** Nach jeder Antwort hört der Voice PE noch ein paar Sekunden zu, mit leisem Ton. Die nächste Frage braucht kein Aktivierungswort. Ab Werk an, Schalter „Keep listening“. [Wie das geht](firmware/audio.md#einfach-weiterreden-2026-12-25)
 - **„Thinking sound“ ist ab Werk an.** Die neue Firmware schaltet ihn einmal ein, auch auf Geräten, auf denen er schon aus ist. Schaltest du ihn danach aus, bleibt er aus.
 - Gebaut mit ESPHome 2026.12.2 statt 2026.12.1, das nur Fehler behebt.
 

@@ -53,7 +53,7 @@ esphome:
     name: Nabu Casa.Home Assistant Voice PE
     version: ${voiceport_version}
 
-# The level shows whether somebody goes on speaking after interrupting a response (audio.md, "Interrupting").
+# The level shows whether somebody goes on speaking (audio.md, "Interrupting" and "Keep listening").
 microphone:
   - id: !extend i2s_mics
     on_data:
@@ -142,12 +142,28 @@ script:
                 id: play_sound
                 priority: true
                 sound_file: "wake_word_triggered_sound"
+  # The device is listening for the next question
+  - id: vp_listen_sound
+    then:
+      - if:
+          condition:
+            switch.is_on: wake_sound
+          then:
+            - script.execute:
+                id: play_sound
+                priority: false
+                sound_file: "vp_listening_sound"
   - id: vp_stop_word_on
     then:
       - micro_wake_word.enable_model: stop
   - id: vp_stop_word_off
     then:
       - micro_wake_word.disable_model: stop
+
+# Own soft sound, made with sounds/make.py
+audio_file:
+  - id: vp_listening_sound
+    file: sounds/listening.flac
 
 # The player stays for sounds, timers and music. The announcement format determines the format in which HA
 # generates the response: Sonos only accepts MP3 and WAV. Built-in sounds keep their own format.

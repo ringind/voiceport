@@ -6,6 +6,7 @@ substitutions:
   vp_accept_v2_ms: "600"
   vp_lease_ms: "1000"
   vp_think_ms: "300"
+  vp_keep_ms: "1000"
   vp_start_ms: "2000"
   vp_play_ms: "3000"
   voice_assist_idle_phase_id: '1'
@@ -142,6 +143,9 @@ script:
   - id: vp_wake_sound
     then:
       - lambda: ESP_LOGI("probe", "WAKESOUND");
+  - id: vp_listen_sound
+    then:
+      - lambda: ESP_LOGI("probe", "LISTENSOUND");
   # Wake word, stop word and button have the same order in the base.
   - id: wake_or_press
     then:
