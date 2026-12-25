@@ -1,3 +1,5 @@
 # Test package from HA Core. Version always equal to the HA version (brings homeassistant==<version> with it).
 pytest-homeassistant==2026.12.2
 pytest-cov
+# Recognizes the sentences in pardon.py. Same version as in package_constraints.txt of HA.
+hassil==3.13.1

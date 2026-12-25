@@ -1,6 +1,14 @@
 # Changelog
 The integration and the firmware share the same version. Details are in the respective [release](https://github.com/ringind/voiceport/releases). [Deutsch](docs/de/CHANGELOG.md)
 
+## 0.13.0 (pre-release, 2026-12-25)
+Firmware: flash again to get everything. "Interrupting" and "Keep listening" have been tested on the device with a computer voice, "Pardon?" only on a computer.
+- **Interrupting:** Say the wake word during a response and go on with your next question. The response ends and the question counts, without saying the wake word again. On by default, switch "Ask while speaking". [How it works](firmware/audio.md#interrupting-2026-12-25)
+- **Keep listening:** After every response the Voice PE listens for a few more seconds, with a soft sound. The next question needs no wake word. On by default, switch "Keep listening". [How it works](firmware/audio.md#keep-listening-2026-12-25)
+- **"Pardon?" and "shorter, please":** VoicePort says the last response again, a little louder, or only its core. In English and German, only needs the integration. On by default, option **Repeat after "Pardon?"**. [How it works](docs/checks.md#pardon-n8-2026-12-25)
+- **"Thinking sound" is on by default.** The new firmware turns it on once, also on devices that already have it off. If you turn it off afterwards, it stays off.
+- Built with ESPHome 2026.12.2 instead of 2026.12.1, which only contains fixes.
+
 ## 0.12.2 (2026-12-25)
 Firmware: flash again if you come from 0.11.2 or older, not after 0.12.0. Contains everything from the pre-releases 0.12.0 and 0.12.1, the functions are unchanged. Tested on the device with Sonos, directly and through Music Assistant. Not tested on the device: the old volume after a crash of Home Assistant.
 - **Leave "Let Sonos start before the response" off:** In the test the response did not start noticeably sooner, and one of three responses came twice. The option is off by default. [Results](docs/checks.md#device-test-of-0121-2026-12-25)

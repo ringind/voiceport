@@ -29,6 +29,8 @@ FIRMWARE_FILES = (
     "firmware/components/voiceport_relay/relay.h",
     "firmware/secrets.example.yaml",
     "firmware/licenses/XMOS.rst",
+    "firmware/sounds/listening.flac",
+    "firmware/sounds/make.py",
     "firmware/README.md",
     "firmware/audio.md",
     "docs/protocol.md",

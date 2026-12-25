@@ -784,3 +784,52 @@ HA 2026.12.3, integration 0.12.1, firmware 0.12.0, one Voice PE. Output player S
 | **Let Sonos start before the response** | **Failed, heard:** first syllable complete, but not noticeably sooner. One of three responses came twice: a second round started 0.07 s after the first had ended, without a wake word. Cause open, not examined (Daniel) |
 
 **Not done:** restarting HA while the music is lowered (Daniel: not important) and measuring the time to the first word, five times each.
+
+## Interrupting (2026-12-25)
+Device test with the unreleased firmware (`firmware/audio.md`, "Interrupting"), HA 2026.12.3, integration 0.12.1, output player Sonos "C Büro 2". Everything spoken through the speaker of a Mac, "Hey Jarvis" and the question in one recording. Evidence is the log of the device through USB, not checked by ear. Interrupted about 5 s into a long response.
+
+| Case | Result |
+| --- | --- |
+| First version: sent everything since the wake word at once | **Failed:** 0 of 4 questions understood. Also without any question, HA took the end of the response for one ("Mach es.", "Ist."). Levels: response -88 to -76 dB, wake word up to -57 dB, rest of the response -82 to -74 dB, silent after 0.5 s |
+| With the level, limit 10 dB | 11 of 12 answered. Once HA rejected the wake word |
+| Final version, limit 12 dB, question at once | 5 of 5 understood completely, 1 more without its first words, but answered |
+| Final version, pause of 0.6 and 1 s | 2 of 2 |
+| Final version while music plays | 3 of 3, afterwards music at the old volume of 11% |
+| "Stop" | Only ends the response, no listening |
+| Thinking sound | On after flashing, although "off" was saved |
+| Settings | Wake words, sensitivity and speech volume unchanged after flashing |
+
+In 11 of the 13 questions understood from the wake word on (last two versions), a wrong word came first ("Was?", "Service."). The language model ignored it or mentioned it. A local command of HA may not be recognized then, not tested.
+
+**Not tested on the device:** a real voice, "Okay Nabu", other players, a loud player, announcements, the switch turned off. The dialog probe covers the last two.
+
+## Keep listening (2026-12-25)
+Device test with the unreleased firmware (`firmware/audio.md`, "Keep listening") and ESPHome 2026.12.2, HA 2026.12.3, integration 0.12.1, output player Sonos "C Büro 2". Everything spoken through the speaker of a Mac. Evidence is the log of the device through USB, not checked by ear. The times count from the end of the response as VoicePort reports it (`finished`).
+
+| Case | Result |
+| --- | --- |
+| Question without a wake word, 0.6 to 0.8 s after the response | OK: understood word for word |
+| Question 0.05 s after the response | Answered, but "Mont Blanc" was recognized as "Mörbler" |
+| "And tomorrow?" after a question about the weather | OK: understood with the context |
+| Five questions in a row without a wake word | OK: all understood, then the device stops listening as intended |
+| Nobody speaks | OK: ends after about 5.8 s, HA starts nothing |
+| Short noise | OK: starts nothing, a question 2 s later is understood. An earlier version stopped listening after the noise |
+| Wake word while the device waits | OK: one normal question |
+| Music playing | OK: question understood, the music itself started nothing |
+| Final firmware: question without a wake word, silence | OK |
+| Final firmware: interrupting, "Stop" | OK: next question answered (with a wrong word first, "Service."), "Stop" only ends the response |
+
+One question with a wake word failed with `stt-stream-failed` from HA, before the device kept listening. Cause open, not seen again.
+
+**Not tested on the device:** a real voice, a television or other people talking in the room (quiet speech from the Mac was ignored, but hardly reached the microphone), announcements, the switch turned off, a muted microphone, a ringing timer. The dialog probe covers the last four, without audio.
+
+## Pardon? (N8, 2026-12-25)
+`pardon.py`, option `pardon`, on by default (Daniel). Checked in the source of HA 2026.12.2.
+
+- **A sentence trigger instead of an announcement:** Sentence triggers come before the assistant in every pipeline, and their text becomes the response of the same run. So the voice, stop, LED and "Keep listening" work as always, and no address can expire. An action `voiceport.repeat` with `assist_satellite.announce` would have needed all of that again.
+- **Only registered while needed:** A trigger applies to all devices and cannot pass a question on. VoicePort therefore only registers its sentences while its own Voice PE listens or thinks and there is something to repeat. Otherwise the assistant gets them as before. If another device asks at that moment, it only gets the confirmation of HA, never the text.
+- **Text:** From the debug events of the run, as for the response rules. HA adds to the same list, so the text of a streamed response is complete later. Forgotten after 10 minutes and after an announcement, whose text is unknown.
+- **Louder:** A quarter more than the speech volume, at least 5 points, only for this response. Without a speech volume, from the volume of the player. If the player cannot do that, as loud as before.
+- **Shorter:** The agent of the pipeline gets the text in a conversation of its own, at most 10 s. For responses of HA itself, an error or an agent without a language model, the first sentence counts. Up to 60 characters stay as they are.
+- **Not covered:** If a language model has asked something, HA sends the next question only to it, without triggers (`_intent_agent_only`). It then repeats its question itself.
+- **Evidence:** `tests/test_pardon.py`, with the sentences checked by `hassil`, the parser of HA.

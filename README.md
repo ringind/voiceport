@@ -19,20 +19,23 @@ Your Voice PE listens. The Home Assistant media player of your choice answers.
 - **Open and traceable:** pinned versions, automated tests for every change, and a [checklist](docs/checks.md) with the evidence for every decision. What has not been tested is stated as such.
 - **Made for working with a coding assistant:** small cards, saved progress and fixed rules, see [Development](#development).
 
-> **Development status:** Version 0.12, not yet a stable 1.0. The firmware is based on a pre-release of the original firmware (26.12.0). Tested with one Voice PE and one Sonos speaker, directly and through Music Assistant, not with other players. What is new in 0.12 has been tested on the device, except for the old volume after a crash of Home Assistant. The way back to the original firmware with the official installer worked on the device. VoicePort is not a project of Home Assistant or Nabu Casa.
+> **Development status:** Version 0.13, not yet a stable 1.0. The firmware is based on a pre-release of the original firmware (26.12.0). Tested with one Voice PE and one Sonos speaker, directly and through Music Assistant, not with other players. What is new in 0.13 has been tested on the device with a computer voice, except for "Pardon?" and "shorter, please". The old volume after a crash of Home Assistant has not been tested there either. The way back to the original firmware with the official installer worked on the device. VoicePort is not a project of Home Assistant or Nabu Casa.
 
 [Changes to the Voice PE](#what-changes-on-the-voice-pe) · [Players](#which-players-work) · [Spoken, a sound or silent](#spoken-a-sound-or-silent) · [Limits](#limits) · [Installation](#installation) · [Q&A](#questions-and-answers) · [Alternatives](#alternatives) · [Updating](#updating) · [Permissions and privacy](#permissions-and-privacy) · [Troubleshooting](#troubleshooting) · [Original firmware](#back-to-the-original-firmware) · [Uninstalling](#uninstalling)
 
 ## What changes on the Voice PE
 - The selected player plays the responses. The Voice PE only speaks itself if the player fails. Sounds, timers and music on the Voice PE stay.
-- The button, the wake word or "Stop" end the response. If the assistant asks a follow-up question, the Voice PE then listens without a wake word.
+- The button or "Stop" end the response. If the assistant asks a follow-up question, the Voice PE then listens without a wake word.
+- **Interrupting:** Say the wake word during a response and go on with your next question: "Okay Nabu, and tomorrow?" The response ends and the question counts. If you pause after the wake word, it waits for about half a second until the speaker is silent and then listens. If the speaker is very loud at the Voice PE, the question can be misunderstood. The switch **Ask while speaking** on the device page turns this off, the wake word then only ends the response.
+- **Keep listening:** After a response, the Voice PE listens for about five more seconds. A soft sound and the light show it. "And at the weekend?" then needs no wake word. If nobody speaks, it ends silently. Only somebody who is about as loud as the wake word was counts, so that the TV or a conversation further away is usually ignored. After five questions in a row without a wake word, you have to say it again. The switch **Keep listening** on the device page turns this off, and turning off **Wake sound** removes the soft sound.
+- **"Pardon?" and "shorter, please":** "Pardon?" says the last response again, a little louder. "Shorter, please" only says its core. Right after the response this needs no wake word. Also "What did you say?", "Say that again" or "Summarize that", and the same in German. Your speech volume stays as it is. You can turn this off in the options with **Repeat after "Pardon?"**.
 - **Announcements and conversations from Home Assistant** (`assist_satellite.announce`, `assist_satellite.start_conversation`, `assist_satellite.ask_question`) are also played by the selected player. The Voice PE itself plays the chime before them, at its own volume. `preannounce: false` turns it off. After the announcement of a conversation, the Voice PE listens without a wake word.
 - **Wake words:** As with the original firmware, you select up to two in Home Assistant on the Voice PE, in the fields "Wake word" and "Wake word 2". The second one starts "Assistant 2", and "No wake word" turns a field off.
 - Long responses start while the assistant is still writing, as with the original.
 - **Wake word and question without a pause:** Works if "Next-generation voice" is on in Home Assistant ([step 5](#5-select-wake-words-and-test-the-response)). There is then no wake sound, and only the light shows that the Voice PE is listening.
 - VoicePort lowers playing music to 30% of its volume while the Voice PE listens, so that it understands you better. The old volume is back before the response. You can turn this off in the options.
 - **The TV gets quieter too, if you like:** Under **Also lower these players during a question** you select further players. They get quieter as soon as the Voice PE listens, and their old volume returns when the response has ended. If you change their volume by voice, for example "TV louder", that starts from their old volume.
-- **Thinking sound:** Turn on the switch **Thinking sound** on the device page, and the Voice PE plays a short sound if the response takes longer than a second. It is off by default.
+- **Thinking sound:** The Voice PE plays a short sound if the response takes longer than a second. You can turn it off on the device page with the switch **Thinking sound**.
 - **"Quieter" while music plays** applies to the volume you had before you spoke, not to the lowered one.
 - **Several Voice PEs, one player:** If the same announcement goes to several Voice PEs with the same player within 5 seconds, it is heard once. It also ends on all of them if you stop it.
 - **If the player fails,** the Voice PE speaks the response itself, see [Limits](#limits). You can turn this off in the options with **Voice PE speaks if the player fails**. Then the response is skipped, and the LED ring lights up red for about 1 second.
@@ -158,6 +161,7 @@ actions:
 | **Let Sonos lower the music itself** | An experiment, off by default and not tested on a real speaker. Instead of changing the volume, VoicePort plays up to 15 seconds of silence as an announcement. Needs the button "Cancel announcement", otherwise the volume is changed as usual. |
 | **Let Sonos start before the response** | An experiment, off by default and not recommended: in the device test with Sonos the response did not start noticeably sooner, and one of three responses came twice. The speaker plays silence while the assistant is thinking. The music stays quieter during that time. Needs the button "Cancel announcement" and has no effect together with **Let Sonos lower the music itself**. [Details](docs/fast_path.md) |
 | **Sound or silence instead of a response** | VoicePort reads what the assistant did from internal debug data of Home Assistant. If an update changes it, every response is spoken. |
+| **Repeat after "Pardon?"** | Only the last response, for 10 minutes, and no announcements. If a language model has just asked you something, "Pardon?" goes to the model, which then answers itself, at the normal volume. If the Voice PE speaks because the player fails, it is not louder. If another device asks the same during your question, Home Assistant only confirms it there. |
 | **Announcements and conversations** | Tested on the device (with Sonos): text announcements with and without a chime, also while music plays, and a conversation with an answer. Your own audio files (`media_id`) have only been tested on a computer. |
 | **`ask_question`** | If the question does not come about (stop, player error or muted microphone), the Voice PE does not listen and the action keeps waiting. Set a time limit in automations. |
 | **Wake words** | Two at the same time have been tested on the device, but not "No wake word" in the second field or whether the second word really starts "Assistant 2". VoicePort uses an internal function of Home Assistant for this. If an update changes it, the words selected last stay active until VoicePort is adapted. |
@@ -244,14 +248,14 @@ Only needed if you want to change the firmware or do not want to use the finishe
 2. Check and build. This does not change the device yet.
 
    ```sh
-   uvx --python 3.13 --from esphome==2026.12.1 esphome config voiceport.yaml
-   uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.yaml
+   uvx --python 3.13 --from esphome==2026.12.2 esphome config voiceport.yaml
+   uvx --python 3.13 --from esphome==2026.12.2 esphome compile voiceport.yaml
    ```
 
 3. Connect the Voice PE by USB and flash it. If there are several ports, it asks for the right one. Do not unplug the cable until it is done.
 
    ```sh
-   uvx --python 3.13 --from esphome==2026.12.1 esphome upload voiceport.yaml --device SERIAL
+   uvx --python 3.13 --from esphome==2026.12.2 esphome upload voiceport.yaml --device SERIAL
    ```
 
 `secrets.yaml`, the `.esphome/` folder and firmware you built yourself contain your Wi-Fi password. Do not share them.
@@ -317,6 +321,7 @@ The [changelog](CHANGELOG.md) and the respective [release](https://github.com/ri
 - **In Home Assistant:** Only administrators can set it up. Like every custom integration, VoicePort runs with full access inside Home Assistant. It only controls the players you select, their Sonos button for canceling the status action of the Voice PE and its own player if yours fails. It only enables that button after you confirm the repair message.
 - **On the Voice PE:** The ESPHome option that allows a device to perform Home Assistant actions is not needed and can stay off.
 - **On the network:** The player loads the response directly from Home Assistant. VoicePort does not use a cloud service of its own.
+- **"Pardon?":** VoicePort keeps the last response in memory only, not in a log, a state or the diagnostics. For "shorter, please", the language model of your assistant gets a longer response that did not come from Home Assistant itself once more.
 - **Sounds:** The confirmation, error and test sound can be fetched from Home Assistant without logging in, because the player has to load them. Other files in the folder are not served.
 - **Address for the player:** The player gets a response through an address of VoicePort with a random name. It works without logging in, only for this response, and is withdrawn if the player does not use it.
 - **Response addresses:** The address (URL) of a response contains an access token. Anyone who knows it can fetch the response without logging in until it expires after a few minutes. VoicePort does not log it. However, Home Assistant stores it in the recorder database and logs it at log level DEBUG, as does the device log of the Voice PE. So check logs before sharing them.

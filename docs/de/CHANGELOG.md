@@ -1,6 +1,14 @@
 # Änderungsverlauf
 Integration und Firmware haben dieselbe Version. Details stehen beim jeweiligen [Release](https://github.com/ringind/voiceport/releases). Maßgeblich ist die [englische Fassung](../../CHANGELOG.md).
 
+## 0.13.0 (Vorabversion, 2026-12-25)
+Firmware: für alles neu flashen. „Ins Wort fallen“ und „Einfach weiterreden“ sind am Gerät mit einer Computerstimme geprüft, „Wie bitte?“ nur am Rechner.
+- **Ins Wort fallen:** Sag während einer Antwort das Aktivierungswort und gleich deine nächste Frage. Die Antwort endet und die Frage gilt, ohne das Aktivierungswort noch einmal zu sagen. Ab Werk an, Schalter „Ask while speaking“. [Wie das geht](firmware/audio.md#ins-wort-fallen-2026-12-25)
+- **Einfach weiterreden:** Nach jeder Antwort hört der Voice PE noch ein paar Sekunden zu, mit leisem Ton. Die nächste Frage braucht kein Aktivierungswort. Ab Werk an, Schalter „Keep listening“. [Wie das geht](firmware/audio.md#einfach-weiterreden-2026-12-25)
+- **„Wie bitte?“ und „kürzer bitte“:** VoicePort sagt die letzte Antwort noch einmal, etwas lauter, oder nur ihren Kern. Auf Deutsch und Englisch, braucht nur die Integration. Ab Werk an, Option **Nach „Wie bitte?“ wiederholen**. [Wie das geht](checks.md#wie-bitte-n8-2026-12-25)
+- **„Thinking sound“ ist ab Werk an.** Die neue Firmware schaltet ihn einmal ein, auch auf Geräten, auf denen er schon aus ist. Schaltest du ihn danach aus, bleibt er aus.
+- Gebaut mit ESPHome 2026.12.2 statt 2026.12.1, das nur Fehler behebt.
+
 ## 0.12.2 (2026-12-25)
 Firmware: neu flashen, wenn du von 0.11.2 oder älter kommst, nach 0.12.0 nicht. Enthält alles aus den Vorabversionen 0.12.0 und 0.12.1, die Funktionen sind unverändert. Am Gerät mit Sonos geprüft, direkt und über Music Assistant. Nicht am Gerät geprüft: die alte Lautstärke nach einem Absturz von Home Assistant.
 - **„Sonos schon vor der Antwort starten“ ausgeschaltet lassen:** Im Test begann die Antwort nicht spürbar früher, und eine von drei Antworten kam zweimal. Die Option ist ab Werk aus. [Ergebnisse](checks.md#gerätetest-von-0121-2026-12-25)

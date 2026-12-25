@@ -49,6 +49,7 @@ One config entry per Voice PE, identified by its MAC address. The player, the sp
 | Listening | `ducking.py` | Lowers the output player and further selected players while the Voice PE listens |
 | Volume commands | `volume_command.py` | Applies "quieter" and similar commands to the old volume if they met the lowered one |
 | Response rules | `rules.py`, `sounds.py` | Decides whether a response is spoken, replaced by a sound or left out, and serves the sounds |
+| "Pardon?" | `pardon.py` | Remembers the last response and answers "Pardon?" and "shorter, please" through sentence triggers of HA |
 | Several devices | `repeats.py`, `speaker.py` | Plays the same announcement to several Voice PEs with one player once, recognizes a speaker with two entities |
 | Automations | `services.py` | Action `voiceport.stop` |
 | Setup help | `output_check.py` | Plays a test sound like a response and gives the reason if it fails |
@@ -225,7 +226,7 @@ The limits for users are in the [README](README.md#limits). These matter for dev
 - **ESPHome internals:** `dialog.h` accesses protected fields of `voice_assistant`. If one is missing, the build fails. If only their behavior changes, only the dialog probe shows it. CI runs it on every change to the firmware, so also with an ESPHome update.
 - **Pre-release base:** The firmware is based on 26.12.0 of the original, a pre-release. The stop word model and some Python packages are not pinned.
 - **HA internals:** `wake_words.py` uses a private method of the ESPHome integration, but only for firmware that does not report announcements.
-- **More HA internals:** `rules.py` reads the debug runs of `assist_pipeline`, `volume_command.py` the chat log of `conversation`. Both only read. If they change, every response is spoken and commands are no longer repeated.
+- **More HA internals:** `rules.py` reads the debug runs of `assist_pipeline`, `volume_command.py` the chat log of `conversation`. Both only read. If they change, every response is spoken and commands are no longer repeated. `pardon.py` registers sentences in the agent manager of `conversation`, but only while its Voice PE listens. If that changes, the assistant gets "Pardon?".
 - **End on Sonos:** It is calculated, not reported. If the length is unknown, the player stays reserved for 300 s.
 - **Unknown length on other players:** A stop on the player then looks like a normal end.
 - **Time limits in the worst case:** Only with older firmware, without reports every 5 s: the device waits 90 s for the start. Queue (60 s), returning to the old volume (10 s) and start (20 s) can together take longer. The device then gives up and the integration ends the response.

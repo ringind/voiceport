@@ -1,5 +1,5 @@
 # Protocol between the Voice PE and the integration
-As of 2026-12-23, version 2 (preparation, lease, speech on the device), before that card 06 of 2026-12-19. Based on [firmware/audio.md](../firmware/audio.md), ESPHome 2026.6.0, HA Core 2026.12.2. Since card 40 the firmware runs with ESPHome 2026.12.1, and the protocol probe has been repeated with it without errors.
+As of 2026-12-23, version 2 (preparation, lease, speech on the device), before that card 06 of 2026-12-19. Based on [firmware/audio.md](../firmware/audio.md), ESPHome 2026.6.0, HA Core 2026.12.2. Since card 40 the firmware runs with ESPHome 2026.12.2, and the protocol probe has been repeated with it without errors.
 
 ## Decision
 The device hands over, not HA. The forward path is an ESPHome event, the return channel an ESPHome action. Both use the existing encrypted API connection.
@@ -80,9 +80,9 @@ The URL contains a random access token and can be fetched without logging in. As
 Device side: [firmware/uebergabe.yaml](../firmware/uebergabe.yaml), included in `voiceport.yaml` since card 25. Firmware and probe use the same file. The behavior in the dialog (LED, stop word, follow-up questions) is in [audio.md](../firmware/audio.md), "Dialog", with its own probe. The probe runs as an ESPHome program directly on the computer, `check.py` plays the HA side through the real ESPHome API. The time limits are shortened for this. In the folder `firmware/probe/`:
 
 ```sh
-uvx --python 3.13 --from esphome==2026.12.1 esphome compile host.yaml
+uvx --python 3.13 --from esphome==2026.12.2 esphome compile host.yaml
 .esphome/build/vpprobe/.pioenvs/vpprobe/program &
-uvx --python 3.13 --from esphome==2026.12.1 python check.py
+uvx --python 3.13 --from esphome==2026.12.2 python check.py
 kill %1
 ```
 

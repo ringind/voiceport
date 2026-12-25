@@ -39,7 +39,8 @@ class Reply(StrEnum):
 def async_find_run(hass: HomeAssistant, url: str) -> list[Any] | None:
     """Return the events of the pipeline run that generates this response.
 
-    None for announcements, which have no run.
+    None for announcements, which have no run. Home Assistant adds the later events of
+    the run to the same list.
     """
     path = URL(url).path
     try:
@@ -49,7 +50,7 @@ def async_find_run(hass: HomeAssistant, url: str) -> list[Any] | None:
                     if event.type == "run-start":
                         output = event.data.get("tts_output")
                         if output and URL(output["url"]).path == path:
-                            return list(run.events)
+                            return run.events
                         break
     except (AttributeError, KeyError, TypeError, ValueError) as err:
         _LOGGER.debug("Pipeline runs not readable: %s", type(err).__name__)

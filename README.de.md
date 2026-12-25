@@ -19,20 +19,23 @@ Dein Voice PE hört zu. Der gewählte Home Assistant Mediaplayer antwortet.
 - **Offen und nachvollziehbar:** feste Versionen, automatische Tests bei jeder Änderung und eine [Prüfliste](docs/de/checks.md) mit dem Nachweis zu jeder Entscheidung. Was nicht geprüft ist, steht auch so da.
 - **Gemacht für die Arbeit mit einem Coding Assistant:** kleine Karten, gespeicherter Fortschritt und feste Regeln, siehe [Entwicklung](#entwicklung).
 
-> **Entwicklungsstand:** Version 0.12, noch keine stabile 1.0. Die Firmware baut auf einer Vorabversion der Original-Firmware auf (26.12.0). Geprüft mit einem Voice PE und einem Sonos-Lautsprecher, direkt und über Music Assistant, nicht mit anderen Playern. Was in 0.12 neu ist, wurde am Gerät geprüft, außer der alten Lautstärke nach einem Absturz von Home Assistant. Der Rückweg zur Original-Firmware mit dem offiziellen Installationsprogramm hat am Gerät geklappt. VoicePort ist kein Projekt von Home Assistant oder Nabu Casa.
+> **Entwicklungsstand:** Version 0.13, noch keine stabile 1.0. Die Firmware baut auf einer Vorabversion der Original-Firmware auf (26.12.0). Geprüft mit einem Voice PE und einem Sonos-Lautsprecher, direkt und über Music Assistant, nicht mit anderen Playern. Was in 0.13 neu ist, wurde am Gerät mit einer Computerstimme geprüft, außer „Wie bitte?“ und „kürzer bitte“. Auch die alte Lautstärke nach einem Absturz von Home Assistant ist dort nicht geprüft. Der Rückweg zur Original-Firmware mit dem offiziellen Installationsprogramm hat am Gerät geklappt. VoicePort ist kein Projekt von Home Assistant oder Nabu Casa.
 
 [Änderungen am Voice PE](#was-sich-am-voice-pe-ändert) · [Player](#welche-player-funktionieren) · [Gesprochen, Ton oder still](#gesprochen-ton-oder-still) · [Grenzen](#grenzen) · [Installation](#installation) · [Q&A](#fragen-und-antworten) · [Alternativen](#alternativen) · [Aktualisieren](#aktualisieren) · [Rechte und Datenschutz](#rechte-und-datenschutz) · [Probleme](#wenn-etwas-nicht-klappt) · [Original-Firmware](#zurück-zur-original-firmware) · [Deinstallation](#deinstallation)
 
 ## Was sich am Voice PE ändert
 - Antworten spielt der gewählte Player. Der Voice PE spricht nur noch selbst, wenn der Player ausfällt. Signaltöne, Timer und Musik auf dem Voice PE bleiben.
-- Taste, Wake Word oder „Stop“ beenden die Antwort. Stellt der Assistent eine Rückfrage, hört der Voice PE danach ohne Wake Word zu.
+- Taste oder „Stop“ beenden die Antwort. Stellt der Assistent eine Rückfrage, hört der Voice PE danach ohne Wake Word zu.
+- **Ins Wort fallen:** Sag während einer Antwort das Aktivierungswort und gleich deine nächste Frage: „Okay Nabu, und morgen?“ Die Antwort endet, und die Frage gilt. Machst du nach dem Aktivierungswort eine Pause, wartet er etwa eine halbe Sekunde, bis der Lautsprecher still ist, und hört dann zu. Ist der Lautsprecher am Voice PE sehr laut, kann er die Frage falsch verstehen. Der Schalter **Ask while speaking** auf der Geräteseite schaltet das aus, das Aktivierungswort beendet dann nur die Antwort.
+- **Einfach weiterreden:** Nach einer Antwort hört der Voice PE noch etwa fünf Sekunden zu. Ein leiser Ton und das Licht zeigen es an. „Und am Wochenende?“ geht dann ohne Aktivierungswort. Sagt niemand etwas, endet es still. Es zählt nur, wer etwa so laut ist wie vorher das Aktivierungswort, damit der Fernseher oder ein Gespräch weiter weg meist nicht stört. Nach fünf Fragen hintereinander ohne Aktivierungswort musst du es wieder sagen. Der Schalter **Keep listening** auf der Geräteseite schaltet das aus, und ohne **Wake sound** entfällt der leise Ton.
+- **„Wie bitte?“ und „kürzer bitte“:** „Wie bitte?“ sagt die letzte Antwort noch einmal, etwas lauter. „Kürzer bitte“ sagt nur den Kern. Direkt nach der Antwort geht das ohne Aktivierungswort. Auch „Was hast du gesagt?“, „Sag das noch mal“ oder „Fass das zusammen“, und dasselbe auf Englisch. Deine Sprachlautstärke bleibt, wie sie ist. Abschalten kannst du das in den Optionen mit **Nach „Wie bitte?“ wiederholen**.
 - **Ansagen und Gespräche aus Home Assistant** (`assist_satellite.announce`, `assist_satellite.start_conversation`, `assist_satellite.ask_question`) spielt ebenfalls der gewählte Player. Den Hinweiston davor spielt der Voice PE selbst, in seiner eigenen Lautstärke. `preannounce: false` schaltet ihn ab. Nach der Ansage eines Gesprächs hört der Voice PE ohne Wake Word zu.
 - **Aktivierungswörter:** Wie bei der Original-Firmware wählst du in Home Assistant beim Voice PE bis zu zwei, in den Feldern „Aktivierungswort“ und „Aktivierungswort 2“. Das zweite startet „Assistent 2“, „keins“ schaltet ein Feld ab.
 - Lange Antworten beginnen wie im Original, während der Assistent noch schreibt.
 - **Aktivierungswort und Frage ohne Pause:** Geht, wenn in Home Assistant „Next-generation voice“ an ist ([Schritt 5](#5-aktivierungswörter-wählen-und-antwort-testen)). Der Aktivierungston entfällt dann, nur das Licht zeigt, dass der Voice PE zuhört.
 - VoicePort senkt laufende Musik auf 30 % ihrer Lautstärke, solange der Voice PE zuhört. So versteht er dich besser. Vor der Antwort gilt wieder die alte Lautstärke. Das lässt sich in den Optionen abschalten.
 - **Auf Wunsch wird auch der Fernseher leiser:** Unter **Diese Player bei einer Frage auch leiser stellen** wählst du weitere Player. Sie werden leiser, sobald der Voice PE zuhört, und haben wieder ihre alte Lautstärke, wenn die Antwort zu Ende ist. Änderst du ihre Lautstärke per Sprache, etwa „Fernseher lauter“, geht das von der alten Lautstärke aus.
-- **Denkton:** Schalte auf der Geräteseite **Thinking sound** ein, dann spielt der Voice PE einen kurzen Ton, wenn die Antwort länger als eine Sekunde braucht. Ab Werk ist das aus.
+- **Denkton:** Der Voice PE spielt einen kurzen Ton, wenn die Antwort länger als eine Sekunde braucht. Ausschalten kannst du das auf der Geräteseite mit **Thinking sound**.
 - **„Leiser“ bei laufender Musik** gilt für die Lautstärke, die du vor dem Sprechen hattest, nicht für die abgesenkte.
 - **Mehrere Voice PE, ein Player:** Geht dieselbe Ansage innerhalb von 5 Sekunden an mehrere Voice PE mit demselben Player, ist sie nur einmal zu hören. Stoppst du sie, endet sie auch für alle.
 - **Fällt der Player aus,** spricht der Voice PE die Antwort selbst, siehe [Grenzen](#grenzen). Das lässt sich in den Optionen mit **Voice PE spricht, wenn der Player ausfällt** abschalten. Dann entfällt die Antwort, und der LED-Ring leuchtet etwa 1 Sekunde rot.
@@ -158,6 +161,7 @@ actions:
 | **Sonos die Musik selbst leiser machen lassen** | Ein Versuch, ab Werk aus und nicht an einem echten Lautsprecher geprüft. Statt die Lautstärke zu ändern, spielt VoicePort bis zu 15 Sekunden Stille als Ansage. Braucht die Taste „Durchsage abbrechen“, sonst wird wie üblich die Lautstärke geändert. |
 | **Sonos schon vor der Antwort starten** | Ein Versuch, ab Werk aus und nicht empfohlen: Im Gerätetest mit Sonos begann die Antwort nicht spürbar früher, und eine von drei Antworten kam zweimal. Der Lautsprecher spielt Stille, während der Assistent nachdenkt. Die Musik bleibt in dieser Zeit leiser. Braucht die Taste „Durchsage abbrechen“ und wirkt nicht zusammen mit **Sonos die Musik selbst leiser machen lassen**. [Einzelheiten](docs/de/fast_path.md) |
 | **Ton oder Stille statt Antwort** | Was der Assistent getan hat, liest VoicePort aus internen Debug-Daten von Home Assistant. Ändert ein Update sie, wird jede Antwort gesprochen. |
+| **Nach „Wie bitte?“ wiederholen** | Nur die letzte Antwort, 10 Minuten lang, und keine Ansagen. Hat dich ein Sprachmodell gerade etwas gefragt, geht „Wie bitte?“ an das Modell, das dann selbst antwortet, in normaler Lautstärke. Spricht der Voice PE, weil der Player ausfällt, wird es nicht lauter. Fragt ein anderes Gerät dasselbe während deiner Frage, bestätigt Home Assistant das dort nur. |
 | **Ansagen und Gespräche** | Am Gerät geprüft (mit Sonos): Textansagen mit und ohne Hinweiston, auch bei laufender Musik, und ein Gespräch mit Antwort. Eigene Audiodateien (`media_id`) sind nur am Rechner geprüft. |
 | **`ask_question`** | Kommt die Frage nicht zustande (Stopp, Fehler am Player oder Mikrofon stumm), hört der Voice PE nicht zu und die Aktion wartet weiter. Setze in Automationen eine Zeitgrenze. |
 | **Aktivierungswörter** | Zwei gleichzeitig sind am Gerät geprüft, nicht aber „keins“ im zweiten Feld und ob das zweite Wort wirklich „Assistent 2“ startet. VoicePort nutzt dafür eine interne Funktion von Home Assistant. Ändert ein Update sie, bleiben die zuletzt gewählten Wörter aktiv, bis VoicePort angepasst ist. |
@@ -244,14 +248,14 @@ Nur nötig, wenn du die Firmware ändern oder das fertige Abbild nicht verwenden
 2. Prüfen und bauen. Das verändert das Gerät noch nicht.
 
    ```sh
-   uvx --python 3.13 --from esphome==2026.12.1 esphome config voiceport.yaml
-   uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.yaml
+   uvx --python 3.13 --from esphome==2026.12.2 esphome config voiceport.yaml
+   uvx --python 3.13 --from esphome==2026.12.2 esphome compile voiceport.yaml
    ```
 
 3. Den Voice PE per USB anschließen und flashen. Bei mehreren Anschlüssen fragt er nach dem richtigen. Kabel bis zum Ende nicht trennen.
 
    ```sh
-   uvx --python 3.13 --from esphome==2026.12.1 esphome upload voiceport.yaml --device SERIAL
+   uvx --python 3.13 --from esphome==2026.12.2 esphome upload voiceport.yaml --device SERIAL
    ```
 
 `secrets.yaml`, der Ordner `.esphome/` und selbst gebaute Firmware enthalten dein WLAN-Passwort. Nicht weitergeben.
@@ -317,6 +321,7 @@ Was sich ändert und ob die Firmware betroffen ist, steht im [Änderungsverlauf]
 - **In Home Assistant:** Einrichten können nur Administratoren. Wie jede eigene Integration läuft VoicePort mit vollem Zugriff innerhalb von Home Assistant. Es bedient nur die Player, die du auswählst, deren Sonos-Taste zum Abbrechen, die Statusaktion des Voice PE und dessen eigenen Player, wenn deiner ausfällt. Diese Taste aktiviert es nur, wenn du den Reparaturhinweis bestätigst.
 - **Am Voice PE:** Die ESPHome-Option, mit der ein Gerät Home-Assistant-Aktionen ausführen darf, ist nicht nötig und kann aus bleiben.
 - **Im Netzwerk:** Der Player lädt die Antwort direkt von Home Assistant. VoicePort nutzt keinen eigenen Cloud-Dienst.
+- **„Wie bitte?“:** Die letzte Antwort hält VoicePort nur im Arbeitsspeicher, nicht in Protokoll, Zustand oder Diagnose. Bei „kürzer bitte“ bekommt das Sprachmodell deines Assistenten eine längere Antwort, die nicht von Home Assistant selbst stammt, noch einmal.
 - **Töne:** Bestätigungs- und Fehlerton lassen sich ohne Anmeldung von Home Assistant abrufen, weil der Player sie laden muss. Andere Dateien im Ordner werden nicht ausgeliefert.
 - **Adresse für den Player:** Der Player bekommt eine Antwort über eine Adresse von VoicePort mit zufälligem Namen. Sie funktioniert ohne Anmeldung, nur für diese Antwort, und wird zurückgezogen, wenn der Player sie nicht nutzt.
 - **Antwort-Adressen:** Die Adresse (URL) einer Antwort enthält ein Zugriffstoken. Wer sie kennt, kann die Antwort ohne Anmeldung abrufen, bis sie nach einigen Minuten verfällt. VoicePort protokolliert sie nicht. Home Assistant speichert sie aber in der Recorder-Datenbank und schreibt sie bei Protokollstufe DEBUG mit, ebenso das Geräteprotokoll des Voice PE. Protokolle deshalb vor dem Teilen prüfen.

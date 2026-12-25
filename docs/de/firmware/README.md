@@ -1,14 +1,14 @@
 # Firmwarebasis
 Maßgeblich ist die [englische Fassung](../../../firmware/README.md).
 
-Stand 2026-12-25, Version 0.12.2 (neu seit 0.9.0: Protokollversion 2, mit den Proben und am Gerät geprüft). Am Gerät geprüft in den Karten 36 und 38 bis 41 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „Device test“ und folgende). Die VoicePort-Firmware steht in [core.yaml](../../../firmware/core.yaml). [voiceport.yaml](../../../firmware/voiceport.yaml) ergänzt die eigenen WLAN-Daten, [voiceport.factory.yaml](../../../firmware/voiceport.factory.yaml) die WLAN-Einrichtung nach dem Flashen für das veröffentlichte Abbild. Sie spielt Antworten nicht mehr intern ab, sondern übergibt sie an HA ([uebergabe.yaml](../../../firmware/uebergabe.yaml)) und hält den Dialog bis zum Ende der externen Ausgabe ([dialog.yaml](../../../firmware/dialog.yaml), seit Karte 27, [audio.md](audio.md)).
+Stand 2026-12-25, Version 0.13.0 (neu seit 0.9.0: Protokollversion 2, mit den Proben und am Gerät geprüft). Am Gerät geprüft in den Karten 36 und 38 bis 41 ([checks.md](https://github.com/ringind/voiceport/blob/main/docs/checks.md), „Device test“ und folgende). Die VoicePort-Firmware steht in [core.yaml](../../../firmware/core.yaml). [voiceport.yaml](../../../firmware/voiceport.yaml) ergänzt die eigenen WLAN-Daten, [voiceport.factory.yaml](../../../firmware/voiceport.factory.yaml) die WLAN-Einrichtung nach dem Flashen für das veröffentlichte Abbild. Sie spielt Antworten nicht mehr intern ab, sondern übergibt sie an HA ([uebergabe.yaml](../../../firmware/uebergabe.yaml)) und hält den Dialog bis zum Ende der externen Ausgabe ([dialog.yaml](../../../firmware/dialog.yaml), seit Karte 27, [audio.md](audio.md)).
 
 ## Referenz
 | Punkt | Wert | Beleg |
 | --- | --- | --- |
 | Quelle | `esphome/home-assistant-voice-pe`, Release 26.12.0 vom 2026-12-18, Vorabversion | [Release](https://github.com/esphome/home-assistant-voice-pe/releases/tag/26.12.0) |
 | Commit | `2d48808b3a5b3be0a236998ca8b5c10830a69d0b` | Tag 26.12.0 |
-| ESPHome | 2026.12.1. Damit baut das Release, `min_version` ist 2026.12.0 | [Release](https://github.com/esphome/home-assistant-voice-pe/releases/tag/26.12.0) |
+| ESPHome | 2026.12.2, nur Fehlerbehebungen seit 2026.12.1, womit das Release der Basis gebaut ist. `min_version` ist 2026.12.0 | [Release](https://github.com/esphome/home-assistant-voice-pe/releases/tag/26.12.0) |
 | Framework | ESP-IDF 6.1.1 | Bauprotokoll |
 | Build-Datei | `home-assistant-voice.factory.yaml`, Ziel ESP32-S3 | build.yml |
 | XMOS-Firmware | 1.3.1, per MD5 festgelegt | `home-assistant-voice.yaml` |
@@ -17,7 +17,7 @@ Seit Karte 40 ist die Basis die Vorabversion 26.12.0 (Entscheidung von Daniel, 2
 
 ## Lizenz
 - Code: [ESPHome-Lizenz](https://github.com/esphome/home-assistant-voice-pe/blob/26.12.0/LICENSE). C++ und Laufzeitcode (`.c`, `.cpp`, `.h`, `.hpp`, `.tcc`, `.ino`) unter GPLv3, Python und alles Übrige unter MIT.
-- Töne in `sounds/`: [CC BY 4.0](https://github.com/esphome/home-assistant-voice-pe/blob/26.12.0/sounds/LICENSE.md), © 2024 Clayton Charles Tapp. Namensnennung nötig.
+- Töne in `sounds/`: [CC BY 4.0](https://github.com/esphome/home-assistant-voice-pe/blob/26.12.0/sounds/LICENSE.md), © 2024 Clayton Charles Tapp. Namensnennung nötig. Nicht `sounds/listening.flac` in diesem Projekt, das ist unser eigener (MIT).
 - VoicePort selbst steht unter der [MIT-Lizenz](../../../LICENSE). Sie ist mit GPLv3 und MIT verträglich. Dieses Projekt enthält keinen Code der Basis, sondern lädt ihn beim Bauen.
 - Fertige Firmware ist mit dem ESPHome-Laufzeitcode verbunden. Wer sie weitergibt, muss die Pflichten der GPLv3 einhalten (Quellcode anbieten) und die Töne nennen. Wie VoicePort das macht: „Veröffentlichtes Abbild“.
 - XMOS-Firmware 1.3.1, Teil des Abbilds: [XMOS Public Licence 1](../../../firmware/licenses/XMOS.rst). Der Lizenztext muss jeder Kopie beiliegen.
@@ -27,8 +27,8 @@ Im Ordner `firmware/` ausführen, benötigt `git` und [uv](https://docs.astral.s
 
 ```sh
 cp secrets.example.yaml secrets.yaml   # danach eigene WLAN-Daten eintragen
-uvx --python 3.13 --from esphome==2026.12.1 esphome config voiceport.yaml
-uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.yaml
+uvx --python 3.13 --from esphome==2026.12.2 esphome config voiceport.yaml
+uvx --python 3.13 --from esphome==2026.12.2 esphome compile voiceport.yaml
 ```
 
 Die Beispielwerte reichen für `config` und `compile`. `secrets.yaml` und `.esphome/` stehen in `.gitignore`. Die erzeugte Firmware und `.esphome/` enthalten die WLAN-Daten, selbst gebaute Abbilder aus `voiceport.yaml` also nicht weitergeben. `esphome run` und `esphome upload` flashen und sind nur mit Freigabe von Daniel erlaubt.
@@ -60,7 +60,7 @@ GitHub baut das Abbild, sobald ein Release veröffentlicht wird, hängt es an un
 Dasselbe Abbild lokal bauen, im Ordner `firmware/`. Es liegt danach samt Installer in `dist/firmware/` im Projektordner. Der zweite Befehl braucht das ganze Repository:
 
 ```sh
-uvx --python 3.13 --from esphome==2026.12.1 esphome compile voiceport.factory.yaml
+uvx --python 3.13 --from esphome==2026.12.2 esphome compile voiceport.factory.yaml
 uv run --no-project --python 3.13 python ../tools/release_firmware.py
 ```
 

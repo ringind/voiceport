@@ -1,11 +1,11 @@
 # VoicePort firmware for the Home Assistant Voice PE, shared part without Wi-Fi setup.
 # Build voiceport.yaml (own Wi-Fi credentials) or voiceport.factory.yaml (Wi-Fi setup after flashing), not this file.
 # Never put credentials or !secret here: the published image is built from it.
-# Base: esphome/home-assistant-voice-pe 26.12.0 (pre-release), ESPHome 2026.12.1. Building and reasons: README.md.
+# Base: esphome/home-assistant-voice-pe 26.12.0 (pre-release), ESPHome 2026.12.2. Building and reasons: README.md.
 # The device does not play responses itself (card 24). It hands them over to the VoicePort integration (cards 25 and 27, dialog.yaml, uebergabe.yaml)
 # and only speaks itself if nobody else does.
 substitutions:
-  voiceport_version: "0.12.2"
+  voiceport_version: "0.13.0"
   # Commit of release 26.12.0. When raising it, also change the ref values below.
   voice_pe_raw: https://github.com/esphome/home-assistant-voice-pe/raw/2d48808b3a5b3be0a236998ca8b5c10830a69d0b
   wake_word_raw: https://github.com/esphome/micro-wake-word-models/raw/40ff33f57f8fc6ad71a75ef085abbf742495b225
@@ -53,6 +53,12 @@ esphome:
     name: Nabu Casa.Home Assistant Voice PE
     version: ${voiceport_version}
 
+# The level shows whether somebody goes on speaking (audio.md, "Interrupting" and "Keep listening").
+microphone:
+  - id: !extend i2s_mics
+    on_data:
+      - lambda: voiceport::Interruption::listen(x);
+
 micro_wake_word:
   vad:
     model: ${wake_word_raw}/models/v2/vad.json
@@ -64,6 +70,17 @@ micro_wake_word:
 
 # Responses and announcements go to vp_relay instead of the internal player, see dialog.yaml.
 voice_assistant:
+  on_client_connected:
+    # The base has no place for this before its own reaction to the wake word.
+    - lambda: |-
+        static bool is_registered = false;
+        if (!is_registered) {
+          is_registered = true;
+          id(mww).add_on_wake_word_detected_callback([](const micro_wake_word::DetectionEvent &event) {
+            if (event.id != nullptr && event.wake_word != nullptr && *event.id != "stop")
+              voiceport::Interruption::heard(id(va), *event.wake_word);
+          });
+        }
   # HA answers the question even without a verification result, but only after up to 4 s (connection 1 s, start 1 s,
   # verification 2 s). With the 2 s of the base the device aborts first and the question is lost (audio.md).
   wake_word_audio:
@@ -114,12 +131,39 @@ script:
           id: play_sound
           priority: false
           sound_file: "center_button_press_sound"
+  # As with a normal wake word if HA does not request its audio
+  - id: vp_wake_sound
+    then:
+      - if:
+          condition:
+            switch.is_on: wake_sound
+          then:
+            - script.execute:
+                id: play_sound
+                priority: true
+                sound_file: "wake_word_triggered_sound"
+  # The device is listening for the next question
+  - id: vp_listen_sound
+    then:
+      - if:
+          condition:
+            switch.is_on: wake_sound
+          then:
+            - script.execute:
+                id: play_sound
+                priority: false
+                sound_file: "vp_listening_sound"
   - id: vp_stop_word_on
     then:
       - micro_wake_word.enable_model: stop
   - id: vp_stop_word_off
     then:
       - micro_wake_word.disable_model: stop
+
+# Own soft sound, made with sounds/make.py
+audio_file:
+  - id: vp_listening_sound
+    file: sounds/listening.flac
 
 # The player stays for sounds, timers and music. The announcement format determines the format in which HA
 # generates the response: Sonos only accepts MP3 and WAV. Built-in sounds keep their own format.

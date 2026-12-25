@@ -81,8 +81,11 @@ def test_firmware_archive(archives: tuple[Path, Path]) -> None:
     assert "firmware/secrets.yaml" not in names
     with zipfile.ZipFile(archives[1]) as file:
         for name in names:
+            if name.endswith(".flac"):
+                continue
             text = file.read(name).decode()
             links = re.findall(r"!include (\S+)", text)
+            links += re.findall(r"file: (sounds/\S+)", text)
             links += re.findall(r"includes: \[(.+)\]", text)
             if name.endswith(".md"):
                 links += re.findall(r"\]\((?!https?://|#)([^)#]+)", text)

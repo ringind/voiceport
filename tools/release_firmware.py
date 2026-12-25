@@ -103,7 +103,7 @@ def write_source(target: Path, build: Path, idf: str) -> None:
         "checkouts/  repositories downloaded during the build, folder name = commit\n\n"
         "Not included, because unchanged and available from the publisher:\n"
         f"ESP-IDF: https://github.com/espressif/esp-idf/tree/{idf}\n"
-        "ESPHome: https://github.com/esphome/esphome/tree/2026.12.1\n"
+        "ESPHome: https://github.com/esphome/esphome/tree/2026.12.2\n"
         "XMOS firmware 1.3.1: https://github.com/esphome/voice-kit-xmos-firmware/tree/v1.3.1\n"
     )
     with tarfile.open(target, "w:gz") as tar:

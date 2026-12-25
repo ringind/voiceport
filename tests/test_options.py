@@ -23,6 +23,7 @@ DEFAULTS = {
     "duck_media_players": [],
     "duck_with_announcement": False,
     "warm_start": False,
+    "pardon": True,
     "not_understood": "speak",
     "confirmation": "speak",
 }
