@@ -3,6 +3,8 @@ Your Voice PE listens. The Home Assistant media player of your choice answers.
 
 **English** · [Deutsch](README.de.md)
 
+▶ **[Watch the VoicePort video on YouTube](https://youtu.be/vARNSBvoVkI)**
+
 ## In short
 - **What it does:** VoicePort plays the responses of the [Home Assistant Voice Preview Edition](https://www.home-assistant.io/voice-pe/) (Voice PE) on a media player of your choice, with its own speech volume. Afterwards the music continues at the old volume, as far as the player allows it.
 - **Two parts, you need both:** an **integration** for Home Assistant (`custom_components/voiceport/`) and a **firmware** for the Voice PE (`firmware/`) that replaces the original one.
